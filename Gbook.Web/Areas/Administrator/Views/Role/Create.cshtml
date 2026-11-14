@@ -1,0 +1,47 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model CreateRoleViewModel
+@{
+    ViewData["Title"] = "ایجاد نقش جدید";
+}
+
+<div class="card mb-5 mb-xl-10">
+    <div class="card-header border-0">
+        <div class="card-title m-0">
+            <h3 class="fw-bold m-0">افزودن نقش</h3>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post" class="form">
+        <div class="card-body border-top p-9">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-4"></div>
+
+            <div class="row mb-6">
+                <label asp-for="DisplayName" class="col-lg-4 col-form-label required fw-semibold fs-6"></label>
+                <div class="col-lg-8 fv-row">
+                    <input asp-for="DisplayName" class="form-control form-control-lg form-control-solid" placeholder="مثال: مدیر فروش" />
+                    <span asp-validation-for="DisplayName" class="text-danger mt-2 d-block"></span>
+                </div>
+            </div>
+
+            <div class="row mb-6">
+                <label asp-for="Name" class="col-lg-4 col-form-label required fw-semibold fs-6"></label>
+                <div class="col-lg-8 fv-row">
+                    <input asp-for="Name" class="form-control form-control-lg form-control-solid" placeholder="مثال: SalesManager" dir="ltr" />
+                    <span asp-validation-for="Name" class="text-danger mt-2 d-block"></span>
+                    <div class="form-text text-muted">این نام در سیستم (کدها) استفاده می‌شود و باید انگلیسی و بدون فاصله باشد.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-end py-6 px-9">
+            <a asp-action="Index" class="btn btn-light btn-active-light-primary me-2">انصراف</a>
+            <button type="submit" class="btn btn-primary">ذخیره نقش</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

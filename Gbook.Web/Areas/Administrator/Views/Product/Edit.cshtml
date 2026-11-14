@@ -1,0 +1,374 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "ویرایش محصول";
+}
+
+<!--begin::content container-->
+<div id="kt_app_content_container" class="app-container container-xxl">
+    <!--begin::row-->
+    <div class="row gy-5 g-xl-10">
+        <!--begin::col-->
+        <div class="col-xl-12 mb-xl-12">
+            <!--begin::engage widget 1-->
+            <div class="card h-md-100" dir="rtl">
+                <!--begin::body-->
+                <div class="card-body align-items-start flex-column">
+                    <!--begin::heading-->
+                    <div class="card-header align-items-start px-0 border-0 pt-50">
+                        <h3 class="card-title align-items-start flex-column">
+                            <span class="card-label fw-bold text-dark">شما در حال ویرایش اطلاعات محصول : <span class="badge badge-warning fw-normal fs-6">@Model.Title</span> می باشید.</span>
+                            <span class="text-muted mt-1 fw-semibold fs-6">ویرایش اطلاعات مربوط به کالای ثبت شده در فروشگاه</span>
+                        </h3>
+                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به لیست کالا ها..." class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به لیست کالا ها">
+                            بازگشت به لیست کالا ها
+                            <i class="ki-duotone ki-left fs-3"></i>
+                        </a>
+                    </div>
+                    <!--begin:Form-->
+                    <form asp-action="Edit" method="post" enctype="multipart/form-data" id="productForm">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <!-- فیلدهای مخفی برای ویرایش -->
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="CurrentImageUrl" />
+                        <!-- در صورت وجود پراپرتی برای فایل دیجیتال فعلی، آن را هم اینجا اضافه کنید -->
+                        <!-- <input type="hidden" asp-for="CurrentProductFileUrl" /> -->
+                        <!--begin::details نمایش-->
+                        <div class="card mb-5 d-flex flex-column nav-group nav-group-outline mx-auto" id="myForm">
+                            <!--begin::کارت body-->
+                            <div class="card-body p-2">
+                                <!--begin::Row-->
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="row mb-5">
+                                            <!--begin::Col-->
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">عنوان کتاب *</span>
+                                                    <input type="text" asp-for="Title" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autofocus="on" autocomplete="off" placeholder="نام محصول را به فارسی وارد نمایید." />
+                                                    <span asp-validation-for="Title" class="badge badge-light-danger fs-6 fw-bold"></span>
+                                                </div>
+                                            </div>
+                                            <!--end::Col-->
+                                        </div>
+                                        <div class="row mb-5">
+                                            <!--begin::Col-->
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">اسلاگ (جهت سئو) *</span>
+                                                    <input type="text" asp-for="Slug" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="کلمات کلیدی اولیه جهت سئو در موتورهای جستجو" />
+                                                    <span asp-validation-for="Slug" class="badge badge-light-danger fs-6 fw-bold"></span>
+                                                </div>
+                                            </div>
+                                            <!--end::Col-->
+                                        </div>
+                                        <div class="row mb-5">
+                                            <!--begin::Col-->
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">توضیح کوتاه</span>
+                                                    <input type="text" asp-for="ShortDescription" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="توضیح کوتاه محصول را به فارسی وارد نمایید." />
+                                                    <span asp-validation-for="ShortDescription" class="badge badge-light-danger fs-6 fw-bold"></span>
+                                                </div>
+                                            </div>
+                                            <!--end::Col-->
+                                        </div>
+                                        <div class="row mb-5">
+                                            <!--begin::Col-->
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">قیمت (تومان) *</span>
+                                                    <input type="hidden" asp-for="Price" id="PriceHidden" />
+                                                    <input type="text" id="PriceDisplay" class="form-control text-end currency-input" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="قیمت محصول را به تومان وارد نمایید." value="@(Model?.Price > 0 ? Model.Price.ToString("N0") : "")" />
+                                                    <span asp-validation-for="Price" class="badge badge-light-danger fs-6 fw-bold"></span>
+                                                </div>
+                                            </div>
+                                            <!--end::Col-->
+                                        </div>
+                                        <div class="row mb-5">
+                                            <!--begin::Col-->
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">تعداد موجودی محصول</span>
+                                                    <input type="text" asp-for="Stock" id="StockInput" class="form-control text-end number-only" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="موجودی محصول به عدد." />
+                                                    <span asp-validation-for="Stock" class="badge badge-light-danger fs-6 fw-bold"></span>
+                                                </div>
+                                            </div>
+                                            <!--end::Col-->
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="row mb-5">
+                                            <!--begin::Col-->
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">قیمت با تخفیف</span>
+                                                    <input type="hidden" asp-for="DiscountedPrice" id="DiscountedPriceHidden" />
+                                                    <input type="text" id="DiscountedPriceDisplay" class="form-control text-end currency-input" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="قیمت محصول با تخفیف را به تومان وارد نمایید." value="@(Model?.DiscountedPrice > 0 ? Model.DiscountedPrice.Value.ToString("N0") : "")" />
+                                                    <span asp-validation-for="DiscountedPrice" class="badge badge-light-danger fs-6 fw-bold"></span>
+                                                </div>
+                                            </div>
+                                            <!--end::Col-->
+                                        </div>
+                                        <!--begin::Col دسته بندی-->
+                                        <div class="row mb-5">
+                                            <div class="col-lg-12">
+                                                <div class="input-group flex-nowrap">
+                                                    <span class="input-group-text text-dark fw-bold fs-7 rounded-start">دسته‌بندی</span>
+                                                    <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select rounded-0" data-control="select2" data-allow-clear="true" data-hide-search="false" data-placeholder="انتخاب دسته بندی">
+                                                        <option value="">انتخاب کنید</option>
+                                                    </select>
+                                                    <a href="/Administrator/Category/Create" class="btn btn-primary d-flex align-items-center text-nowrap px-4 rounded-end">دسته بندی جدید</a>
+                                                </div>
+                                                <span asp-validation-for="CategoryId" class="text-danger fs-7 fw-bold d-block mt-1"></span>
+                                            </div>
+                                        </div>
+                                        <!--end::Col-->
+                                        <!--begin::Row برند-->
+                                        <div class="row mb-5">
+                                            <div class="col-lg-12">
+                                                <div class="input-group flex-nowrap">
+                                                    <span class="input-group-text text-dark fw-bold fs-7 rounded-start">برند یا ناشر</span>
+                                                    <select asp-for="BrandId" asp-items="ViewBag.Brands" class="form-select rounded-0" data-control="select2" data-allow-clear="true" data-hide-search="true" data-placeholder="انتخاب برند یا ناشر">
+                                                        <option value="">انتخاب کنید</option>
+                                                    </select>
+                                                    <a href="/Administrator/Brand/Create" class="btn btn-primary d-flex align-items-center text-nowrap px-4 rounded-end">برند جدید</a>
+                                                </div>
+                                                <span asp-validation-for="BrandId" class="text-danger fs-7 fw-bold d-block mt-1"></span>
+                                            </div>
+                                        </div>
+                                        <!--end::Row-->
+
+                                        <div class="row mb-5">
+                                            <!--begin::Col فعال بودن-->
+                                            <div class="col-lg-12">
+                                                <div class="border border-dashed border-gray-300 text-center min-w-125px rounded pt-2 pb-2 my-0 px-5">
+                                                    <div class="form-check form-switch form-check-custom form-check-success form-check-solid me-10">
+                                                        <input asp-for="IsActive" class="form-check-input custom-status-switch" type="checkbox" id="flexSwitchActive" style="cursor: pointer;" />
+                                                        <label class="form-check-label fw-bold text-dark fs-6" for="flexSwitchActive">
+                                                            آیا محصول فعال بماند؟
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--end::Col-->
+                                        </div>
+
+                                        <!--begin::Col دیجیتال بودن-->
+                                        <div class="row mb-5">
+                                            <div class="col-lg-12">
+                                                <div class="border border-dashed border-gray-300 text-center min-w-125px rounded pt-2 pb-2 my-0 px-5">
+                                                    <div class="form-check form-switch form-check-custom form-check-success form-check-solid me-10">
+                                                        <input asp-for="IsDigital" class="form-check-input custom-status-switch" type="checkbox" id="flexSwitchIsDigital" style="cursor: pointer;" />
+                                                        <label class="form-check-label fw-bold text-dark fs-6" for="flexSwitchIsDigital">
+                                                            محصول دیجیتال (فایل دانلودی) است؟
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--end::Col-->
+
+                                    </div>
+                                    <div class="col-md-12">
+                                        <div class="row mb-5">
+                                            <div class="col-lg-12">
+                                                <label class="form-label text-dark fw-bold">توضیحات کامل</label>
+                                                <textarea asp-for="Description" id="DescriptionEditor"></textarea>
+                                                <span asp-validation-for="Description" class="text-danger fs-6 fw-bold d-block mt-1"></span>
+                                            </div>
+                                        </div>
+                                        <div class="row mb-5">
+                                            <div class="col-lg-12">
+                                                <label class="form-label text-dark fw-bold">فهرست مطالب</label>
+                                                <textarea asp-for="TableOfContents" id="TableOfContentsEditor"></textarea>
+                                                <span asp-validation-for="TableOfContents" class="text-danger fs-6 fw-bold d-block mt-1"></span>
+                                            </div>
+                                        </div>
+
+                                        <!-- آپلود تصویر کاور -->
+                                        <div class="row mb-5">
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-primary fw-bold" id="inputGroup-sizing-sm">ویرایش تصویر</span>
+                                                    <input asp-for="ImageFile" type="file" id="realFileInput" class="d-none" accept="image/*">
+                                                    <input type="text" id="customFileDisplay" class="form-control text-muted" readonly placeholder="برای تغییر تصویر کلیک کنید (در غیر اینصورت تصویر قبلی حفظ می‌شود)" style="cursor: pointer;">
+                                                    <button type="button" id="customFileBtn" class="btn btn-sm btn-primary">انتخاب تصویر جدید</button>
+                                                </div>
+                                                <span asp-validation-for="ImageFile" class="text-danger fs-6 fw-bold d-block mt-1"></span>
+
+                                                @if (!string.IsNullOrEmpty(Model.CurrentImageUrl))
+                                                {
+                                                    <div class="mt-4 d-flex align-items-center bg-light-info p-3 rounded border border-info border-dashed">
+
+                                                        <!-- کلاس‌های symbol که ابعاد ثابت می‌دادند حذف شدند تا باکس هم‌اندازه تصویر شود -->
+                                                        <div class="me-4">
+                                                            <img src="@Url.Content("~/" + Model.CurrentImageUrl.TrimStart('/'))"
+                                                                 alt="تصویر فعلی"
+                                                                 class="img-thumbnail shadow-sm"
+                                                                 style="max-height: 120px; width: auto;"
+                                                                 asp-append-version="true" />
+                                                        </div>
+
+                                                        <div class="d-flex flex-column">
+                                                            <span class="text-dark fw-bold mb-1">تصویر فعلی محصول</span>
+                                                            <div class="form-text mt-1 text-info fs-8">
+                                                                <i class="ki-outline ki-picture fs-5 me-1 text-info"></i>
+                                                                <a href="@Url.Content("~/" + Model.CurrentImageUrl.TrimStart('/'))"
+                                                                   target="_blank"
+                                                                   class="text-info text-hover-primary">مشاهده تصویر در اندازه واقعی</a>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <!-- آپلود فایل دیجیتال (مخفی به صورت پیشفرض) -->
+                                        <div class="row mb-5" id="digitalFileSection" style="display: none;">
+                                            <div class="col-lg-12">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text text-primary fw-bold bg-light-primary" id="inputGroup-sizing-sm">ویرایش فایل دانلودی</span>
+                                                    <input asp-for="ProductFile" type="file" id="realProductFileInput" class="d-none">
+                                                    <input type="text" id="customProductFileDisplay" class="form-control text-muted" readonly placeholder="برای جایگزینی فایل، کلیک کنید" style="cursor: pointer;">
+                                                    <button type="button" id="customProductFileBtn" class="btn btn-sm btn-primary">انتخاب فایل جدید</button>
+                                                </div>
+                                                <span asp-validation-for="ProductFile" class="text-danger fs-6 fw-bold d-block mt-1"></span>
+                                                <div class="form-text mt-2 text-primary fs-8">
+                                                    <i class="ki-outline ki-information fs-5 me-1 text-primary"></i>
+                                                    در صورت عدم انتخاب فایل جدید، فایل دانلودی قبلی حفظ خواهد شد.
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                                <button type="submit" id="btnSubmit" class="btn btn-sm btn-warning me-3 hover-elevate-down"><i class="ki-solid ki-pencil fs-2"></i><span class="indicator-label">ویرایش و ذخیره تغییرات</span></button>
+                                <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به پیشخوان ">
+                                    انصراف
+                                    <i class="ki-duotone ki-home fs-2"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section AdminProductEditScripts {
+    <script src="~/admin/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script src="~/admin/lib/ckeditor/ckeditor.js"></script>
+    <script src="~/admin/lib/ckeditor/lang/fa.min.js"></script>
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <style>
+        .ck {
+            font-family: "IRANSansWeb", Tahoma, Arial, sans-serif !important;
+        }
+
+            .ck.ck-editor__main > .ck-editor__editable > .ck.ck-button, .ck.ck-tooltip__text, .ck.ck-dropdown__button {
+                font-size: 14px;
+            }
+
+        .ck-powered-by {
+            display: none !important;
+        }
+
+        .custom-status-switch {
+            transform: scale(0.85);
+            transform-origin: right center;
+            background-color: #CD0030 !important;
+            border-color: #CD0030 !important;
+            box-shadow: 0 3px 6px #cd003059, 0 2px 4px #cd00300d !important;
+        }
+
+            .custom-status-switch:checked {
+                background-color: #01CA9B !important;
+                border-color: #01CA9B !important;
+                box-shadow: 0 3px 10px rgb(1 202 155 / 15%), 0 1px 5px rgba(1, 202, 155, 0.2) !important;
+            }
+
+            .custom-status-switch:focus {
+                box-shadow: none !important;
+            }
+    </style>
+    <script>
+        $(document).ready(function () {
+            ClassicEditor.create(document.querySelector('#DescriptionEditor'), { language: 'fa' }).catch(error => console.error(error));
+            ClassicEditor.create(document.querySelector('#TableOfContentsEditor'), { language: 'fa' }).catch(error => console.error(error));
+
+            function formatNumber(n) { return n.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+            $('.number-only').on('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+
+            $('.currency-input').on('input', function() {
+                let rawValue = $(this).val().replace(/[^0-9]/g, '');
+                $(this).val(formatNumber(rawValue));
+                if ($(this).attr('id') === 'PriceDisplay') { $('#PriceHidden').val(rawValue); }
+                else if ($(this).attr('id') === 'DiscountedPriceDisplay') { $('#DiscountedPriceHidden').val(rawValue); }
+            });
+
+            $('#productForm').on('submit', function (e) {
+                if ($(this).valid()) {
+                    Swal.fire({
+                        title: 'در حال ذخیره‌سازی اطلاعات...',
+                        text: 'لطفاً منتظر بمانید (در صورت وجود فایل ممکن است زمان‌بر باشد)',
+                        allowOutsideClick: false,
+                        didOpen: () => { Swal.showLoading(); }
+                    });
+                    $('#btnSubmit').prop('disabled', true);
+                }
+            });
+
+            // مدیریت دکمه تصویر محصول
+            $('#customFileBtn, #customFileDisplay').on('click', function() { $('#realFileInput').click(); });
+            $('#realFileInput').on('change', function() {
+                var fileName = $(this).val().split('\\').pop();
+                if (fileName) {
+                    $('#customFileDisplay').val(fileName).removeClass('text-muted').addClass('text-dark');
+                } else {
+                    $('#customFileDisplay').val('').attr('placeholder', 'برای تغییر تصویر کلیک کنید').removeClass('text-dark').addClass('text-muted');
+                }
+            });
+
+            // --- اسکریپت‌های مربوط به محصول دیجیتال ---
+            // پارامتر isInitialLoad برای جلوگیری از صفر شدن خودکار موجودی در هنگام لود صفحه ویرایش است
+            function toggleDigitalSection(isInitialLoad = false) {
+                if ($('#flexSwitchIsDigital').is(':checked')) {
+                    $('#digitalFileSection').slideDown();
+                    // اگر کاربر به صورت دستی تغییر داد، موجودی صفر شود
+                    if (!isInitialLoad) {
+                        $('#StockInput').val('0');
+                    }
+                    $('#StockInput').prop('readonly', true);
+                } else {
+                    $('#digitalFileSection').slideUp();
+                    $('#StockInput').prop('readonly', false);
+                }
+            }
+
+            // اجرا هنگام لود صفحه
+            toggleDigitalSection(true);
+
+            // اجرا هنگام تغییر وضعیت سوییچ
+            $('#flexSwitchIsDigital').on('change', function() {
+                toggleDigitalSection(false);
+            });
+
+            // مدیریت دکمه فایل دیجیتال
+            $('#customProductFileBtn, #customProductFileDisplay').on('click', function() { $('#realProductFileInput').click(); });
+            $('#realProductFileInput').on('change', function() {
+                var fileName = $(this).val().split('\\').pop();
+                if (fileName) {
+                    $('#customProductFileDisplay').val(fileName).removeClass('text-muted').addClass('text-dark');
+                } else {
+                    $('#customProductFileDisplay').val('').attr('placeholder', 'برای جایگزینی فایل، کلیک کنید').removeClass('text-dark').addClass('text-muted');
+                }
+            });
+        });
+    </script>
+}

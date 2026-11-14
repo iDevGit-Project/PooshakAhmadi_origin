@@ -1,0 +1,160 @@
+﻿
+<div class="modal fade" id="kt_modal_upload" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog mw-650px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="fw-bolder">ویژگی‌های محصول: @Model.Title</h2>
+                <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal">
+                    <span class="svg-icon svg-icon-1"><svg>...</svg></span> <!-- آیکون ضربدر مترونیک -->
+                </div>
+            </div>
+
+            <div class="modal-body scroll-y mx-5 mx-xl-15 my-7">
+                <!-- فرم ثبت ویژگی -->
+                <form id="addPropertyForm" class="form mb-10" onsubmit="submitProperty(event)">
+                    <input type="hidden" id="modalProductId" value="@Model.Id" />
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="required fs-6 fw-bold mb-2">عنوان ویژگی</label>
+                            <input type="text" id="propTitle" class="form-control form-control-solid" placeholder="مثال: رنگ" required />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="required fs-6 fw-bold mb-2">مقدار</label>
+                            <input type="text" id="propValue" class="form-control form-control-solid" placeholder="مثال: قرمز" required />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100" id="btnAddProperty">
+                                <span class="indicator-label">ثبت</span>
+                                <span class="indicator-progress" style="display: none;">لطفا صبر کنید... <span class="spinner-border spinner-border-sm align-middle ms-2"></span></span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- جدول لیست ویژگی‌ها -->
+                <div class="table-responsive">
+                    <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-4">
+                        <thead>
+                            <tr class="fw-bolder text-muted">
+                                <th>عنوان</th>
+                                <th>مقدار</th>
+                                <th class="text-end">عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="propertiesTableBody">
+                            @if (Model.ProductFeatures != null && Model.ProductFeatures.Any())
+                            {
+                                foreach (var feature in Model.ProductFeatures)
+                                {
+                                    <tr id="row-@feature.Id">
+                                        <td>@feature.Title</td>
+                                        <td>@feature.Value</td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-icon btn-bg-light btn-active-color-danger btn-sm" onclick="deleteProperty(@feature.Id, this)">
+                                                <i class="la la-trash fs-2"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr id="noDataRow"><td colspan="3" class="text-center text-muted">هیچ ویژگی ثبت نشده است.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- کدهای جاوااسکریپت مختص این مودال -->
+<script>
+    // ثبت ویژگی جدید با Ajax
+    function submitProperty(e) {
+        e.preventDefault();
+
+        let btn = document.getElementById('btnAddProperty');
+        let titleInput = document.getElementById('propTitle');
+        let valueInput = document.getElementById('propValue');
+        let productId = document.getElementById('modalProductId').value;
+
+        // استایل دکمه لودینگ مترونیک
+        btn.setAttribute('data-kt-indicator', 'on');
+        btn.disabled = true;
+
+        $.ajax({
+            url: '/Administrator/ProductPropertyValue/AddProperty',
+            type: 'POST',
+            data: { productId: productId, title: titleInput.value, value: valueInput.value },
+            success: function (res) {
+                btn.removeAttribute('data-kt-indicator');
+                btn.disabled = false;
+
+                if (res.success) {
+                    Swal.fire({ text: res.message, icon: "success", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-primary" } });
+
+                    // حذف ردیف "هیچ ویژگی ثبت نشده است" در صورت وجود
+                    $('#noDataRow').remove();
+
+                    // اضافه کردن ردیف جدید به جدول به صورت دینامیک
+                    let newRow = `<tr id="row-${res.id}">
+                                    <td>${titleInput.value}</td>
+                                    <td>${valueInput.value}</td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-icon btn-bg-light btn-active-color-danger btn-sm" onclick="deleteProperty(${res.id}, this)">
+                                            <i class="la la-trash fs-2"></i>
+                                        </button>
+                                    </td>
+                                  </tr>`;
+                    $('#propertiesTableBody').append(newRow);
+
+                    // خالی کردن فیلدها
+                    titleInput.value = '';
+                    valueInput.value = '';
+                } else {
+                    Swal.fire({ text: res.message, icon: "warning", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-danger" } });
+                }
+            },
+            error: function () {
+                btn.removeAttribute('data-kt-indicator');
+                btn.disabled = false;
+                Swal.fire({ text: "خطای ارتباط با سرور!", icon: "error", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-danger" } });
+            }
+        });
+    }
+
+    // حذف ویژگی با Ajax به همراه تاییدیه Swal
+    function deleteProperty(id, btnElement) {
+        Swal.fire({
+            text: "آیا از حذف این ویژگی اطمینان دارید؟",
+            icon: "warning",
+            showCancelButton: true,
+            buttonsStyling: false,
+            confirmButtonText: "بله، حذف کن",
+            cancelButtonText: "خیر، انصراف",
+            customClass: {
+                confirmButton: "btn btn-danger",
+                cancelButton: "btn btn-active-light"
+            }
+        }).then(function (result) {
+            if (result.value) {
+                $.ajax({
+                    url: '/Administrator/ProductPropertyValue/DeleteProperty',
+                    type: 'POST',
+                    data: { id: id },
+                    success: function (res) {
+                        if (res.success) {
+                            Swal.fire({ text: res.message, icon: "success", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-primary" } });
+                            // حذف ردیف از DOM
+                            $(btnElement).closest('tr').fadeOut(300, function() { $(this).remove(); });
+                        } else {
+                            Swal.fire({ text: res.message, icon: "error", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-danger" } });
+                        }
+                    }
+                });
+            }
+        });
+    }
+</script>

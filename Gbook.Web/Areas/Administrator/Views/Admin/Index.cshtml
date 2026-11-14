@@ -1,0 +1,270 @@
+﻿@inject Gbook.Web.Helpers.PersianDateTimeConvert convertdate
+@{
+	ViewData["Title:"] = "پنل مدیریت | فروشگاه آنلاین جی بوک";
+}
+@{
+	// خواندن نام کامل کاربر از Claims
+	var userFullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity?.Name ?? "کاربر جاری: ";
+}
+
+<!--begin::content container-->
+<div id="kt_app_content_container" class="app-container container-xxl">
+	<!--begin::row-->
+	<div class="row gy-5 g-xl-10  draggable-zone">
+		<!--begin::Col-->
+		<div class="col-xl-12 mb-xl-10 draggable">
+			<!--begin::Engage widget 1-->
+			<div class="card h-md-100" dir="rtl">
+				<!--begin::Body-->
+				<div class="card-body d-flex flex-column flex-center">
+					<!--begin::Heading-->
+					<div class="mb-2 pb-10">
+						<!--begin::Title-->
+						<h1 class="FEN text-dark text-center lh-lg">
+							Gbooks Online Shop.
+						</h1>
+						<!--end::Title-->
+						<!--begin::Notice-->
+						<span class="fs-6">
+							سامانه پایه ( فروشگاهی آنلاین ) تحت وب
+						</span>
+						<!--end::Notice-->
+					</div>
+					<!--end::Heading-->
+					<!--begin::Wrapper-->
+					<div class="w-100">
+						<!--begin::Input group-->
+						<div class="fv-row">
+							<!--begin::Row-->
+							<div class="row">
+								<!--begin::Col-->
+								<div class="col-lg-4">
+									<!--begin::Option-->
+									<input type="radio" class="btn-check" name="account_type" value="corporate" id="kt_create_account_form_account_type_corporate" />
+									<label class="btn btn-outline btn-outline-dashed btn-active-light-primary p-7 d-flex align-items-center" for="kt_create_account_form_account_type_corporate">
+										<!--begin::Info-->
+										<span class="d-block fw-semibold text-start">
+											<span class="text-gray-900 fw-bold d-block fs-3 mb-2"> محصولات و کالاها</span>
+											<span class="text-muted fw-semibold fs-7">مدیریت کالاها و محصولات فروشگاه</span>
+										</span>
+										<!--end::Info-->
+									</label>
+									<!--end::Option-->
+								</div>
+								<!--end::Col-->
+								<!--begin::Col-->
+								<div class="col-lg-4">
+									<!--begin::Option-->
+									<input type="radio" class="btn-check" name="account_type" value="corporate" id="kt_create_account_form_account_type_corporate" />
+									<label class="btn btn-outline btn-outline-dashed btn-active-light-primary p-7 d-flex align-items-center" for="kt_create_account_form_account_type_corporate">
+										<!--begin::Info-->
+										<span class="d-block fw-semibold text-start">
+											<span class="text-gray-900 fw-bold d-block fs-3 mb-2"> دسته بندی ها</span>
+											<span class="text-muted fw-semibold fs-7">مدیریت دسته بندی های فروشگاه</span>
+										</span>
+										<!--end::Info-->
+									</label>
+									<!--end::Option-->
+								</div>
+								<!--end::Col-->
+								<!--begin::Col-->
+								<div class="col-lg-4">
+									<!--begin::Option-->
+									<input type="radio" class="btn-check" name="account_type" value="corporate" id="kt_create_account_form_account_type_corporate" />
+									<label class="btn btn-outline btn-outline-dashed btn-active-light-primary p-7 d-flex align-items-center" for="kt_create_account_form_account_type_corporate">
+										<span class="d-block fw-semibold text-start">
+											<span class="text-gray-900 fw-bold d-block fs-4 mb-2"> اسلایدرها</span>
+											<span class="text-muted fw-semibold fs-6">مدیریت اسلایدرهای فروشگاه</span>
+										</span>
+										<!--end::Info-->
+									</label>
+									<!--end::Option-->
+								</div>
+								<!--end::Col-->
+							</div>
+							<!--end::Row-->
+						</div>
+						<!--end::Input group-->
+					</div>
+					<!--end::Wrapper-->
+				</div>
+				<!--end::Body-->
+			</div>
+			<!--end::Engage widget 1-->
+		</div>
+		<!--end::Col-->
+	</div>
+	<div class="row g-6 g-xl-9">
+		<div class="col-lg-6">
+			<!--begin::خلاصه-->
+			<div class="card card-flush h-lg-100">
+				<!--begin::کارت header-->
+				<div class="card-header mt-6">
+					<!--begin::کارت title-->
+					<div class="card-title flex-column">
+						<h3 class="fw-bold mb-1">وضعیت سفارشات</h3>
+						<div class="fs-6 fw-semibold text-gray-400">مشاهده کلیه سفارشات در فروشگاه</div>
+					</div>
+					<!--end::کارت title-->
+					<!--begin::کارت toolbar-->
+					<div class="card-toolbar">
+						<a href="#" class="btn btn-light-primary">مدیریت سفارشات</a>
+					</div>
+					<!--end::کارت toolbar-->
+				</div>
+				<!--end::کارت header-->
+				<!--begin::کارت body-->
+				<div class="card-body p-9 pt-5">
+					<!--begin::Wrapper-->
+					<div class="d-flex flex-wrap">
+						<!--begin::Chart-->
+						<div class="position-relative d-flex flex-center h-175px w-175px me-15 mb-7">
+							<div class="position-absolute translate-middle start-50 top-50 d-flex flex-column flex-center">
+								<span class="fs-2qx fw-bold">6</span>
+								<span class="fs-6 fw-semibold text-gray-400">کل سفارشات</span>
+							</div>
+							<canvas id="project_overview_chart"</canvas>
+						</div>
+						<!--end::Chart-->
+						<!--begin::برچسبs-->
+						<div class="d-flex flex-column justify-content-center flex-row-fluid pe-1 mb-5">
+							<!--begin::Tags-->
+							<div class="d-flex fs-6 fw-semibold align-items-center mb-3">
+								<div class="bullet bg-primary me-3"></div>
+								<div class="text-gray-400">سفارش جدید</div>
+								<div class="ms-auto fw-bold text-gray-700">1</div>
+							</div>
+							<!--end::Tags-->
+							<!--begin::Tags-->
+							<div class="d-flex fs-6 fw-semibold align-items-center mb-3">
+								<div class="bullet bg-success me-3"></div>
+								<div class="text-gray-400">انجام شده</div>
+								<div class="ms-auto fw-bold text-gray-700">4</div>
+							</div>
+							<!--end::Tags-->
+							<!--begin::Tags-->
+							<div class="d-flex fs-6 fw-semibold align-items-center mb-3">
+								<div class="bullet bg-danger me-3"></div>
+								<div class="text-gray-400">منقضی شده</div>
+								<div class="ms-auto fw-bold text-gray-700">0</div>
+							</div>
+							<!--end::Tags-->
+							<!--begin::Tags-->
+							<div class="d-flex fs-6 fw-semibold align-items-center">
+								<div class="bullet bg-gray-300 me-3"></div>
+								<div class="text-gray-400">لغو شده</div>
+								<div class="ms-auto fw-bold text-gray-700">1</div>
+							</div>
+							<!--end::Tags-->
+						</div>
+						<!--end::برچسبs-->
+					</div>
+					<!--end::Wrapper-->
+				</div>
+				<!--end::کارت body-->
+			</div>
+			<!--end::خلاصه-->
+		</div>
+	</div>
+	<!--end::row-->
+</div>
+<!--end::content container-->
+<!--===================================================================================-->
+<partial name="_GlobalLoader" />
+@section AdminDashboardScripts {
+	<script src="~/admin/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script src="~/admin/js/custom/apps/projects/project/project.js"></script>
+	<script src="~/js/global-loader.js"></script>
+	<script>
+			$(document).ready(function() {
+			// بررسی وجود Flag در SessionStorage
+			if (sessionStorage.getItem('showWelcomeToast') === 'true') {
+
+				// تنظیمات دلخواه Toastr
+					setTimeout(() => {
+						toastr.options = {
+							debug: false, closeButton: false, newestOnTop: false, progressBar: false,
+							positionClass: "toastr-top-center", preventDuplicates: false,
+							showDuration: "800", hideDuration: "2200", timeOut: "2500",
+							extendedTimeOut: "2200", showEasing: "swing", hideEasing: "linear",
+							showMethod: "fadeIn", hideMethod: "fadeOut", progressBar: true,
+						};
+						toastr.success("@userFullName عزیز، خوش آمدید.");
+					}, 800);
+				// پاک کردن Flag برای جلوگیری از نمایش مجدد پیام در صورت Refresh کردن صفحه
+				sessionStorage.removeItem('showWelcomeToast');
+				// sessionStorage.removeItem('welcomeUserName');
+			}
+		});
+	</script>
+	<style>
+		/* شخصی‌سازی ظاهر Toastr برای پیام‌های موفقیت‌آمیز */
+		#toast-container > .toast-success {
+			background-color: #01CA9B24 !important; /* رنگ پس‌زمینه */
+			color: #01CA9B !important; /* رنگ متن اصلی */
+			border: 1px solid #01ca9b40 !important; /* یک حاشیه ملایم برای زیبایی بیشتر */
+			border-radius: 8px !important; /* گوشه‌های گرد */
+			box-shadow: 0 4px 12px rgba(0,0,0,0.05) !important; /* سایه نرم */
+		}
+
+			/* بزرگ‌تر کردن سایز فونت و تنظیم رنگ متن پیام */
+			#toast-container > .toast-success .toast-message {
+				color: #01CA9B !important;
+				font-size: 16px !important; /* فونت بزرگتر (سایز دلخواه را تنظیم کنید) */
+				font-weight: 500 !important;
+				line-height: 1.5;
+			}
+
+			/* تغییر رنگ نوار پیشرفت (Progress Bar) برای هماهنگی با تم */
+			#toast-container > .toast-success .toast-progress {
+				background-color: #01CA9B !important;
+			}
+
+			/* تغییر رنگ آیکون تیک (در صورت نمایش) */
+			#toast-container > .toast-success:before {
+				color: #01CA9B !important;
+				font-size: 20px !important; /* بزرگتر کردن آیکون */
+			}
+	</style>
+	<script>
+		$(document).ready(function () {
+			$('#kt_logout_button').on('click', function (e) {
+				e.preventDefault();
+
+				// نمایش پاپ‌آپ تاییدیه خروج
+				Swal.fire({
+					title: 'خروج از سیستم',
+					text: "آیا مطمئن هستید که می‌خواهید از پنل مدیریت خارج شوید؟",
+					icon: 'warning',
+					showCancelButton: true,
+					confirmButtonColor: '#3085d6',
+					cancelButtonColor: '#d33',
+					confirmButtonText: 'بله، خارج می‌شوم',
+					cancelButtonText: 'انصراف',
+					backdrop: `rgba(0,0,0,0.4)`
+				}).then((result) => {
+					if (result.isConfirmed) {
+
+						// در صورت تایید کاربر، درخواست POST به API خروج ارسال می‌شود
+						$.ajax({
+							url: '/api/Auth/Logout', // مسیر API خروج که در کنترلر دارید
+							type: 'POST',
+							success: function (response) {
+								// در صورت موفقیت، هدایت کاربر به صفحه لاگین
+								window.location.href = '/Administrator/Account/Login'; // مسیر صفحه لاگین خود را اینجا قرار دهید
+							},
+							error: function (xhr) {
+								Swal.fire({
+									icon: 'error',
+									title: 'خطا',
+									text: 'هنگام خروج از سیستم مشکلی رخ داد. لطفاً مجدداً تلاش کنید.',
+									confirmButtonText: 'متوجه شدم'
+								});
+							}
+						});
+					}
+				});
+			});
+		});
+	</script>
+}

@@ -1,0 +1,149 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model LoginWith2faViewModel
+
+@{
+    ViewData["Title"] = "تایید دو مرحله ای";
+    Layout = "_AuthLayout";
+}
+
+
+<!--begin::احراز هویت - دو عاملی -->
+<div class="d-flex flex-column flex-lg-row flex-column-fluid">
+    <!--begin::Body-->
+    <div class="d-flex flex-column flex-lg-row-fluid w-lg-50 p-10 order-2 order-lg-1">
+        <!--begin::Form-->
+        <div class="d-flex flex-center flex-column flex-lg-row-fluid">
+            <!--begin::Wrapper-->
+            <div class="w-lg-500px p-10">
+                <!--begin::Form-->
+                <form class="form w-100 mb-13" asp-action="LoginWith2fa" method="post">
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger text-center"></div>
+
+                    <!-- این فیلدها برای حفظ وضعیت لاگین بین دو صفحه ضروری هستند -->
+                    <input type="hidden" asp-for="RememberMe" />
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <!-- فیلد اصلی که کد 6 رقمی در آن تجمیع و به سرور ارسال می‌شود -->
+                    <input type="hidden" asp-for="TwoFactorCode" />
+
+                    <!--begin::Icon-->
+                    <div class="text-center mb-10">
+                        <img alt="Logo" class="mh-125px" src="~/assets/media/svg/misc/smartphone-2.svg" />
+                    </div>
+                    <!--end::Icon-->
+                    <!--begin::Heading-->
+                    <div class="text-center mb-10">
+                        <!--begin::Title-->
+                        <h1 class="text-dark mb-3">تایید دو مرحله ای</h1>
+                        <!--end::Title-->
+                        <!--begin::Sub-title-->
+                        <div class="text-muted fw-semibold fs-5 mb-5">کد تایید ارسال شده به موبایل خود را وارد کنید.</div>
+                        <!--end::Sub-title-->
+                    </div>
+                    <!--end::Heading-->
+                    <!--begin::بخش-->
+                    <div class="mb-10">
+                        <!--begin::Tags-->
+                        <div class="fw-bold text-start text-dark fs-6 mb-1 ms-1">کد امنیتی 6 رقمی خود را تایپ کنید</div>
+                        <!--end::Tags-->
+                        <!--begin::Input group-->
+                        <div class="d-flex flex-wrap flex-stack" id="otp-inputs">
+                            <input type="text" data-inputmask="'mask': '9', 'placeholder': ''" maxlength="1" class="form-control bg-transparent h-60px w-60px fs-2qx text-center mx-1 my-2" />
+                            <input type="text" data-inputmask="'mask': '9', 'placeholder': ''" maxlength="1" class="form-control bg-transparent h-60px w-60px fs-2qx text-center mx-1 my-2" />
+                            <input type="text" data-inputmask="'mask': '9', 'placeholder': ''" maxlength="1" class="form-control bg-transparent h-60px w-60px fs-2qx text-center mx-1 my-2" />
+                            <input type="text" data-inputmask="'mask': '9', 'placeholder': ''" maxlength="1" class="form-control bg-transparent h-60px w-60px fs-2qx text-center mx-1 my-2" />
+                            <input type="text" data-inputmask="'mask': '9', 'placeholder': ''" maxlength="1" class="form-control bg-transparent h-60px w-60px fs-2qx text-center mx-1 my-2" />
+                            <input type="text" data-inputmask="'mask': '9', 'placeholder': ''" maxlength="1" class="form-control bg-transparent h-60px w-60px fs-2qx text-center mx-1 my-2" />
+                        </div>
+                        <!--begin::Input group-->
+                        <span asp-validation-for="TwoFactorCode" class="text-danger d-block text-center mt-2"></span>
+
+                    </div>
+                    <!--end::بخش-->
+                    <!--begin::ثبت-->
+                    <div class="d-flex flex-center">
+                        <button type="submit" id="kt_sing_in_two_factor_submit" class="btn btn-lg btn-primary fw-bold">
+                            <span class="indicator-label">تایید و ورود</span>
+                            <span class="indicator-progress">
+                                لطفا صبر کنید...
+                                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                            </span>
+                        </button>
+                    </div>
+                    <!--end::ثبت-->
+                </form>
+                <!--end::Form-->
+            </div>
+            <!--end::Wrapper-->
+        </div>
+        <!--end::Form-->
+    </div>
+    <!--end::Body-->
+    <!--begin::کناری-->
+    <div class="d-flex flex-lg-row-fluid w-lg-50 bgi-size-cover bgi-position-center order-1 order-lg-2" style="background-image: url(/assets/media/misc/auth-bg.png)">
+        <!--begin::Content-->
+        <div class="d-flex flex-column flex-center py-7 py-lg-15 px-5 px-md-15 w-100">
+            <!--begin::Logo-->
+            <a href="#" class="mb-0 mb-lg-12">
+                <img alt="Logo" src="~/assets/media/logos/custom-1.png" class="h-60px h-lg-75px" />
+            </a>
+            <!--end::Logo-->
+            <!--begin::Image-->
+            <img class="d-none d-lg-block mx-auto w-275px w-md-50 w-xl-500px mb-10 mb-lg-20" src="~/assets/media/misc/auth-screens.png" alt="" />
+            <!--end::Image-->
+        </div>
+        <!--end::Content-->
+    </div>
+    <!--end::کناری-->
+</div>
+<!--end::احراز هویت - دو عاملی-->
+@section Scripts
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.querySelector(".form");
+            const inputs = document.querySelectorAll('#otp-inputs input');
+            const hiddenInput = document.getElementById('TwoFactorCode');
+
+            const updateHiddenInput = () => {
+                let combinedValue = '';
+                inputs.forEach(input => {
+                    combinedValue += input.value;
+                });
+                hiddenInput.value = combinedValue;
+            };
+
+            inputs.forEach((input, index) => {
+                input.addEventListener('keyup', (e) => {
+                    if (e.key >= 0 && e.key <= 9) { // a digit was entered
+                        if (index < inputs.length - 1) {
+                            inputs[index + 1].focus();
+                        }
+                    } else if (e.key === 'Backspace') {
+                        if (index > 0) {
+                            inputs[index - 1].focus();
+                        }
+                    }
+                });
+
+                input.addEventListener('input', updateHiddenInput);
+            });
+
+            // On paste event
+            inputs[0].addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pasteData = (e.clipboardData || window.clipboardData).getData('text');
+                const digits = pasteData.replace(/\D/g, '').split('');
+                inputs.forEach((input, index) => {
+                    if (digits[index]) {
+                        input.value = digits[index];
+                    }
+                });
+                updateHiddenInput();
+                // Focus the last input
+                inputs[inputs.length - 1].focus();
+            });
+        });
+    </script>
+}

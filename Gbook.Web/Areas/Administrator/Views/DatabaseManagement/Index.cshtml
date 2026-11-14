@@ -1,0 +1,122 @@
+﻿@{
+    ViewData["Title"] = "مدیریت دیتابیس - نسخه پشتیبان";
+}
+
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">تهیه نسخه پشتیبان (Backup) از دیتابیس</h5>
+    </div>
+    <div class="card-body">
+        <p>با کلیک روی دکمه زیر، یک نسخه کامل از دیتابیس (Full Backup) با فرمت <code>.bak</code> تولید شده و به صورت خودکار دانلود می‌شود.</p>
+
+        <!-- فرم مخفی برای ارسال توکن AntiForgery -->
+        <form id="backupForm">
+            @Html.AntiForgeryToken()
+        </form>
+
+        <button id="btnBackup" class="btn btn-success">
+            <i class="fa fa-database"></i> تهیه و دانلود بکاپ
+        </button>
+
+        <div id="loadingIndicator" class="mt-3 text-info" style="display: none;">
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            در حال تولید فایل پشتیبان... لطفاً صبور باشید.
+        </div>
+
+        <div id="errorMessage" class="mt-3 text-danger" style="display: none;"></div>
+    </div>
+</div>
+
+@section AdminDatabaseManagementIndexScripts {
+    <script>
+        document.getElementById('btnBackup').addEventListener('click', function (e) {
+            // جلوگیری از ارسال پیش‌فرض فرم که باعث نمایش لودینگ سراسری و قفل شدن صفحه می‌شود
+            e.preventDefault();
+
+            var btn = this;
+            var loading = document.getElementById('loadingIndicator');
+            var errorDiv = document.getElementById('errorMessage');
+
+            // دریافت توکن امنیتی به صورت ایمن
+            var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+            var token = tokenInput ? tokenInput.value : '';
+
+            // تغییر وضعیت UI
+            btn.disabled = true;
+            if (loading) loading.style.display = 'block';
+            if (errorDiv) errorDiv.style.display = 'none';
+
+            fetch('/Administrator/DatabaseManagement/GenerateBackup', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    var contentType = response.headers.get("content-type");
+                    if (contentType && contentType.indexOf("application/json") !== -1) {
+                        return response.json().then(err => { throw err; });
+                    } else {
+                        if (response.status === 403) throw new Error("شما دسترسی لازم برای تهیه نسخه پشتیبان را ندارید.");
+                        throw new Error(`خطای سرور: ${response.status}`);
+                    }
+                }
+
+                // استخراج نام فایل با روشی مطمئن‌تر
+                var filename = "Database_Backup.bak";
+                var disposition = response.headers.get('Content-Disposition');
+                if (disposition && disposition.includes('filename=')) {
+                    var parts = disposition.split('filename=');
+                    if (parts.length > 1) {
+                        var extractedName = parts[1].split(';')[0].replace(/['"]/g, '').trim();
+                        if (extractedName) {
+                            filename = extractedName;
+                        }
+                    }
+                }
+
+                return response.blob().then(blob => ({ blob, filename }));
+            })
+            .then(data => {
+                var url = window.URL.createObjectURL(data.blob);
+                var a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+
+                // اطمینان از اختصاص نام فایل
+                a.download = data.filename || "Database_Backup.bak";
+
+                document.body.appendChild(a);
+                a.click();
+
+                // نکته کلیدی: حذف تگ a از DOM باید با تأخیر انجام شود
+                setTimeout(() => {
+                    if (document.body.contains(a)) {
+                        document.body.removeChild(a);
+                    }
+                    window.URL.revokeObjectURL(url);
+                }, 1000); // 1 ثانیه تأخیر کافی است
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                if (errorDiv) {
+                    errorDiv.innerText = error.message || "خطای نامشخصی رخ داده است.";
+                    errorDiv.style.display = 'block';
+                } else {
+                    alert("خطا: " + error.message);
+                }
+            })
+            .finally(() => {
+                // استفاده از finally برای اطمینان صد در صدی از بازگشت وضعیت دکمه
+                btn.disabled = false;
+                if (loading) loading.style.display = 'none';
+
+                // نکته مهم:
+                // اگر بعد از این تغییرات همچنان لودینگ تمام صفحه در تصویرتان مخفی نشد،
+                // دستور مخفی شدن لودینگ قالب خود را باید اینجا قرار دهید یا صفحه را رفرش کنید:
+                // window.location.reload();
+            });
+        });
+    </script>
+}

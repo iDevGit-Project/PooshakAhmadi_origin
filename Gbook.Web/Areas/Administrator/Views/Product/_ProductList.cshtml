@@ -1,0 +1,117 @@
+﻿@using Gbook.Infrastructure.DbTools
+@using Gbook.Web.Areas.Administrator.Constants
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@model IEnumerable<Gbook.Web.Areas.Administrator.Models.ProductListViewModel>
+
+<table id="datatable_product" class="table table-hover table-rounded border gy-3 gs-5 no-footer align-middle table-row-dashed">
+    <thead>
+        <tr class="fw-bold bg-light-primary fs-6">
+            <th class="fw-semibold fw-bolder text-start fs-6" style="display:none;">شناسه</th>
+            <th class="fw-semibold fw-bolder text-center fs-6">تصویر</th>
+            <th class="fw-semibold fw-bolder text-start fs-6">نام محصول</th>
+            <th class="fw-semibold fw-bolder text-center fs-6">دسته بندی</th>
+            <th class="fw-semibold fw-bolder text-center fs-6">ناشر / برند</th>
+            <th class="fw-semibold fw-bolder text-center fs-6">نوع</th>
+            <th class="fw-semibold fw-bolder text-center fs-6">قیمت (تومان)</th>
+            <th class="fw-semibold fw-bolder text-center fs-6">موجودی</th>
+            <th class="fw-semibold fw-bolder text-end fs-6">وضعیت</th>
+            <th class="fw-semibold fw-bolder text-end fs-6">عملیات</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr id="row_@item.Id">
+                <td class="text-start fs-6" style="display:none;">@item.Id</td>
+                <td class="text-center fs-6">
+                    @if (!string.IsNullOrEmpty(item.ImageUrl))
+                    {
+                        <img class="lozad rounded img-thumbnail mw-100" style="max-height: 50px;" src="@item.ImageUrl" alt="@item.Title" />
+                    }
+                </td>
+                <td class="text-start fs-6">@item.Title</td>
+                <td class="text-center fs-6">@(string.IsNullOrEmpty(item.CategoryName) ? "ندارد" : item.CategoryName)</td>
+                <td class="text-center fs-6">@(string.IsNullOrEmpty(item.BrandName) ? "ندارد" : item.BrandName)</td>
+                <td class="text-center fs-6">
+                    @if (item.IsDigital)
+                    {
+                        <span class="fw-bold fs-6 badge badge-light-info">فایل</span>
+                    }
+                    else
+                    {
+                        <span class="fw-bold fs-6 badge badge-light-primary">فیزیکی</span>
+                    }
+                </td>
+                <td class="text-center fs-6">@item.Price.ToString("N0")</td>
+                <td class="text-center fs-6">
+                    @if (item.IsDigital)
+                    {
+                        <span class="fw-bold fs-6 badge badge-light-info">ویژه دانلود</span>
+                    }
+                    else
+                    {
+                        @if (item.Stock == 0)
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-danger">ناموجود</span>
+                        }
+                        else if (item.Stock < 5)
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-warning">@item.Stock (رو به اتمام)</span>
+                        }
+                        else
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-success">@item.Stock</span>
+                        }
+                    }
+                </td>
+                <td class="text-end">
+                    <div class="form-check form-switch form-check-custom form-check-solid justify-content-end">
+                        <input class="form-check-input shadow-sm cursor-pointer custom-status-switch" type="checkbox" value="" id="status_@item.Id"
+                               @(item.IsActive ? "checked" : "")
+                               onchange="toggleStatus(@item.Id, this)" data-bs-toggle="tooltip" title="وضعیت محصول در فروشگاه" />
+                    </div>
+                </td>
+                <td class="text-end justify-content-start flex-shrink-0">
+                    <button type="button" class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
+                        <i class="ki-outline ki-dots-vertical fs-3"></i>
+                    </button>
+                    <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold w-175px py-4" data-kt-menu="true">
+
+                        @if ((await AuthorizationService.AuthorizeAsync(User, Permissions.Products.Edit)).Succeeded)
+                        {
+                            <div class="menu-item px-3">
+                                <a href="@Url.Action("Edit", "Product", new { area = "Administrator", id = item.Id })" data-loader-text="در حال بررسی درخواست..." class="menu-link px-3"> ویرایش کالا</a>
+                            </div>
+                        }
+
+                        <!-- سایر لینک‌ها بدون تغییر باقی می‌مانند چون ریدایرکت هستند -->
+                        <div class="menu-item px-3">
+                            <a href="@Url.Action("ProductProperty", "ProductPropertyValue", new { area = "Administrator", id = item.Id })" class="menu-link px-3">ثبت ویژگی‌ها</a>
+                        </div>
+                        <div class="menu-item px-3">
+                            <a href="@Url.Action("Index", "ProductGallery", new { area = "Administrator", id = item.Id })" class="menu-link px-3">گالری تصاویر</a>
+                        </div>
+
+                        @if ((await AuthorizationService.AuthorizeAsync(User, Permissions.Products.Delete)).Succeeded)
+                        {
+                            <!-- گزینه انتقال به زباله‌دان (استایل لایت-قرمز به همراه آیکون) -->
+                            <div class="menu-item px-3 my-1">
+                                <a href="javascript:void(0)" class="menu-link px-3 text-danger bg-light-danger menu-item-delete" onclick="confirmDelete(@item.Id)">
+                                    <i class="ki-outline ki-trash text-danger fs-4 me-2"></i>
+                                    انتقال به زباله‌دان
+                                </a>
+                            </div>
+@*                             <div class="menu-item px-3 my-1">
+                                <a onclick="confirmDelete(@item.Id)" class="menu-link px-3 text-danger bg-light-danger menu-item-delete" href="javascript:void(0);">
+                                    <i class="ki-outline ki-trash text-danger fs-4 me-2"></i>حذف اطلاعات
+                                </a>
+                            </div> *@
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+    
+    </tbody>
+</table>

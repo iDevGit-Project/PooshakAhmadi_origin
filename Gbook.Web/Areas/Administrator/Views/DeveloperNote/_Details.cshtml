@@ -1,0 +1,32 @@
+﻿@using Gbook.Domain.Entities
+@model DeveloperNote
+
+<div class="modal-header">
+    <h5 class="modal-title">جزئیات یادداشت: @Model.Title</h5>
+    <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="Close">
+        <i class="fas fa-times fs-2x"></i>
+    </div>
+</div>
+<div class="modal-body">
+    <div class="mb-5">
+        <h6 class="fw-bold text-gray-800">عنوان یادداشت:</h6>
+        <p class="text-gray-600">@Model.Title</p>
+    </div>
+
+    <div class="mb-5">
+        <h6 class="fw-bold text-gray-800">توضیحات و نام متدها:</h6>
+        <div class="p-3 bg-light rounded text-gray-700" style="white-space: pre-wrap;">@Model.Description</div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.CodeSnippet))
+    {
+        <!-- کدهای مربوط به نمایش عنوان، توضیحات و قطعه کد شما -->
+        <div class="mb-3">
+            <label class="fw-bold fs-6 mb-2">قطعه کد:</label>
+            <pre class="rounded language-csharp"><code class="rounded language-csharp">@Model.CodeSnippet</code></pre>
+        </div>
+    }
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-light" data-bs-dismiss="modal">بستن</button>
+</div>

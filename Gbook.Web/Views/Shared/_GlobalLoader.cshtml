@@ -1,0 +1,59 @@
+﻿<!-- ========================================== -->
+<!-- 1. لودر تمام صفحه سراسری -->
+<!-- ========================================== -->
+<div id="redirect-overlay" class="modern-redirect-overlay" style="display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+
+    <!-- کانتینر لودر و آیکون (اضافه شدن فاصله از پایین) -->
+    <div class="modern-loader-container" style="margin-bottom: 24px;">
+        <!-- دایره چرخان بیرونی -->
+        <div class="modern-spinner"></div>
+
+        <!-- دایره ثابت داخلی (محل لوگو) -->
+        <div class="modern-inner-circle">
+            <!-- آیکون -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2c3e50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="20" x2="12" y2="10"></line>
+                <line x1="18" y1="20" x2="18" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="16"></line>
+            </svg>
+        </div>
+    </div>
+
+    <!-- کانتینر متن‌ها -->
+    <div class="modern-loader-text" style="display: flex; flex-direction: column; align-items: center;">
+        <!-- متن اصلی (اضافه شدن فاصله از پایین و تنظیم رنگ/سایز) -->
+        <h3 id="global-loader-title" style="margin: 0 0 12px 0; color: #181c32; font-size: 1.15rem; font-weight: 700;">لطفا صبر کنید...</h3>
+
+        <!-- زیرنویس (حذف فاصله‌های اضافی و تنظیم رنگ ملایم‌تر) -->
+        <p id="global-loader-subtitle" style="margin: 0; color: #7e8299; font-size: 0.95rem;">در حال پردازش اطلاعات</p>
+    </div>
+</div>
+
+
+<!-- ========================================== -->
+<!-- 2. باکس خطای سراسری -->
+<!-- ========================================== -->
+<div id="global-error-overlay" class="modern-redirect-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10000; background: rgba(255, 255, 255, 0.61);backdrop-filter: blur(10px); justify-content: center; align-items: center;">
+    <div class="global-error-box" style="background: #ffffff; padding: 40px 30px; border-radius: 16px; text-align: center; max-width: 380px; width: 90%; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.06); border: 1px solid #f4f4f4; animation: scaleIn 0.3s ease-out;">
+
+        <!-- آیکون خطای مدرن (متناسب با رنگ‌های تصویر لودر) -->
+        <div style="background: #fff5f8; width: 65px; height: 65px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f1416c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+        </div>
+
+        <!-- متون خطا (رنگ‌بندی دقیقاً مشابه متن لودر) -->
+        <h3 id="global-error-title" style="color: #181c32; font-size: 1.25rem; font-weight: 700; margin-top: 0; margin-bottom: 12px;">خطا در ورود به سیستم</h3>
+        <p id="global-error-subtitle" style="color: #7e8299; font-size: 0.95rem; margin-bottom: 30px; line-height: 1.6;">لطفاً نام کاربری و کلمه عبور خود را به درستی وارد نمایید.</p>
+
+        <!-- دکمه بستن (طراحی ملایم و مدرن) -->
+        <button id="close-global-error" class="btn btn-light-danger">
+            متوجه شدم
+        </button>
+    </div>
+</div>
+
+

@@ -1,0 +1,308 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@using System.Security.Claims
+@model SiteSettingViewModel
+@{
+    ViewData["Title"] = "تنظیمات فوتر سایت";
+
+    // استخراج اطلاعات از Claims کاربر (دقیقاً مشابه کد شما)
+    var fullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity?.Name ?? "کاربر جاری";
+    var email = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value ?? "موجود نیست";
+    var userRole = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value ?? "User";
+    var roleTitle = User.Claims.FirstOrDefault(c => c.Type == "DisplayName")?.Value ?? "نقش نامشخص";
+
+    string roleNameDisplay = userRole switch
+    {
+        "Admin" => "مدیر سیستم",
+        "Developer" => "توسعه‌دهنده",
+        _ => "کاربر عادی"
+    };
+
+    string roleBadgeClass = userRole switch
+    {
+        "Admin" => "badge-light-success",
+        "Developer" => "badge-light-primary",
+        _ => "badge-light-secondary"
+    };
+}
+
+<!--begin::Content-->
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div id="kt_app_content_container" class="app-container container-xxl">
+
+        <!--begin::Navbar (بخش هدر کاربری مشابه کد شما)-->
+        <div class="card mb-5 mb-xl-10">
+            <div class="card-body pt-9 pb-0">
+                <div class="d-flex flex-wrap flex-sm-nowrap">
+                    <div class="me-7 mb-4">
+                        <div class="symbol symbol-100px symbol-lg-160px symbol-fixed position-relative">
+                            <img src="@(string.IsNullOrEmpty(Model.CurrentStoreLogoPath) ? "/assets/media/svg/avatars/blank.svg" : Model.CurrentStoreLogoPath)" alt="لوگوی فروشگاه" />
+
+                            <!-- دایره سبز و انیمیشن (اضافه شده بر اساس نمونه شما) -->
+                            <div class="position-absolute translate-middle bottom-0 start-100 mb-6 z-index-2">
+                                <div class="pulse pulse-success d-flex align-items-center justify-content-center">
+                                    <!-- دایره توپر سبز با حاشیه -->
+                                    <div class="bg-success rounded-circle border border-4 border-body h-20px w-20px"></div>
+                                    <!-- حلقه متحرک -->
+                                    <span class="pulse-ring position-absolute"></span>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap mb-2">
+                            <div class="d-flex flex-column">
+                                <div class="d-flex align-items-center mb-2">
+                                    <a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">@fullName</a>
+                                    <span class="badge @roleBadgeClass ms-2 fs-5 fw-bold">@roleNameDisplay</span>
+                                </div>
+                                <div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
+                                    <a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2">
+                                        <i class="ki-outline ki-profile-circle fs-4 me-1"></i>@roleTitle
+                                    </a>
+                                    <a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
+                                        <i class="ki-outline ki-sms fs-4 me-1"></i>@email
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!--begin::Navs (تب‌های جدید تنظیمات)-->
+                <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-5 fw-bold">
+                    <li class="nav-item mt-2">
+                        <a class="nav-link text-active-primary ms-0 me-10 py-5 active" data-bs-toggle="tab" href="#kt_tab_basic_info">اطلاعات پایه و تماس</a>
+                    </li>
+                    <li class="nav-item mt-2">
+                        <a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#kt_tab_copyright">کپی‌رایت و توسعه‌دهنده</a>
+                    </li>
+                    <li class="nav-item mt-2">
+                        <a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#kt_tab_trust_seals">نمادهای اعتماد</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <!--end::Navbar-->
+        <!-- فرم یکپارچه برای ارسال تمام دیتاها و تصاویر -->
+        <form id="kt_footer_settings_form" asp-action="UpdateSettings" asp-controller="SiteSettings" method="post" enctype="multipart/form-data" class="form">
+
+            <div class="tab-content" id="myTabContent">
+
+                <!-- ==================== تب 1: اطلاعات پایه و تماس ==================== -->
+                <div class="tab-pane fade show active" id="kt_tab_basic_info" role="tabpanel">
+                    <div class="card mb-5 mb-xl-10">
+                        <div class="card-header border-0 cursor-pointer">
+                            <div class="card-title m-0">
+                                <h3 class="fw-bold m-0">اطلاعات ارتباطی فروشگاه</h3>
+                            </div>
+                        </div>
+                        <div class="card-body border-top p-9">
+                            <div class="row mb-6">
+                                <label class="col-lg-4 col-form-label required fw-semibold fs-6">شماره تلفن پشتیبانی</label>
+                                <div class="col-lg-8 fv-row">
+                                    <input type="text" asp-for="SupportPhoneNumber" class="form-control form-control-lg form-control-solid" placeholder="مثال: 021-12345678" />
+                                </div>
+                            </div>
+                            <div class="row mb-6">
+                                <label class="col-lg-4 col-form-label fw-semibold fs-6">لوگوی فروشگاه (فوتر)</label>
+                                <div class="col-lg-8">
+                                    <div class="image-input image-input-outline" data-kt-image-input="true" style="background-image: url('/assets/media/svg/avatars/blank.svg')">
+                                        <div class="image-input-wrapper w-125px h-125px" style="background-image: url('@(string.IsNullOrEmpty(Model.CurrentStoreLogoPath) ? "/assets/media/svg/avatars/blank.svg" : Model.CurrentStoreLogoPath)')"></div>
+                                        <label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="تغییر لوگو">
+                                            <i class="ki-outline ki-pencil fs-7"></i>
+                                            <input type="file" asp-for="StoreLogo" accept=".png, .jpg, .jpeg, .svg" />
+                                            <input type="hidden" name="avatar_remove" />
+                                        </label>
+                                        <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="انصراف">
+                                            <i class="ki-outline ki-cross fs-2"></i>
+                                        </span>
+                                    </div>
+                                    <div class="form-text">فرمت‌های مجاز: png, jpg, jpeg, svg.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== تب 2: کپی‌رایت و توسعه‌دهنده ==================== -->
+                <div class="tab-pane fade" id="kt_tab_copyright" role="tabpanel">
+                    <div class="card mb-5 mb-xl-10">
+                        <div class="card-header border-0 cursor-pointer">
+                            <div class="card-title m-0">
+                                <h3 class="fw-bold m-0">اطلاعات کپی‌رایت</h3>
+                            </div>
+                        </div>
+                        <div class="card-body border-top p-9">
+                            <div class="row mb-6">
+                                <label class="col-lg-4 col-form-label required fw-semibold fs-6">نام طراح و توسعه‌دهنده</label>
+                                <div class="col-lg-8 fv-row">
+                                    <input type="text" asp-for="DeveloperName" class="form-control form-control-lg form-control-solid" placeholder="مثال: توسعه داده شده توسط تیم ..." />
+                                </div>
+                            </div>
+                            <div class="row mb-6">
+                                <label class="col-lg-4 col-form-label fw-semibold fs-6">نسخه فروشگاه</label>
+                                <div class="col-lg-8 fv-row">
+                                    <input type="text" asp-for="StoreVersion" class="form-control form-control-lg form-control-solid" placeholder="مثال: V 1.0.0" dir="ltr" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== تب 3: نمادهای اعتماد ==================== -->
+                <div class="tab-pane fade" id="kt_tab_trust_seals" role="tabpanel">
+                    <div class="card mb-5 mb-xl-10">
+                        <div class="card-header border-0 cursor-pointer">
+                            <div class="card-title m-0">
+                                <h3 class="fw-bold m-0">مدیریت نمادها و گواهینامه‌ها</h3>
+                            </div>
+                        </div>
+                        <div class="card-body border-top p-9">
+
+                            <!-- نماد اینماد -->
+                            <div class="row mb-6">
+                                <label class="col-lg-4 col-form-label fw-semibold fs-6">تصویر اینماد</label>
+                                <div class="col-lg-8">
+                                    <div class="image-input image-input-outline" data-kt-image-input="true" style="background-image: url('/assets/media/svg/avatars/blank.svg')">
+                                        <div class="image-input-wrapper w-125px h-125px" style="background-image: url('@(string.IsNullOrEmpty(Model.CurrentEnamadImagePath) ? "/assets/media/svg/avatars/blank.svg" : Model.CurrentEnamadImagePath)')"></div>
+                                        <label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="تغییر نماد">
+                                            <i class="ki-outline ki-pencil fs-7"></i>
+                                            <input type="file" asp-for="EnamadImage" accept=".png, .jpg, .jpeg" />
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- نماد ساماندهی -->
+                            <div class="row mb-6">
+                                <label class="col-lg-4 col-form-label fw-semibold fs-6">تصویر ساماندهی</label>
+                                <div class="col-lg-8">
+                                    <div class="image-input image-input-outline" data-kt-image-input="true" style="background-image: url('/assets/media/svg/avatars/blank.svg')">
+                                        <div class="image-input-wrapper w-125px h-125px" style="background-image: url('@(string.IsNullOrEmpty(Model.CurrentSamandehiImagePath) ? "/assets/media/svg/avatars/blank.svg" : Model.CurrentSamandehiImagePath)')"></div>
+                                        <label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="تغییر نماد">
+                                            <i class="ki-outline ki-pencil fs-7"></i>
+                                            <input type="file" asp-for="SamandehiImage" accept=".png, .jpg, .jpeg" />
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- نماد جشنواره -->
+                            <div class="row mb-6">
+                                <label class="col-lg-4 col-form-label fw-semibold fs-6">تصویر جشنواره وب</label>
+                                <div class="col-lg-8">
+                                    <div class="image-input image-input-outline" data-kt-image-input="true" style="background-image: url('/assets/media/svg/avatars/blank.svg')">
+                                        <div class="image-input-wrapper w-125px h-125px" style="background-image: url('@(string.IsNullOrEmpty(Model.CurrentFestivalImagePath) ? "/assets/media/svg/avatars/blank.svg" : Model.CurrentFestivalImagePath)')"></div>
+                                        <label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="تغییر نماد">
+                                            <i class="ki-outline ki-pencil fs-7"></i>
+                                            <input type="file" asp-for="FestivalImage" accept=".png, .jpg, .jpeg" />
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- دکمه‌های ثبت فرم (ثابت در پایین صفحه یا فرم) -->
+            <div class="card mb-5">
+                <div class="card-footer d-flex justify-content-end py-6 px-9">
+                    <button type="submit" class="btn btn-primary" id="kt_settings_submit">
+                        <span class="indicator-label">ذخیره تغییرات</span>
+                        <span class="indicator-progress">
+                            لطفاً صبر کنید...
+                            <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                        </span>
+                    </button>
+                    <button type="reset" class="btn btn-light btn-active-light-primary me-2">انصراف</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section AdminSiteSettingsIndexScripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }   
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // تنظیمات سراسری Toastr (دقیقاً مطابق درخواست شما)
+            toastr.options = {
+                "debug": false,
+                "closeButton": false,
+                "newestOnTop": false,
+                "progressBar": false,
+                "positionClass": "toastr-top-center",
+                "preventDuplicates": false,
+                "showDuration": "600",
+                "hideDuration": "2200",
+                "timeOut": "2200",
+                "extendedTimeOut": "2200",
+                "showEasing": "swing",
+                "hideEasing": "linear",
+                "showMethod": "fadeIn",
+                "hideMethod": "fadeOut"
+            };
+
+            const form = document.getElementById('kt_footer_settings_form');
+            const submitButton = document.getElementById('kt_settings_submit');
+
+            if (!form || !submitButton) return;
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                // فعال‌سازی وضعیت لودینگ دکمه
+                submitButton.setAttribute('data-kt-indicator', 'on');
+                submitButton.disabled = true;
+
+                // جمع آوری داده های فرم (شامل فایل‌های تصاویر و توکن اعتبارسنجی)
+                const formData = new FormData(form);
+
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("خطا در برقراری ارتباط با سرور");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // غیرفعال‌سازی وضعیت لودینگ دکمه
+                    submitButton.removeAttribute('data-kt-indicator');
+                    submitButton.disabled = false;
+
+                    if (data.success) {
+                        // نمایش پیام موفقیت بازگشتی از کنترلر
+                        toastr.success(data.message, "عملیات موفق");
+
+                        // نکته: چون هدف عملیات کاملاً Ajax است، رفرش صفحه (location.reload) حذف شده است.
+                        // اگر نیاز دارید پس از آپلود، تصاویر جدید فوراً روی صفحه جایگزین شوند،
+                        // می‌توانید آدرس SRC تصاویر را از طریق جاوا اسکریپت آپدیت کنید یا در صورت لزوم کد زیر را از کامنت خارج کنید:
+                        // setTimeout(() => { location.reload(); }, 2200);
+                    } else {
+                        // نمایش پیام خطای بازگشتی از اکشن کنترلر (مثلاً خطای اعتبارسنجی یا Exception)
+                        toastr.error(data.message || "خطایی در ثبت اطلاعات رخ داد.", "خطا");
+                    }
+                })
+                .catch(error => {
+                    // غیرفعال‌سازی وضعیت لودینگ هنگام بروز خطا
+                    submitButton.removeAttribute('data-kt-indicator');
+                    submitButton.disabled = false;
+
+                    // نمایش خطای سیستمی (شبکه یا سرور)
+                    toastr.error("خطای سیستمی رخ داده است. لطفاً مجدداً تلاش کنید.", "خطای سیستم");
+                    console.error('Fetch Error:', error);
+                });
+            });
+        });
+    </script>
+}
+

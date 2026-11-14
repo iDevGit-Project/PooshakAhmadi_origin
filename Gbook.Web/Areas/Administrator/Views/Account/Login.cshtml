@@ -1,0 +1,346 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model AdminLoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "ورود به سیستم";
+}
+<!--begin::احراز هویت-->
+<div class="d-flex flex-column flex-lg-row flex-column-fluid">
+    <!--begin::Body-->
+    <div class="d-flex flex-column flex-lg-row-fluid w-lg-50 p-10 order-2 order-lg-1">
+        <!--begin::Form-->
+        <div class="d-flex flex-center flex-column flex-lg-row-fluid">
+            <!--begin::Wrapper-->
+            <div class="w-lg-500px p-10">
+
+                <!--begin::Form 1: Initiate Login -->
+                <form class="form w-100" id="loginForm">
+                    @Html.AntiForgeryToken()
+
+                    <!--begin::Heading-->
+                    <div class="text-center mb-11">
+                        <h1 class="text-dark fw-bolder mb-3">ورود به سیستم</h1>
+                        <div class="text-gray-500 fw-semibold fs-5">سیستم مدیریت فروشگاه آنلاین جی بوکس</div>
+                    </div>
+                    <!--end::Heading-->
+                    <!--begin::Input group-->
+                    <div class="fv-row mb-8">
+                        <div class="fw-bold text-start text-dark fs-5 mb-1 ms-1">شماره موبایل خود را وارد نمایید.</div>
+                        <input asp-for="Mobile" type="text" placeholder="مثال: 09171234567" autocomplete="off" class="form-control text-end bg-transparent" />
+                        <span asp-validation-for="Mobile" class="text-danger mt-2 d-block"></span>
+                    </div>
+                    <!--end::Input group-->
+                    <!--begin::Submit button-->
+                    <div class="d-grid mb-10">
+                        <button type="submit" id="kt_sign_in_submit" class="btn btn-primary">
+                            <span class="indicator-label">دریافت کد تایید</span>
+                            <span class="indicator-progress">
+                                لطفا صبر کنید...
+                                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                            </span>
+                        </button>
+                    </div>
+                    <!--end::Submit button-->
+                </form>
+                <!--end::Form 1-->
+                <!--begin::Form 2: Verify Code and Complete Login (Hidden by default) -->
+                <form class="form w-100" id="verifyCodeForm" style="display: none;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="verify_userId" />
+
+                    <!--begin::Heading-->
+                    <div class="text-center mb-11">
+                        <h1 class="text-dark fw-bolder mb-3">بررسی اطلاعات ورود  به سیستم</h1>
+                    </div>
+                    <!--end::Heading-->
+                    <!--begin::Alert-->
+                    <div class="alert text-center bg-light-primary">
+                        <div class="d-flex flex-column pe-0 pe-sm-10">
+                            <h5 class="fw-bold text-primary mb-4">کاربرگرامی: </h5>
+                            <span class="text-dark fs-6">ارسال پیامک ممکن است با کمی تاخیر همراه باشد.</span>
+                        </div>
+                    </div>
+                    <!--end::Alert-->
+                    <!--begin::Password Input (Hidden dynamically if not required) -->
+                    <div class="fv-row mb-8" id="passwordContainer" style="display: none;">
+                        <div class="fw-bold text-start text-dark fs-5 mb-1 ms-1">رمز عبور خود را وارد نمایید.</div>
+                        <input asp-for="Password" type="password" autocomplete="off" class="form-control text-end bg-transparent" />
+                        <span asp-validation-for="Password" class="text-danger mt-2 d-block"></span>
+
+                        <div class="text-end mt-2">
+                            <a asp-controller="Account" asp-action="ForgotPassword" class="link-primary fs-6">فراموشی رمز عبور؟</a>
+                        </div>
+                    </div>
+                    <!--end::Password Input-->
+                    <div class="text-center mb-11">
+                        <div class="separator separator-content my-14">
+                            <span class="w-125px fw-semibold fs-6">کد پیامک شده</span>
+                        </div>
+                    </div>
+                    <!--begin::Code Input group-->
+                    <div class="fv-row mb-8">
+                        <input type="text" id="verificationCode" placeholder="کد تایید ۶ رقمی" autocomplete="off" class="form-control text-center bg-transparent fs-2 tracking-widest" maxlength="6" />
+                        <span id="code-validation-error" class="text-danger mt-2 d-block"></span>
+                    </div>
+                    <!--end::Code Input group-->
+                    <!--begin::Timer and Resend Button-->
+                    <div class="d-flex flex-stack flex-wrap gap-3 fs-base fw-semibold mb-8">
+                        <div id="timerContainer" class="text-gray-600">
+                            ارسال مجدد کد تا: <span id="countdownTimer" class="text-danger fw-bold ms-1">03:00</span>
+                        </div>
+                        <button type="button" id="resendCodeBtn" class="btn btn-sm btn-light-primary" style="display: none;">
+                            <span class="indicator-label">ارسال مجدد کد</span>
+                            <span class="indicator-progress">
+                                در حال ارسال... <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                            </span>
+                        </button>
+                    </div>
+                    <!--end::Timer and Resend Button-->
+                    <!--begin::Remember Me Wrapper-->
+                    <div class="d-flex flex-stack flex-wrap gap-3 fs-base fw-semibold mb-8">
+                        <div>
+                            <label class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" asp-for="RememberMe" id="RememberMe" />
+                                <span class="form-check-label fw-semibold text-gray-700 fs-base ms-1">مرا به خاطر بسپار</span>
+                            </label>
+                        </div>
+                    </div>
+                    <!--end::Remember Me Wrapper-->
+                    <!--begin::Submit button-->
+                    <div class="d-grid mb-10">
+                        <button type="submit" id="kt_verify_code_submit" class="btn btn-primary">
+                            <span class="indicator-label">بررسی اطلاعات و ادامه</span>
+                            <span class="indicator-progress">
+                                لطفا صبر کنید...
+                                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                            </span>
+                        </button>
+                    </div>
+                    <!--end::Submit button-->
+
+                    <div class="text-center">
+                        <button type="button" id="backToLoginBtn" class="btn btn-link text-muted text-hover-primary">تغییر شماره موبایل</button>
+                    </div>
+                </form>
+                <!--end::Form 2-->
+
+            </div>
+            <!--end::Wrapper-->
+        </div>
+        <!--end::Form-->
+    </div>
+    <!--begin::کناری-->
+    <div class="d-flex flex-lg-row-fluid w-lg-50 bgi-size-cover bgi-position-center order-1 order-lg-2" style="background-image: url(/Admin/assets/media/misc/auth-bg.png)">
+    </div>
+    <!--end::کناری-->
+</div>
+<!--end::احراز هویت-->
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/global-loader.js"></script>
+    <script>
+        $(document).ready(function () {
+            var countdownInterval;
+            var timerDuration = 180; // 3 دقیقه معادل 180 ثانیه
+
+            // مدیریت تایمر معکوس
+            function startTimer(duration) {
+                clearInterval(countdownInterval);
+                var timer = duration, minutes, seconds;
+
+                $('#timerContainer').show();
+                $('#resendCodeBtn').hide();
+
+                countdownInterval = setInterval(function () {
+                    minutes = parseInt(timer / 60, 10);
+                    seconds = parseInt(timer % 60, 10);
+
+                    minutes = minutes < 10 ? "0" + minutes : minutes;
+                    seconds = seconds < 10 ? "0" + seconds : seconds;
+
+                    $('#countdownTimer').text(minutes + ":" + seconds);
+
+                    if (--timer < 0) {
+                        clearInterval(countdownInterval);
+                        $('#timerContainer').hide();
+                        $('#resendCodeBtn').show();
+                    }
+                }, 1000);
+            }
+
+            // نمایش فرم لاگین
+            function showLoginForm() {
+                clearInterval(countdownInterval);
+                $('#verifyCodeForm').hide();
+                $('#loginForm').show();
+            }
+
+            // نمایش فرم تایید
+            function showVerifyCodeForm(requiresPassword) {
+                $('#loginForm').hide();
+                $('#verificationCode').val('');
+
+                // مدیریت نمایش کلمه عبور
+                if (requiresPassword) {
+                    $('#passwordContainer').show();
+                } else {
+                    $('#passwordContainer').hide();
+                    $('#Password').val('');
+                }
+
+                $('#verifyCodeForm').show();
+                startTimer(timerDuration);
+            }
+
+            // دکمه تغییر شماره موبایل
+            $('#backToLoginBtn').on('click', function() {
+                showLoginForm();
+            });
+
+            // درخواست ارسال مجدد کد
+            $('#resendCodeBtn').on('click', function() {
+                var btn = $(this);
+                btn.attr('data-kt-indicator', 'on').prop('disabled', true);
+
+                $.ajax({
+                    url: '/api/Auth/ResendAdminTwoFactor',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    headers: {
+                        "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    data: JSON.stringify({
+                        UserId: parseInt($('#verify_userId').val())
+                    }),
+                    success: function (response) {
+                        startTimer(timerDuration);
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success("کد جدید با موفقیت ارسال شد.");
+                        }
+                    },
+                    error: function (xhr) {
+                        var errorMessage = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : "خطا در ارسال مجدد کد.";
+                        $('#code-validation-error').text(errorMessage);
+                    },
+                    complete: function () {
+                        btn.removeAttr('data-kt-indicator').prop('disabled', false);
+                    }
+                });
+            });
+
+            // Handler برای فرم اول: ارسال شماره موبایل
+            $('#loginForm').on('submit', function (e) {
+                e.preventDefault();
+
+                // Validation Client-Side
+                var mobileVal = $("#Mobile").val();
+                if(!mobileVal || !/^09\d{9}$/.test(mobileVal)) {
+                     $('span[data-valmsg-for="Mobile"]').text('لطفا یک شماره موبایل معتبر وارد کنید.');
+                     return;
+                }
+
+                if (typeof window.showGlobalLoader === 'function') {
+                    window.showGlobalLoader('در حال بررسی اطلاعات...', 'لطفاً منتظر بمانید.');
+                }
+
+                var submitButton = $('#kt_sign_in_submit');
+                submitButton.attr('data-kt-indicator', 'on').prop('disabled', true);
+
+                $.ajax({
+                    url: '/api/Auth/InitiateLogin',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    headers: {
+                        "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    data: JSON.stringify({
+                        Mobile: mobileVal
+                    }),
+                    success: function (response) {
+                        if (typeof window.hideGlobalLoader === 'function') {
+                            window.hideGlobalLoader();
+                        }
+
+                        // خواندن داده‌ها (سازگار با JSON Naming Policy)
+                        var userId = response.userId !== undefined ? response.userId : response.UserId;
+                        var requiresPassword = response.requiresPassword !== undefined ? response.requiresPassword : response.RequiresPassword;
+                        var message = response.message !== undefined ? response.message : response.Message;
+
+                        if (message && typeof toastr !== 'undefined') {
+                            toastr.success(message);
+                        }
+
+                        $('#verify_userId').val(userId);
+                        showVerifyCodeForm(requiresPassword);
+                    },
+                    error: function (xhr) {
+                        var errorMessage = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.Message))
+                                           ? (xhr.responseJSON.message || xhr.responseJSON.Message)
+                                           : "حساب کاربری یافت نشد یا مشکلی پیش آمده است.";
+
+                        if (typeof window.hideGlobalLoader === 'function') {
+                            window.hideGlobalLoader();
+                        }
+
+                        if (typeof window.showGlobalError === 'function') {
+                            window.showGlobalError('خطا', errorMessage);
+                        } else {
+                            $('span[data-valmsg-for="Mobile"]').text(errorMessage);
+                        }
+                    },
+                    complete: function () {
+                        submitButton.removeAttr('data-kt-indicator').prop('disabled', false);
+                    }
+                });
+            });
+
+            // Handler برای فرم دوم: تکمیل ورود (تایید رمز و کد)
+            $('#verifyCodeForm').on('submit', function (e) {
+                e.preventDefault();
+
+                if (typeof window.showGlobalLoader === 'function') {
+                    window.showGlobalLoader('در حال اعتبارسنجی...', 'لطفاً منتظر بمانید.');
+                }
+
+                var submitButton = $('#kt_verify_code_submit');
+                submitButton.attr('data-kt-indicator', 'on').prop('disabled', true);
+                $('#code-validation-error').text('');
+
+                $.ajax({
+                    url: '/api/Auth/CompleteLogin',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    headers: {
+                        "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    data: JSON.stringify({
+                        UserId: parseInt($('#verify_userId').val()),
+                        Password: $('#Password').val(),
+                        Code: $('#verificationCode').val(),
+                        RememberMe: $('#RememberMe').is(":checked")
+                    }),
+                    success: function (response) {
+                        sessionStorage.setItem('showWelcomeToast', 'true');
+                        if (typeof window.showGlobalLoader === 'function') {
+                            window.showGlobalLoader('ورود موفقیت‌آمیز', 'در حال انتقال به پنل...');
+                        }
+                        setTimeout(function () {
+                            window.location.href = '/Administrator/Admin/Index';
+                        }, 1500);
+                    },
+                    error: function (xhr) {
+                        var errorMessage = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : "اطلاعات وارد شده نامعتبر است.";
+                        $('#code-validation-error').text(errorMessage);
+
+                        if (typeof window.hideGlobalLoader === 'function') {
+                             window.hideGlobalLoader();
+                        }
+                    },
+                    complete: function () {
+                        submitButton.removeAttr('data-kt-indicator').prop('disabled', false);
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,87 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model IEnumerable<ProductListViewModel>
+
+<table class="table table-rounded border table-hover table-row-bordered gy-3 gs-7" id="trashDataTable">
+    <thead class="fw-bold bg-light-primary fs-6">
+        <tr>
+            <th>تصویر</th>
+            <th>عنوان محصول</th>
+            <th>دسته‌بندی</th>
+            <th>برند</th>
+            <th>قیمت</th>
+            <th>موجودی</th>
+            <th>وضعیت</th>
+            <th class="text-center">عملیات</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            foreach (var item in Model)
+            {
+                <!-- تغییر ۱: اضافه شدن id به تگ tr برای افکت محو شدن -->
+                <tr id="trash-row-@item.Id">
+                    <td>
+                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl" alt="@item.Title" class="lozad rounded img-thumbnail mw-100" style="max-height: 50px; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">بدون تصویر</span>
+                        }
+                    </td>
+                    <td class="text-center fs-6">
+                        @item.Title
+                        @if (item.IsDigital)
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-info">فایل</span>
+                        }
+                        else
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-primary">فیزیکی</span>
+                        }
+                    </td>
+                    <td class="text-center fs-6">@(string.IsNullOrEmpty(item.CategoryName) ? "ندارد" : item.CategoryName)</td>
+                    <td class="text-center fs-6">@(string.IsNullOrEmpty(item.BrandName) ? "ندارد" : item.BrandName)</td>
+                    <td class="text-center fs-6">@item.Price.ToString("N0") تومان</td>
+                    <td class="text-center fs-6">
+                        @if (item.Stock == 0)
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-danger">ناموجود</span>
+                        }
+                        else if (item.Stock < 5)
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-warning">@item.Stock (رو به اتمام)</span>
+                        }
+                        else
+                        {
+                            <span class="fw-bold fs-6 badge badge-light-success">@item.Stock</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.IsActive)
+                        {
+                            <span class="badge bg-light-success text-success">فعال</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light-danger text-danger">غیرفعال</span>
+                        }
+                    </td>
+                    <td class="text-center">
+                        <!-- تغییر ۲: اضافه شدن onclick="restoreProduct('@item.Id')" -->
+                        <button type="button" class="btn btn-sm btn-light-success btn-restore m-1" onclick="restoreProduct('@item.Id')" title="بازیابی محصول">
+                            <i class="fa fa-recycle"></i> بازیابی محصول
+                        </button>
+
+                        <!-- نکته: برای حذف دائمی هم باید تابعی مشابه بنویسید، مثلا onclick="hardDeleteProduct('@item.Id')" -->
+                        <button type="button" class="btn btn-sm btn-light-danger btn-hard-delete m-1" data-id="@item.Id" title="حذف دائمی">
+                            <i class="fa fa-trash"></i> حذف دائمی
+                        </button>
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>

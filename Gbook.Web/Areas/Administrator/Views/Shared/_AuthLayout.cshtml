@@ -1,0 +1,35 @@
+﻿<!DOCTYPE html>
+<html direction="rtl" dir="rtl" style="direction: rtl">
+<!--begin::Head-->
+<head>
+	<meta charset="utf-8" />
+	<title>@ViewData["Title"] | سیستم مدیریت فروشگاه آنلاین جی بوکس</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<link rel="shortcut icon" href="~/assets/media/logos/favicon.ico" />
+	<partial name="_SiteReferencesCSS" />
+	<link href="~/admin/lib/sweetalert2/sweetalert2.min.css" rel="stylesheet" />
+
+</head>
+<!--end::Head-->
+<!--begin::Body-->
+<body id="kt_body" class="app-blank">
+	<!--begin::Theme mode setup on page load-->
+	<script>var defaultThemeMode = "light"; var themeMode; if ( document.documentElement ) { if ( document.documentElement.hasAttribute("data-bs-theme-mode")) { themeMode = document.documentElement.getAttribute("data-bs-theme-mode"); } else { if ( localStorage.getItem("data-bs-theme") !== null ) { themeMode = localStorage.getItem("data-bs-theme"); } else { themeMode = defaultThemeMode; } } if (themeMode === "system") { themeMode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } document.documentElement.setAttribute("data-bs-theme", themeMode); }</script>
+	<!--end::Theme mode setup on page load-->
+	<!--begin::Root-->
+	<div class="d-flex flex-column flex-root" id="kt_app_root">
+		<!-- رندر شدن محتوای صفحات در اینجا -->
+		@RenderBody()
+	</div>
+	<!--end::Root-->
+	<!--begin::Javascript-->
+	<script>var hostUrl = "~/assets/";</script>
+	<partial name="_SiteReferencesJS" />
+	<partial name="_GlobalLoader" />
+    <script src="~/js/global-loader.js"></script>
+	<!-- مکان برای قرار دادن اسکریپت‌های اختصاصی هر صفحه -->
+	@await RenderSectionAsync("Scripts", required: false)
+	<!--end::Javascript-->
+</body>
+<!--end::Body-->
+</html>

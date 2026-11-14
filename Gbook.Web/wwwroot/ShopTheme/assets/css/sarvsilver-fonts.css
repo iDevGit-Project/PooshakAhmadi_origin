@@ -1,0 +1,31 @@
+﻿/* ==========================================================================
+   SarvSilver - Persian Font Definitions
+   Font Family: IRANSansWeb
+   ========================================================================== */
+
+/* IRANSansWeb - Light */
+@font-face {
+    font-family: "IRANSansWeb";
+    src: url("../fonts/IRANSansWeb_Light.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+}
+
+/* IRANSansWeb - Regular */
+@font-face {
+    font-family: "IRANSansWeb";
+    src: url("../fonts/IRANSansWeb_Medium.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+/* IRANSansWeb - Bold */
+@font-face {
+    font-family: "IRANSansWeb";
+    src: url("../fonts/IRANSansWeb_Bold.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+}

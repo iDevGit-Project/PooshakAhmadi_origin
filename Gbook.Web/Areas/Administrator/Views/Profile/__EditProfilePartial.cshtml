@@ -1,0 +1,71 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model UpdateProfileViewModel
+
+<form id="kt_modal_edit_profile_form" class="form"
+      asp-area="Administrator" asp-controller="Profile" asp-action="EditProfile"
+      method="post" data-kt-redirect-url="">
+
+    @Html.AntiForgeryToken()
+
+    <!--begin::Heading-->
+    <div class="mb-13 text-center">
+        <h1 class="mb-3">به‌روزرسانی اطلاعات پروفایل</h1>
+        <div class="text-muted fw-semibold fs-5">
+            لطفاً اطلاعات هویتی خود را با دقت ویرایش نمایید.
+        </div>
+    </div>
+    <!--end::Heading-->
+    <!--begin::Error Summary-->
+    <div id="form-errors" class="alert alert-danger" style="display: none;"></div>
+    <!--end::Error Summary-->
+    <!--begin::Input group-->
+    <div class="row g-9 mb-8">
+        <!--begin::Col-->
+        <div class="col-md-6 fv-row">
+            <label class="required fs-6 fw-semibold mb-2">نام</label>
+            <input asp-for="FirstName" type="text" class="form-control form-control-solid" placeholder="نام کوچک" />
+            <span asp-validation-for="FirstName" class="text-danger"></span>
+        </div>
+        <!--end::Col-->
+        <!--begin::Col-->
+        <div class="col-md-6 fv-row">
+            <label class="required fs-6 fw-semibold mb-2">نام خانوادگی</label>
+            <input asp-for="LastName" type="text" class="form-control form-control-solid" placeholder="نام خانوادگی" />
+            <span asp-validation-for="LastName" class="text-danger"></span>
+        </div>
+        <!--end::Col-->
+    </div>
+    <!--end::Input group-->
+    <!--begin::Input group-->
+    <div class="d-flex flex-column mb-8 fv-row">
+        <label class="d-flex align-items-center fs-6 fw-semibold mb-2">
+            <span class="required">ایمیل ارتباطی</span>
+        </label>
+        <input asp-for="Email" type="email" class="form-control form-control-solid" placeholder="آدرس ایمیل" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <!--end::Input group-->
+    <!--begin::Notice-->
+    <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed mb-9 p-6">
+        <i class="ki-outline ki-user-edit fs-2tx text-primary me-4"></i>
+        <div class="d-flex flex-stack flex-grow-1">
+            <div class="fw-semibold">
+                <h4 class="text-gray-900 fw-bold">اطلاعات کاربری</h4>
+                <div class="fs-6 text-gray-700">تغییرات شما پس از اعتبارسنجی موفق، بلافاصله در سیستم اعمال خواهد شد.</div>
+            </div>
+        </div>
+    </div>
+    <!--end::Notice-->
+    <!--begin::Actions-->
+    <div class="text-center">
+        <button type="reset" class="btn btn-light me-3" data-bs-dismiss="modal">انصراف</button>
+        <button type="submit" id="kt_modal_edit_profile_submit" class="btn btn-primary">
+            <span class="indicator-label">ذخیره تغییرات</span>
+            <span class="indicator-progress">
+                لطفا صبر کنید...
+                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+            </span>
+        </button>
+    </div>
+    <!--end::Actions-->
+</form>

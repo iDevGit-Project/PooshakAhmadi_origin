@@ -1,0 +1,35 @@
+﻿@{
+    ViewData["Title"] = "لیست محصولات و کالاهای حذف شده";
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">لیست محصولات حذف شده (زباله‌دان)</h5>
+        <a asp-action="Index" class="btn btn-secondary btn-sm">
+            <i class="fa fa-arrow-right"></i> بازگشت به لیست محصولات
+        </a>
+    </div>
+    <div class="card-body">
+
+        <!-- توکن امنیتی برای درخواست‌های Ajax -->
+        <form id="antiForgeryForm">
+            @Html.AntiForgeryToken()
+        </form>
+
+        <!-- کانتینر برای لود کردن Partial View با Ajax -->
+        <div id="table-container" class="table-responsive">
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">در حال بارگذاری...</span>
+                </div>
+                <p class="mt-2">در حال دریافت اطلاعات زباله‌دان...</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <!-- اضافه کردن فایل جاوااسکریپت مخصوص زباله‌دان -->
+    <script src="~/js/admin/product-trash-ajax.js"></script>
+}

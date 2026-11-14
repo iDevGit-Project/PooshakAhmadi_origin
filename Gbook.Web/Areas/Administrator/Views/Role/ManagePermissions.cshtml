@@ -1,0 +1,184 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model ManagePermissionsViewModel
+@{
+    ViewData["Title"] = $"مدیریت دسترسی‌های نقش: {Model.RoleDisplayName ?? Model.RoleName}";
+
+    // گروه‌بندی مستقیم بر اساس پراپرتی GroupName که از کنترلر پاس داده شده است
+    // استفاده از OriginalIndex برای حفظ ایندکس‌ها جهت Model Binding صحیح در زمان Post
+    var groupedClaims = Model.RoleClaims
+        .Select((claim, index) => new { Claim = claim, OriginalIndex = index })
+        .GroupBy(x => string.IsNullOrWhiteSpace(x.Claim.GroupName) ? "سایر دسترسی‌ها" : x.Claim.GroupName)
+        .ToList();
+}
+<!--begin::Content-->
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <!--begin::Content container-->
+    <div id="kt_app_content_container" class="app-container container-xxl">
+
+        <!--begin::Navbar-->
+        <div class="card mb-5 mb-xl-10">
+            <div class="notice d-flex bg-light-primary rounded border border-dashed p-6">
+                <!--begin::Icon-->
+                <i class="ki-outline ki-verify fs-2tx text-primary me-4"></i>
+                <!--end::Icon-->
+                <!--begin::Wrapper-->
+                <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
+                    <!--begin::Content-->
+                    <div class="mb-3 mb-md-0 fw-semibold">
+                        @if (Model.RoleName == "Developer")
+                        {
+                            <h4 class="text-gray-900 fw-bold">دسترسی توسعه دهنده</h4>
+                            <div class="fs-6 text-gray-700 pe-7">شما در حال مشاهده دسترسی‌های نقش توسعه‌دهنده هستید. این نقش به صورت ذاتی به تمامی بخش‌های سیستم دسترسی کامل دارد.</div>
+                        }
+                    </div>
+                    <!--end::Content-->
+                </div>
+                <!--end::Wrapper-->
+            </div>
+        </div>
+        <!--end::Navbar-->
+        <!--begin::Tab Content-->
+        <div class="tab-content" id="myTabContent">
+
+            <!-- ==================== تب 1: دسترسی های مجاز ==================== -->
+            <div class="tab-pane fade show active" id="kt_tab_roles" role="tabpanel">
+                <div class="card">
+                    <!--begin::اتصال اکانت-->
+                    <div class="card mb-5 mb-xl-10">
+                        <!--begin::کارت header-->
+                        <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse" data-bs-target="#kt_account_connected_accounts" aria-expوed="true" aria-controls="kt_account_connected_accounts">
+                            <div class="card-title m-0">
+                                <h3 class="fw-bold m-0">مدیریت دسترسی های مجاز</h3>
+                            </div>
+                        </div>
+                        <!--end::کارت header-->
+                        <!--begin::Content-->
+                        <div id="kt_account_settings_connected_accounts" class="collapse show">
+                            <!--begin::کارت body-->
+                            <div class="card-body border-top p-9">
+                                <!--begin::آیتمs-->
+                                <div class="py-2">
+                                    <!--begin::آیتم-->
+                                    <div class="d-flex flex-stack">
+                                        <form method="post" asp-action="ManagePermissions">
+                                            <input type="hidden" asp-for="RoleId" />
+                                            <input type="hidden" asp-for="RoleName" />
+                                            <input type="hidden" asp-for="RoleDisplayName" />
+
+                                            <div class="row g-xxl-9">
+                                                @foreach (var group in groupedClaims)
+                                                {
+                                                    <div class="col-md-4 mb-8">
+                                                        <div class="card bg-light-primary border-0 h-100">
+                                                            <div class="card-header border-0 pt-5">
+                                                                <h3 class="card-title text-primary fw-bold">
+                                                                    @group.Key <!-- نام گروه مستقیماً از کلید خوانده می‌شود -->
+                                                                </h3>
+                                                            </div>
+                                                            <div class="card-body">
+                                                                @foreach (var item in group)
+                                                                {
+                                                                    <div class="form-check form-switch form-check-custom form-check-solid mb-4">
+                                                                        <!-- فیلدهای مخفی برای حفظ ساختار لیست در Model Binding -->
+                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].Type" />
+                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].Value" />
+                                                                        <!-- در صورت نیاز به حفظ مقادیر نمایشی در زمان بروز خطای فرم، می‌توانید این دو خط را هم اضافه کنید -->
+                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].DisplayName" />
+                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].GroupName" />
+
+                                                                        <!-- +++ تغییر وضعیت به disabled برای نقش Developer +++ -->
+                                                                        <input class="form-check-input shadow-sm cursor-pointer custom-status-switch" type="checkbox"
+                                                                               asp-for="RoleClaims[item.OriginalIndex].Selected"
+                                                                               id="perm_@item.OriginalIndex"
+                                                                               disabled="@(Model.RoleName == "Developer" ? "disabled" : null)" />
+
+                                                                        <label class="form-check form-switch form-check-custom form-check-solid justify-content-center" for="perm_@item.OriginalIndex">
+                                                                            <!-- نام نمایشی مستقیماً از DisplayName خوانده می‌شود (با fallback به نام سیستمی) -->
+                                                                            @(string.IsNullOrWhiteSpace(item.Claim.DisplayName) ? item.Claim.Value : item.Claim.DisplayName)
+                                                                        </label>
+                                                                    </div>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+
+                                            <div class="d-flex justify-content-center">
+                                                @if (Model.RoleName != "Developer")
+                                                {
+                                                    <button type="submit" class="btn btn-sm btn-success me-3 hover-elevate-down">
+                                                        <i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت و ذخیره</span>
+                                                        <span class="indicator-progress">
+                                                            لطفا صبر کنید...
+                                                            <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                                                        </span>
+                                                    </button>
+                                                }
+                                                <a asp-action="Index" class="btn btn-sm btn-light-dark me-3">بازگشت به لیست نقش ها</a>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                                <!--end::آیتمs-->
+                            </div>
+                            <!--end::کارت body-->
+                        </div>
+                        <!--end::Content-->
+                    </div>
+                    <!--end::اتصال اکانت-->
+                </div>
+            </div>
+
+        </div>
+        <!--end::Tab Content-->
+    </div>
+    <!--end::Content container-->
+</div>
+<!--end::Content-->
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <style>
+        /* رنگ سوییچ در حالت غیرفعال (خاموش) */
+        .custom-status-switch {
+            transform: scale(0.85);
+            transform-origin: right center;
+            background-color: #CD0030 !important;
+            border-color: #CD0030 !important;
+            box-shadow: 0 3px 6px #cd003059, 0 2px 4px #cd00300d !important;
+        }
+
+            /* رنگ سوییچ در حالت فعال (روشن) */
+            .custom-status-switch:checked {
+                background-color: #01CA9B !important;
+                border-color: #01CA9B !important;
+                box-shadow: 0 3px 10px rgb(1 202 155 / 15%), 0 1px 5px rgba(1, 202, 155, 0.2) !important;
+            }
+
+            /* حذف سایه پیش‌فرض هنگام کلیک برای یکدست شدن ظاهر */
+            .custom-status-switch:focus {
+                box-shadow: none !important;
+            }
+        /* استایل اختصاصی برای دکمه حذف در منوی کشویی */
+        .menu-item-delete {
+            color: #f1416c !important; /* رنگ قرمز برای متن در حالت عادی */
+            transition: all 0.2s ease-in-out;
+            border-radius: 6px; /* گرد کردن گوشه‌ها مشابه عکس */
+            text-align: center; /* وسط‌چین کردن متن */
+            justify-content: center;
+        }
+
+            .menu-item-delete:hover {
+                background-color: #e10000 !important; /* رنگ پس‌زمینه قرمز مشابه عکس در حالت هاور */
+                color: #ffffff !important; /* تغییر رنگ متن به سفید در حالت هاور */
+            }
+
+                /* در صورتی که از آیکون استفاده می‌کنید، رنگ آیکون هم سفید شود */
+                .menu-item-delete:hover i {
+                    color: #ffffff !important;
+                }
+    </style>
+}

@@ -1,0 +1,465 @@
+﻿@using Gbook.Web.Areas.Administrator.Models
+@model ProductFeaturesViewModel
+
+@{
+    ViewData["Title"] = "مدیریت ویژگی‌های کالا: " + Model.ProductTitle;
+}
+<!--begin::content container-->
+<div id="kt_app_content_container" class="app-container container-xxl">
+    <input type="hidden" id="ProductId" value="@Model.ProductId" />
+    <!--begin::row-->
+    <div class="row gy-5 g-xl-10">
+        <!--begin::col-->
+        <div class="col-xl-12 mb-xl-12">
+            <!--begin::engage widget 1-->
+            <div class="card h-md-100" dir="rtl">
+                <!--begin::body-->
+                <div class="card-body align-items-start flex-column">
+
+                    <div class="card-header align-items-start px-0 border-0 pt-50">
+                        <h3 class="card-title align-items-start flex-column">
+                            <span class="card-label fw-bold text-dark">اضافه کردن ویژه گی برای محصول: <span class="badge badge-light-primary pulse pulse-primary fw-normal fs-6"><span class="pulse-ring"></span>@Model.ProductTitle</span> در محصولات.</span>
+                            <span class="text-muted mt-1 fw-semibold fs-6">ویرایش اطلاعات مربوط به دسته بندی جاری در فروشگاه</span>
+                        </h3>
+                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به لیست کالا ها..." class="btn  btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به لیست دسته بندی ها">
+                            بازگشت به لیست محصولات
+                            <i class="ki-duotone ki-left fs-3">
+                            </i>
+                        </a>
+                    </div>
+
+                    <!-- toolbar -->
+                    <div class="card-header border-0 px-0">
+                        <div class="card-title">
+                            <!-- جستجو -->
+                            <div class="d-flex align-items-center position-relative my-1">
+                                <i class="ki-outline ki-magnifier fs-2 position-absolute ms-4"></i>
+                                <input type="text" id="ProductPropertieValuesSearch" class="form-control w-200px ps-12 h-40px" autocomplete="off" placeholder="جستجو اطلاعات ..." />
+                                <div id="autoCompleteDiv"></div>
+                                <span class="search-spinner position-absolute top-50 end-0 translate-middle-y lh-0 d-none me-1" data-kt-filter="spinner">
+                                    <span class="spinner-border h-15px w-15px align-middle text-gray-400"></span>
+                                </span>
+                            </div>
+                        </div>  
+                        <div class="card-toolbar">
+                            <div class="d-flex justify-content-end" data-kt-customer-table-toolbar="base">
+                                <button type="button" id="kt_refresh_datatable" class="btn btn-sm btn-light-primary me-3 fs-6" data-bs-toggle="tooltip" title="بروزرسانی لیست قیمت کالاها">
+                                    <span class="indicator-label">بروزرسانی</span>
+                                </button>
+
+                                <button type="button" class="btn btn-sm btn-light-primary fs-6" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end" data-bs-toggle="tooltip" title="دریافت خروجی از اطلاعات جدول">
+                                    <i class="ki-duotone ki-exit-down fs-2"></i> دریافت خروجی
+                                </button>
+
+                                <div id="kt_datatable_export_menu" class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
+                                    <div class="menu-item px-3"><a href="#" class="menu-link px-3" data-kt-export="pdf">Export as PDF</a></div>
+                                    <div class="menu-item px-3"><a href="#" class="menu-link px-3" data-kt-export="excel">Export as Excel</a></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--begin::details نمایش-->
+                    <div class="card mb-5 d-flex flex-column nav-group nav-group-outline mx-auto" id="myForm">
+                        <!--begin::کارت body-->
+                        <div class="card-body p-2">
+                            <!--begin::Row-->
+                            <div class="row mb-5">
+                                <!--begin::Col-->
+                                <div class="col-lg-6">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text text-dark fw-bold fs-6" id="inputGroup-sizing-sm ">عنوان ویژگی </span>
+                                        <input type="text" id="FeatureTitle" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: نام نویسنده، نوع چاپ و ..." />
+                                    </div>
+                                </div>
+                                <!--end::Col-->
+                                <!--begin::Col-->
+                                <div class="col-lg-6">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text text-dark fw-bold fs-6" id="inputGroup-sizing-sm "> مقدار ویژگی</span>
+                                        <input type="text" id="FeatureValue" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: چاپ رنگی؛ رقعی و ..." />
+                                    </div>
+                                </div>
+                                <!--end::Col-->
+                            </div>
+                            <!--end::Row-->
+                            <!--start::Actions-->
+                            <button type="submit" onclick="addProperty()" class="btn btn-sm btn-success me-3 hover-elevate-down fs-6"><i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت ویژه گی برای محصول</span></button>
+                            <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به لیست محصولات ">
+                                انصراف و بازگشت
+                                <i class="ki-duotone ki-home fs-2">
+                                </i>
+                            </a>
+                            <!--end::Actions-->
+                        </div>
+                        <!--end::کارت body-->
+                    </div>
+                    <!--end::details نمایش-->
+                    <!-- انیمیشن Loader -->
+                    <div id="table-loader" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; background: rgba(255,255,255,0.9); padding: 15px 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                        <div class="d-flex align-items-center">
+                            <span class="spinner-border text-primary me-3" role="status" aria-hidden="true"></span>
+                            <strong class="text-primary">سیستم در حال بررسی درخواست شما...</strong>
+                        </div>
+                    </div>
+                    <!-- کانتینر دربرگیرنده جدول و Loader -->
+                    <div class="table-responsive position-relative">
+                        <!-- ProductFeatures table -->
+                        <table id="kt_ecommerce_products_table" class="table table-rounded border table-row-bordered gy-3 gs-7">
+                            <thead>
+                                <tr class="fw-semibold fs-6 text-dark">
+                                    <th class="fw-semibold fw-bolder text-start fs-6">عنوان</th>
+                                    <th class="fw-semibold fw-bolder text-start fs-6">مقدار</th>
+                                    <th class="fw-semibold fw-bolder text-center fs-6">وضعیت</th>
+                                    <th class="fw-semibold fw-bolder text-end fs-6">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="features-table-body">
+                                @if (Model.Features.Any())
+                                {
+                                    @foreach (var item in Model.Features)
+                                    {
+                                        <tr id="row-@item.Id">
+                                            <td class="text-start feature-title fs-6">@item.Title</td>
+                                            <td class="text-start feature-value fs-6">@item.Value</td>
+                                            <td class="text-center fs-6">
+                                                <span class="status-badge badge fs-6 @(item.IsActive ? "badge-light-success" : "badge-light-danger")">
+                                                    @if (item.IsActive)
+                                                    {
+                                                        <span class="fw-bold">فعال شده</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="fw-bold">غیرفعال شده</span>
+                                                    }
+                                                </span>
+                                            </td>
+                                            <td class="text-end justify-content-start flex-shrink-0  fs-6">
+                                                <div class="card-toolbar">
+                                                    <button class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
+                                                        <i class="ki-outline ki-dots-vertical fs-3"></i>
+                                                    </button>
+                                                    <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold w-125px py-4" data-kt-menu="true">
+                                                        <div class="menu-item px-3">
+                                                            <a href="javascript:void(0)" onclick="editProperty(@item.Id, '@item.Title', '@item.Value')" class="menu-link px-3">ویرایش مقادیر</a>
+                                                        </div>
+                                                        <div class="menu-item px-3">
+                                                            <a href="javascript:void(0)" onclick="changeStatusProperty(@item.Id)" class="menu-link px-3">تغییر وضعیت</a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                
+                            </tbody>
+                        </table>
+                    </div>
+@*                     <div class="row w-100">
+                        <div class="col-sm-12 col-md-12 col-lg-12 text-start">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="text-dark mt-1 fw-bold fs-6">
+                                    تعداد ویژه گی های ثبت شده برای محصول <span class="badge badge-primary fs-6 me-3"> @Model.ProductTitle </span><b id="features-count" class="badge badge-light-primary fw-bold fs-6" data-bs-toggle="tooltip" title="تعداد ویژگی‌های محصول">
+                                        @Model.Features.Count()</b> می باشد.
+                                </span>
+                            </h3>
+                        </div>
+                    </div> *@
+                </div>
+                <!--end::body-->
+            </div>
+            <!--end::engage widget 1-->
+        </div>
+        <!--end::col-->
+    </div>
+    <!--end::row-->
+</div>
+<!--end::content container-->
+
+@section AdminProductPropertyValueScripts {
+    <script src="~/Admin/assets/plugins/custom/datatables/datatables.bundle.js"></script>
+    <script src="~/admin/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // ==========================================
+            // 1. مقداردهی اولیه DataTables (فقط یک بار)
+            // ==========================================
+            var table = $('#kt_ecommerce_products_table').DataTable({
+                "destroy": true, // جلوگیری قطعی از خطای Reinitialise
+                "ordering": false,
+                "scrollCollapse": true,
+                "paging": true,
+                "info": true,
+                "pageLength": 5,
+                "lengthMenu": [5, 10, 25, 50, 100],
+                "language": {
+                    "url": "\\Admin\\assets\\js\\datatables\\fa.json",
+                    "lengthMenu": "نمایش _MENU_ رکورد در صفحه"
+                }
+            });
+
+                function showLoader(msg) {
+                    const el = document.createElement('div');
+                    el.className = 'page-loader flex-column bg-dark bg-opacity-75';
+                    el.innerHTML = `<span class="spinner-border text-primary" role="status"></span>
+                                    <span class="text-gray-100 fs-5 mt-5">${msg}</span>`;
+                    document.body.prepend(el);
+                    KTApp.showPageLoading();
+                }
+
+                function hideLoader() {
+                    KTApp.hidePageLoading();
+                    const el = document.querySelector('.page-loader');
+                    if (el) el.remove();
+                }
+
+                // دکمه تازه‌سازی
+                $('#kt_refresh_datatable').on('click', function () {
+                    showLoader("سیستم در حال بروزرسانی ...");
+                    setTimeout(() => {
+                        hideLoader();
+                        window.location.reload();
+                    }, 2200);
+
+                    setTimeout(() => {
+                        toastr.options = {
+                            debug: false, closeButton: false, newestOnTop: false, progressBar: false,
+                            positionClass: "toastr-top-center", preventDuplicates: false,
+                            showDuration: "600", hideDuration: "2200", timeOut: "2200",
+                            extendedTimeOut: "2200", showEasing: "swing", hideEasing: "linear",
+                            showMethod: "fadeIn", hideMethod: "fadeOut"
+                        };
+                        toastr.success("بروزرسانی انجام شد.");
+                    }, 800);
+                });
+
+            // ==========================================
+            // 2. رویدادها (جستجوی متنی و تغییر دراپ‌داون)
+            // ==========================================
+
+                // رویداد جستجوی متنی
+                $('#ProductPropertieValuesSearch').on('keyup', function () {
+                    table.search($(this).val()).draw();
+                });
+
+                // رویداد فیلتر کشویی همراه با لودر
+                $('#parentCategoryFilter').on('change', function () {
+                    var dropdown = $(this);
+                    dropdown.prop('disabled', true);
+
+                    $('#table-loader').fadeIn(150);
+                    $('#datatable_category').css('opacity', '0.9');
+
+                    setTimeout(function () {
+                        table.draw();
+
+                        $('#table-loader').fadeOut(150);
+                        $('#datatable_category').css('opacity', '2');
+                        dropdown.prop('disabled', false);
+                    }, 1200);
+                });
+
+            // شماره‌گذاری مجدد ردیف‌ها بعد از جستجو یا فیلتر
+            // table.on('order.dt search.dt draw.dt', function () {
+            //     let i = 1;
+            //     table.cells(null, 0, { search: 'applied', order: 'applied' }).every(function () {
+            //         this.data(i++);
+            //     });
+            // }).draw();
+        });
+
+        // --- تابع کمکی برای بروزرسانی تعداد کل ---
+        function updateCount(changeAmount) {
+            var countEl = $("#features-count");
+            var currentCount = parseInt(countEl.text()) || 0;
+            countEl.text(currentCount + changeAmount);
+        }
+
+        // --- 1. تابع افزودن ویژگی ---
+        function addProperty() {
+            var productId = $("#ProductId").val();
+            var title = $("#FeatureTitle").val().trim();
+            var value = $("#FeatureValue").val().trim();
+
+            if (title === "" || value === "") {
+                Swal.fire({ icon: 'warning', title: 'اخطار', text: 'لطفا عنوان و مقدار ویژگی را وارد کنید.', confirmButtonText: 'باشه' });
+                return;
+            }
+
+            $.ajax({
+                type: "POST",
+                url: '@Url.Action("AddProperty", "ProductPropertyValue", new { area = "Administrator" })',
+                data: { productId: productId, title: title, value: value },
+                success: function (response) {
+                            if (response.success) {
+                                Swal.fire({ icon: 'success', title: 'موفق', text: response.message, timer: 1500, showConfirmButton: false });
+
+                                // ساختار HTML ردیف جدید
+                                var newRow = `
+                                    <tr id="row-${response.id}">
+                                        <td class="text-start feature-title">${title}</td>
+                                        <td class="text-start feature-value">${value}</td>
+                                        <td class="text-center fs-6">
+                                            <span class="status-badge badge fs-6 badge-light-success"><span class="fw-bold">فعال شده</span></span>
+                                        </td>
+                                        <td class="text-end justify-content-start flex-shrink-0">
+                                            <div class="card-toolbar">
+                                                <button class="btn btn-icon btn-color-gray-500 btn-active-color-primary justify-content-center" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end" data-kt-menu-overflow="true">
+                                                    <i class="ki-outline ki-dots-square fs-1 text-gray-500 me-n1"></i>
+                                                </button>
+                                                <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold w-125px py-4" data-kt-menu="true">
+                                                    <div class="menu-item px-3">
+                                                        <a href="javascript:void(0)" onclick="editProperty(${response.id}, '${title}', '${value}')" class="menu-link px-3 text-warning">ویرایش</a>
+                                                    </div>
+                                                    <div class="menu-item px-3">
+                                                        <a href="javascript:void(0)" onclick="changeStatusProperty(${response.id})" class="menu-link px-3 text-info">تغییر وضعیت</a>
+                                                    </div>
+                                                    <div class="menu-item px-3">
+                                                        <a href="javascript:void(0)" onclick="deleteProperty(${response.id})" class="menu-link px-3 text-danger">حذف</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+
+                                // ۱. دریافت Instance جدول:
+                                var dt = $('#kt_ecommerce_products_table').DataTable();
+
+                                // ۲. تبدیل استرینگ به DOM Node و افزودن به DataTables
+                                dt.row.add($(newRow)[0]).draw(false);
+
+                                // ۳. مقداردهی مجدد دراپ‌داون‌های مترونیک
+                                if (typeof KTMenu !== 'undefined') {
+                                    KTMenu.init(); // در برخی نسخه‌های مترونیک init استفاده می‌شود
+                                    KTMenu.createInstances();
+                                }
+
+                                updateCount(1);
+                                $("#FeatureTitle").val('');
+                                $("#FeatureValue").val('');
+                            } else {
+                                Swal.fire({ icon: 'error', title: 'خطا', text: response.message, confirmButtonText: 'باشه' });
+                            }
+                        },
+                error: function () {
+                    Swal.fire({ icon: 'error', title: 'خطای سرور', text: 'مشکلی در برقراری ارتباط با سرور رخ داده است.', confirmButtonText: 'باشه' });
+                }
+            });
+        }
+
+        // --- 2. تابع حذف ویژگی ---
+        function deleteProperty(id) {
+            // رفع خطای aria-hidden با برداشتن فوکوس از لینک کلیک شده
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+
+            Swal.fire({
+                title: 'آیا از حذف این ویژگی اطمینان دارید؟',
+                text: "این اطلاعات از لیست شما حذف خواهد شد!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'بله، حذف کن!',
+                cancelButtonText: 'انصراف'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("DeleteProperty", "ProductPropertyValue", new { area = "Administrator" })', { id: id }, function (res) {
+                        if (res.success) {
+                            Swal.fire('حذف شد!', res.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('خطا!', res.message, 'error');
+                        }
+                    }).fail(function () {
+                        Swal.fire('خطا!', 'ارتباط با سرور برقرار نشد.', 'error');
+                    });
+                }
+            });
+        }
+
+        // --- 3. تابع ویرایش ویژگی ---
+        function editProperty(id, currentTitle, currentValue) {
+            // رفع خطای aria-hidden با برداشتن فوکوس از لینک کلیک شده
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+
+            Swal.fire({
+                title: 'ویرایش اطلاعات ویژگی',
+                html: `
+                    <input id="swal-input-title" class="swal2-input" placeholder="عنوان ویژگی" value="${currentTitle}">
+                    <input id="swal-input-value" class="swal2-input" placeholder="مقدار ویژگی" value="${currentValue}">
+                `,
+                focusConfirm: false,
+                showCancelButton: true,
+                allowOutsideClick: false,
+                confirmButtonText: 'ثبت تغییرات',
+                confirmButtonColor: '#06C896',
+                cancelButtonText: 'انصراف',
+                preConfirm: () => {
+                    const title = document.getElementById('swal-input-title').value;
+                    const value = document.getElementById('swal-input-value').value;
+                    if (!title || !value) {
+                        Swal.showValidationMessage(`لطفا هر دو فیلد را پر کنید.`);
+                    }
+                    return { title: title, value: value }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        type: "POST",
+                        url: '@Url.Action("EditProperty", "ProductPropertyValue", new { area = "Administrator" })',
+                        data: { id: id, title: result.value.title, value: result.value.value },
+                        success: function (response) {
+                            if (response.success) {
+                                Swal.fire({ icon: 'success', title: 'بروزرسانی شد', text: response.message, timer: 1500, showConfirmButton: false });
+                                $(`#row-${id} .feature-title`).text(result.value.title);
+                                $(`#row-${id} .feature-value`).text(result.value.value);
+                                $(`#row-${id} a:contains('ویرایش')`).attr('onclick', `editProperty(${id}, '${result.value.title}', '${result.value.value}')`);
+                            } else {
+                                Swal.fire('خطا!', response.message, 'error');
+                            }
+                        },
+                        error: function () {
+                            Swal.fire('خطای سرور!', 'مشکلی در ارتباط با سرور پیش آمد.', 'error');
+                        }
+                    });
+                }
+            });
+        }
+
+        // --- 4. تابع تغییر وضعیت ویژگی ---
+        function changeStatusProperty(id) {
+            // رفع خطای aria-hidden با برداشتن فوکوس از لینک کلیک شده
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+
+            $.post('@Url.Action("ChangeStatusProperty", "ProductPropertyValue", new { area = "Administrator" })', { id: id }, function (res) {
+                if (res.success) {
+                    // نمایش به صورت مودال استاندارد (حذف حالت Toast)
+                    Swal.fire({
+                        icon: 'success',
+                        title: res.message,
+                        showConfirmButton: false,
+                        timer: 1500
+                    });
+
+                    // رفرش صفحه پس از اتمام زمان مودال
+                    setTimeout(() => { location.reload(); }, 1500);
+                } else {
+                    Swal.fire('خطا!', res.message, 'error');
+                }
+            }).fail(function () {
+                Swal.fire('خطا!', 'مشکلی در ارتباط با سرور پیش آمد.', 'error');
+            });
+        }
+
+    </script>
+}
+

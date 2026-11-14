@@ -1,0 +1,81 @@
+﻿@model Gbook.Web.Areas.Administrator.Models.CategoryFormViewModel
+
+<div class="modal-header border-0 pb-0 justify-content-between">
+    <h3 class="modal-title align-items-start flex-column">
+        <span class="card-label FFA_BOLD text-dark">ثبت دسته‌بندی جدید</span>
+        <span class="text-muted mt-1 fw-semibold fs-6 d-block">ثبت اطلاعات مربوط به دسته‌بندی جدید در فروشگاه</span>
+    </h3>
+</div>
+
+<div class="modal-body scroll-y px-10 px-lg-15 pt-5 pb-15">
+    <form asp-action="Create" method="post" class="ajax-form" id="createCategoryForm">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-4"></div>
+
+        <div class="row mb-5">
+            <div class="col-lg-12">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text text-dark fw-bold">نام دسته‌بندی جدید (فارسی)</span>
+                    <input type="text" asp-for="Name" class="form-control" autofocus="autofocus" autocomplete="off" placeholder="نام دسته‌بندی جدید را به فارسی وارد نمایید" />
+                </div>
+                <span asp-validation-for="Name" class="badge badge-light-danger fs-8 fw-bold mt-2"></span>
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-lg-12">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text text-dark fw-bold">نام دسته‌بندی جدید (انگلیسی)</span>
+                    <input type="text" asp-for="Slug" maxlength="64" class="form-control FEN text-end" autocomplete="off" placeholder="Category name in English (Slug)" />
+                </div>
+                <span asp-validation-for="Slug" class="badge badge-light-danger fs-8 fw-bold mt-2"></span>
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-lg-12">
+                <div class="input-group input-group-sm">
+                    <select name="ParentCategoryId" asp-for="ParentCategoryId" asp-items="Model.AvailableParentCategories" class="form-select" data-control="select2" data-dropdown-parent="#mainModal" data-placeholder="انتخاب دسته‌بندی والد یا اصلی">
+                        <option value="">انتخاب دسته‌بندی...</option>
+                    </select>
+                </div>
+                <span asp-validation-for="ParentCategoryId" class="text-danger d-block mt-1"></span>
+                <div class="form-text text-muted mt-2">در صورت خالی گذاشتن، به عنوان دسته اصلی (بدون والد) در نظر گرفته می‌شود.</div>
+            </div>
+        </div>
+
+        <div class="row p-0 mb-8">
+            <div class="col-lg-12">
+                <div class="border border-dashed border-gray-300 text-center min-w-125px rounded pt-4 pb-4 my-0 px-5">
+                    <div class="form-check form-switch form-check-custom form-check-success form-check-solid me-10 d-flex justify-content-center">
+                        <input asp-for="IsActive" class="form-check-input me-3" type="checkbox" id="flexSwitchActive" style="cursor: pointer;" />
+                        <label class="form-check-label fw-bold text-dark cursor-pointer" for="flexSwitchActive">
+                            آیا دسته‌بندی جدید در سایت فعال شود؟
+                        </label>
+                    </div>
+                    <span asp-validation-for="IsActive" class="badge badge-light-danger mb-1 mt-2"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center pt-5">
+            <button type="submit" class="btn btn-sm btn-success hover-elevate-down me-3">
+                <i class="ki-solid ki-check-circle fs-2"></i>
+                <span class="indicator-label">ثبت دسته‌بندی جدید</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-light-dark me-3" data-bs-dismiss="modal" onclick="this.blur()">انصراف و بازگشت</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    $(document).ready(function () {
+        // فعال‌سازی Select2 با اشاره صحیح به مودال اصلی
+        $('#ParentCategoryId').select2({
+            dropdownParent: $('#mainModal'),
+            language: "fa" // اختیاری: برای فارسی شدن متن‌های پیش‌فرض Select2
+        });
+
+        // فعال‌سازی اعتبارسنجی فرم
+        $.validator.unobtrusive.parse("#createCategoryForm");
+    });
+</script>

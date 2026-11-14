@@ -1,0 +1,23 @@
+﻿<div id="auth-container" class="login-box">
+    <!-- مرحله 1: دریافت شماره موبایل -->
+    <div id="step-mobile">
+        <h3>ورود / ثبت‌نام</h3>
+        <p>لطفا شماره موبایل خود را وارد کنید</p>
+        <input type="text" id="mobile-input" placeholder="مثال: 09123456789" class="form-control" />
+        <span id="mobile-error" class="text-danger" style="display:none;"></span>
+        <button id="btn-send-otp" class="btn btn-primary mt-3" onclick="sendOtp()">دریافت کد تایید</button>
+    </div>
+
+    <!-- مرحله 2: دریافت کد تایید (ابتدا مخفی است) -->
+    <div id="step-otp" style="display:none;">
+        <h3>تایید شماره موبایل</h3>
+        <p>کد پیامک شده به <span id="lbl-user-mobile" dir="ltr"></span> را وارد کنید.</p>
+        <input type="text" id="otp-input" placeholder="کد 5 رقمی" class="form-control" />
+        <span id="otp-error" class="text-danger" style="display:none;"></span>
+        <button id="btn-verify-otp" class="btn btn-success mt-3" onclick="verifyOtp()">ورود به سایت</button>
+        <button class="btn btn-link mt-3" onclick="backToMobileStep()">ویرایش شماره</button>
+    </div>
+</div>
+@section LoginAuthScripts {
+    <script src="~/js/auth.js"></script>
+}
