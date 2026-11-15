@@ -48,7 +48,7 @@ builder.Services.AddRateLimiter(options =>
 // DbContext & Identity
 // ==============================
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("conSarvSilversSQL")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("conPooshakAhmadiSQL")));
 
 builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 {

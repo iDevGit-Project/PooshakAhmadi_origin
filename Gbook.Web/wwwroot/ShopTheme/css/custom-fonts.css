@@ -1,0 +1,35 @@
+﻿/* Regular */
+@font-face {
+    font-family: "IRANSansWeb";
+    src: url("../fonts/IRANSans/IRANSansWeb_Light.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Medium */
+@font-face {
+    font-family: "IRANSansWeb";
+    src: url("../fonts/IRANSans/IRANSansWeb_Medium.woff2") format("woff2");
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Bold */
+@font-face {
+    font-family: "IRANSansWeb";
+    src: url("../fonts/IRANSans/IRANSansWeb_Bold.woff2") format("woff2");
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Global Persian Typography */
+body,
+button,
+input,
+textarea,
+select,
+h1, h2, h3, h4, h5, h6,
+p, a, label, li, td, th {
+    font-family: "IRANSansWeb", sans-serif;
+}

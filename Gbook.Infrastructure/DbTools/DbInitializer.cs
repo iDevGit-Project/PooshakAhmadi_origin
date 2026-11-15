@@ -104,7 +104,7 @@ namespace Gbook.Infrastructure.DbTools
             }
 
             // 3. ایجاد کاربر Admin
-            var adminEmail = "info@sarvjewels.ir";
+            var adminEmail = "info@pooshakahmadi.ir";
             var adminUserName = "09171399408"; // نام کاربری واقعی را اینجا قرار دهید
 
             if (await userManager.FindByNameAsync(adminUserName) == null)

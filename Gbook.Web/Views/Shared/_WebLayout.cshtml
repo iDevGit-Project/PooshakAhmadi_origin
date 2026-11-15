@@ -1,15 +1,17 @@
 ﻿<!DOCTYPE html>
-<html lang="fa-IR" dir="rtl">
+<html lang="fa" dir="rtl">
 <head>
-    <meta charset="utf-8">
-    <title>@ViewData["Title"]فروشگاه و گالری نقره سَرو سیلور | خوش آمدید</title>
+    <title>@ViewData["Title"]فروشگاه آنلاین پوشاک احمدی | خرید اینترنتی پوشاک مردانه | خوش آمدید</title>
     <partial name="_ShopReferencesCSS" />
 </head>
 
-<body class="preload-wrapper rtl">
+<body class="preload-wrapper popup-loader rtl">
+
     <!--STRAT RenderBody HTML -->
-    @RenderBody()
+        @RenderBody()
     <!--END RenderBody HTML -->
+
+    <!-- /پنجره خودکار عضویت در خبرنامه -->
     <partial name="_ShopReferencesJS" />
 </body>
 </html>
