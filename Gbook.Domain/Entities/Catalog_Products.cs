@@ -1,4 +1,5 @@
-﻿using System;
+﻿using PooshakAhmadi.Domain.Entities;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -11,35 +12,135 @@ namespace Gbook.Domain.Entities
     //۲. بخش کاتالوگ و محصولات (Catalog & Products)
     public class Category : BaseEntity
     {
-        public string Title { get; set; }
-        public string? IconName { get; set; } // برای آیکون‌های سکشن دسته‌بندی
-        public string Name { get; set; }
-        public string Slug { get; set; }
+        // ==========================================
+        // Basic Information
+        // ==========================================
+
+        // عنوان دسته‌بندی
+        [Required(ErrorMessage = "عنوان دسته‌بندی الزامی است")]
+        [MaxLength(200, ErrorMessage = "عنوان دسته‌بندی نمی‌تواند بیشتر از 200 کاراکتر باشد")]
+        public string Title { get; set; } = string.Empty;
+
+
+        // نام دسته‌بندی - حفظ سازگاری با Gbook
+        [MaxLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+
+        // آدرس مناسب سئو
+        [Required(ErrorMessage = "شناسه آدرس دسته‌بندی الزامی است")]
+        [MaxLength(250)]
+        public string Slug { get; set; } = string.Empty;
+
+
+        // توضیحات دسته‌بندی
+        [MaxLength(2000)]
+        public string? Description { get; set; }
+
+
+        // ==========================================
+        // Media
+        // ==========================================
+
+        // نام آیکون - ویژگی موجود در Gbook
+        [MaxLength(150)]
+        public string? IconName { get; set; }
+
+
+        // تصویر دسته‌بندی
+        [MaxLength(500)]
+        public string? ImageUrl { get; set; }
+
+
+        // ==========================================
+        // Display Settings
+        // ==========================================
+
+        // ترتیب نمایش در فروشگاه
+        public int DisplayOrder { get; set; } = 0;
+
+
+        // ==========================================
+        // Parent Category
+        // ==========================================
+
+        /*
+         * این ویژگی در مدل قبلی وجود داشته است.
+         *
+         * برای حفظ سازگاری فعلاً نگهداری می‌شود.
+         *
+         * در مرحله Fluent API مشخص می‌کنیم
+         * آیا باید به‌عنوان ستون مستقل باقی بماند.
+         */
         public int? ParentId { get; set; }
-        // کلید خارجی برای دسته پدر
+
+
+        // کلید خارجی دسته‌بندی والد
         public int? ParentCategoryId { get; set; }
 
-        //public Category Parent { get; set; }
-        public Category ParentCategory { get; set; }
-        public ICollection<Category> SubCategories { get; set; }
 
-        // رابطه یک به چند (یک دسته، چندین محصول)
-        public ICollection<Product> Products { get; set; }
+        // دسته‌بندی والد
+        public Category? ParentCategory { get; set; }
+
+
+        // زیردسته‌ها
+        public ICollection<Category> SubCategories { get; set; }= new List<Category>();
+
+
+        // ==========================================
+        // Product Relations
+        // ==========================================
+
+        // ارتباط فعلی محصولات با دسته‌بندی
+        public ICollection<Product> Products { get; set; }= new List<Product>();
     }
 
-    public class Brand : BaseEntity // نقش انتشارات را بازی می‌کند
+    public class Brand : BaseEntity
     {
-        public Brand()
-        {
-            // مقداردهی اولیه برای جلوگیری از خطای Null
-            Products = new HashSet<Product>();
-        }
+        // ==========================================
+        // Basic Information
+        // ==========================================
 
-        [Required(ErrorMessage = "وارد کردن نام انتشارات الزامی است")]
-        [MaxLength(200, ErrorMessage = "نام انتشارات نمی‌تواند بیشتر از 200 کاراکتر باشد")]
-        public string Title { get; set; }
+        // نام برند
+        [Required(ErrorMessage = "وارد کردن نام برند الزامی است")]
+        [MaxLength(200, ErrorMessage = "نام برند نمی‌تواند بیشتر از 200 کاراکتر باشد")]
+        public string Title { get; set; } = string.Empty;
 
+
+        // آدرس مناسب سئو
+        [MaxLength(250)]
+        public string? Slug { get; set; }
+
+
+        // توضیحات برند
+        [MaxLength(2000)]
+        public string? Description { get; set; }
+
+
+        // ==========================================
+        // Media
+        // ==========================================
+
+        // لوگوی برند
+        [MaxLength(500)]
+        public string? LogoUrl { get; set; }
+
+
+        // ==========================================
+        // Display Settings
+        // ==========================================
+
+        // ترتیب نمایش برند
+        public int DisplayOrder { get; set; } = 0;
+
+
+        // ==========================================
+        // Product Relations
+        // ==========================================
+
+        // محصولات مرتبط با برند
         public ICollection<Product> Products { get; set; }
+            = new List<Product>();
     }
 
     public class Author : BaseEntity// نویسنده / مترجم
@@ -52,44 +153,178 @@ namespace Gbook.Domain.Entities
 
     public class Product : BaseEntity
     {
-        // --- اطلاعات پایه ---
-        public string Title { get; set; }       // عنوان کتاب
-        public string Slug { get; set; }        // برای سئو و URL (مثال: harry-potter-book)
-        public string Description { get; set; } // توضیحات کامل کتاب
-        public string ShortDescription { get; set; } // چکیده یا توضیح کوتاه
-        public string TableOfContents { get; set; }
+        // ==========================================
+        // Basic Information
+        // ==========================================
 
+        [Required(ErrorMessage = "عنوان محصول الزامی است")]
+        [MaxLength(300)]
+        public string Title { get; set; } = string.Empty;
+
+
+        [Required(ErrorMessage = "شناسه آدرس محصول الزامی است")]
+        [MaxLength(300)]
+        public string Slug { get; set; } = string.Empty;
+
+
+        public string Description { get; set; } = string.Empty;
+
+
+        [MaxLength(1000)]
+        public string ShortDescription { get; set; } = string.Empty;
+
+
+        // کد اصلی محصول
+        [MaxLength(100)]
+        public string? ProductCode { get; set; }
+
+
+        // ==========================================
+        // Pricing - Legacy Compatibility
+        // ==========================================
+
+        // قیمت پایه محصول
         [Column(TypeName = "decimal(18,2)")]
-        public decimal Price { get; set; }      // قیمت اصلی
+        public decimal Price { get; set; }
 
+
+        // قیمت تخفیف‌خورده پایه
         [Column(TypeName = "decimal(18,2)")]
-        public decimal? DiscountedPrice { get; set; } // قیمت با تخفیف (در صورت وجود)
+        public decimal? DiscountedPrice { get; set; }
 
-        public int Stock { get; set; }          // موجودی انبار
-        public bool IsActive { get; set; } = true; // وضعیت نمایش در سایت
 
-        // --- رسانه ---
-        public string ImageUrl { get; set; }    // تصویر روی جلد کتاب
+        // ==========================================
+        // Inventory - Legacy Compatibility
+        // ==========================================
 
-        // --- ویژگی‌های جدید برای محصولات دانلودی ---
-        public bool IsDigital { get; set; } = false; // تشخیص محصول فیزیکی از دانلودی
-        public string? FileUrl { get; set; }         // مسیر فایل برای دانلود (در صورت دیجیتال بودن)
+        // موجودی مدل قدیمی
+        public int Stock { get; set; }
 
-        // رابطه یک به چند با برند (ناشر / برند لوازم التحریر / تولیدکننده محتوا)
+
+        // ==========================================
+        // Product Configuration
+        // ==========================================
+
+        // محصول دارای تنوع است؟
+        public bool HasVariants { get; set; } = false;
+
+
+        // محصول ویژه
+        public bool IsFeatured { get; set; } = false;
+
+
+        // محصول جدید
+        public bool IsNewArrival { get; set; } = false;
+
+
+        // ترتیب نمایش
+        public int DisplayOrder { get; set; } = 0;
+
+
+        // ==========================================
+        // Media
+        // ==========================================
+
+        [MaxLength(500)]
+        public string ImageUrl { get; set; } = string.Empty;
+
+
+        // ==========================================
+        // SEO
+        // ==========================================
+
+        [MaxLength(200)]
+        public string? MetaTitle { get; set; }
+
+
+        [MaxLength(320)]
+        public string? MetaDescription { get; set; }
+
+
+        [MaxLength(500)]
+        public string? MetaKeywords { get; set; }
+
+
+        // ==========================================
+        // Legacy Gbook Properties
+        // ==========================================
+
+        // حفظ سازگاری با سرویس‌های قدیمی
+        public string TableOfContents { get; set; } = string.Empty;
+
+
+        public bool IsDigital { get; set; } = false;
+
+
+        public string? FileUrl { get; set; }
+
+
+        // ==========================================
+        // Brand Relations
+        // ==========================================
+
         public int BrandId { get; set; }
-        public Brand Brand { get; set; }
 
-        // --- روابط (Relations) ---
-        // رابطه یک به چند با دسته‌بندی (هر کتاب در یک دسته اصلی قرار می‌گیرد)
+
+        public Brand Brand { get; set; } = null!;
+
+
+        // ==========================================
+        // Category Relations
+        // ==========================================
+
         public int CategoryId { get; set; }
-        public Category Category { get; set; }
 
-        // 2. اضافه کردن این خط برای رفع خطای 9 (رابطه یک به یک با پیشنهاد شگفت‌انگیز)
-        public SpecialOffer SpecialOffer { get; set; }
 
-        // این خط را اضافه کنید تا EF Core رابطه را تشخیص دهد
-        public ICollection<ProductFeature> ProductFeatures { get; set; } = new List<ProductFeature>();
+        public Category Category { get; set; } = null!;
 
+
+        // ==========================================
+        // Special Offer
+        // ==========================================
+
+        public SpecialOffer? SpecialOffer { get; set; }
+
+
+        // ==========================================
+        // Product Features
+        // ==========================================
+
+        public ICollection<ProductFeature> ProductFeatures { get; set; }
+            = new List<ProductFeature>();
+
+
+        // ==========================================
+        // Product Images
+        // ==========================================
+
+        public ICollection<ProductImage> ProductImages { get; set; }
+            = new List<ProductImage>();
+
+
+        // ==========================================
+        // Product Reviews
+        // ==========================================
+
+        public ICollection<ProductReview> ProductReviews { get; set; }
+            = new List<ProductReview>();
+
+
+        // ==========================================
+        // Product Variants
+        // ==========================================
+
+        public ICollection<ProductVariant> ProductVariants { get; set; }
+            = new List<ProductVariant>();
+
+        // ==========================================
+        // Dynamic Product Attribute Assignments
+        // ==========================================
+
+        public ICollection<ProductAttributeAssignment>
+            ProductAttributeAssignments
+        { get; set; }
+            = new List<ProductAttributeAssignment>();
     }
 
     public class ProductFeature : BaseEntity

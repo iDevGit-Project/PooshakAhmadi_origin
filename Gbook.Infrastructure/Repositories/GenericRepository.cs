@@ -11,30 +11,53 @@ using System.Threading.Tasks;
 
 namespace Gbook.Infrastructure.Repositories
 {
-    public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
+    public class GenericRepository<T> : IGenericRepository<T>
+        where T : BaseEntity
     {
         private readonly ApplicationDbContext _context;
         private readonly DbSet<T> _dbSet;
 
         public GenericRepository(ApplicationDbContext context)
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _context = context
+                ?? throw new ArgumentNullException(nameof(context));
+
             _dbSet = _context.Set<T>();
         }
 
-        public async Task<T?> GetByIdAsync(int id, bool ignoreQueryFilters = false)
+        // =====================================
+        // Get By Id
+        // =====================================
+
+        public async Task<T?> GetByIdAsync(
+            int id,
+            bool ignoreQueryFilters = false)
         {
+            IQueryable<T> query = _dbSet;
+
             if (ignoreQueryFilters)
             {
-                return await _dbSet.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == id);
+                query = query.IgnoreQueryFilters();
             }
-            return await _dbSet.FindAsync(id);
+
+            return await query
+                .FirstOrDefaultAsync(e => e.Id == id);
         }
+
+        // =====================================
+        // Get All - Simple
+        // =====================================
 
         public async Task<IReadOnlyList<T>> GetAllAsync()
         {
-            return await _dbSet.AsNoTracking().ToListAsync();
+            return await _dbSet
+                .AsNoTracking()
+                .ToListAsync();
         }
+
+        // =====================================
+        // Find - String Include
+        // =====================================
 
         public async Task<IReadOnlyList<T>> FindAsync(
             Expression<Func<T, bool>>? predicate = null,
@@ -45,19 +68,27 @@ namespace Gbook.Infrastructure.Repositories
         {
             IQueryable<T> query = _dbSet;
 
-            if (ignoreQueryFilters) query = query.IgnoreQueryFilters();
-            if (disableTracking) query = query.AsNoTracking();
+            if (ignoreQueryFilters)
+                query = query.IgnoreQueryFilters();
+
+            if (disableTracking)
+                query = query.AsNoTracking();
 
             if (!string.IsNullOrWhiteSpace(includeString))
                 query = query.Include(includeString);
 
-            if (predicate != null) query = query.Where(predicate);
+            if (predicate != null)
+                query = query.Where(predicate);
 
             if (orderBy != null)
                 return await orderBy(query).ToListAsync();
 
             return await query.ToListAsync();
         }
+
+        // =====================================
+        // Find - Expression Include
+        // =====================================
 
         public async Task<IReadOnlyList<T>> FindAsync(
             Expression<Func<T, bool>>? predicate = null,
@@ -68,13 +99,22 @@ namespace Gbook.Infrastructure.Repositories
         {
             IQueryable<T> query = _dbSet;
 
-            if (ignoreQueryFilters) query = query.IgnoreQueryFilters();
-            if (disableTracking) query = query.AsNoTracking();
+            if (ignoreQueryFilters)
+                query = query.IgnoreQueryFilters();
+
+            if (disableTracking)
+                query = query.AsNoTracking();
 
             if (includes != null)
-                query = includes.Aggregate(query, (current, include) => current.Include(include));
+            {
+                query = includes.Aggregate(
+                    query,
+                    (current, include) => current.Include(include)
+                );
+            }
 
-            if (predicate != null) query = query.Where(predicate);
+            if (predicate != null)
+                query = query.Where(predicate);
 
             if (orderBy != null)
                 return await orderBy(query).ToListAsync();
@@ -82,84 +122,156 @@ namespace Gbook.Infrastructure.Repositories
             return await query.ToListAsync();
         }
 
+        // =====================================
+        // Add
+        // =====================================
+
         public async Task<T> AddAsync(T entity)
         {
+            ArgumentNullException.ThrowIfNull(entity);
+
             await _dbSet.AddAsync(entity);
+
             return entity;
         }
 
-        public async Task AddRangeAsync(IEnumerable<T> entities)
+        // =====================================
+        // Add Range
+        // =====================================
+
+        public async Task AddRangeAsync(
+            IEnumerable<T> entities)
         {
+            ArgumentNullException.ThrowIfNull(entities);
+
             await _dbSet.AddRangeAsync(entities);
         }
 
+        // =====================================
+        // Update
+        // =====================================
+
         public void Update(T entity)
         {
+            ArgumentNullException.ThrowIfNull(entity);
+
             _context.Entry(entity).State = EntityState.Modified;
         }
 
+        // =====================================
+        // Logical Delete
+        // =====================================
+
         public void Delete(T entity)
         {
+            ArgumentNullException.ThrowIfNull(entity);
+
+            /*
+             * حذف به DbContext ارسال می‌شود.
+             *
+             * ApplicationDbContext در زمان SaveChanges
+             * وضعیت Deleted را به Modified تبدیل می‌کند.
+             *
+             * بنابراین DELETE فیزیکی اجرا نمی‌شود.
+             */
+
             _dbSet.Remove(entity);
         }
 
+        // =====================================
+        // Legacy HardDelete
+        // =====================================
+
+        /*
+         * متد قدیمی برای جلوگیری از شکستن کدهای موجود
+         * حفظ شده است.
+         *
+         * این متد دیگر حذف فیزیکی انجام نمی‌دهد.
+         */
+
+        [Obsolete(
+            "HardDelete is disabled. Use Delete for logical deletion."
+        )]
         public void HardDelete(T entity)
         {
-            entity.IsPermanentDeleted = true;
-            _dbSet.Remove(entity);
+            Delete(entity);
         }
+
+        // =====================================
+        // Delete By Id
+        // =====================================
 
         public async Task DeleteByIdAsync(int id)
         {
             var entity = await GetByIdAsync(id);
-            if (entity != null)
-            {
-                Delete(entity);
-            }
+
+            if (entity == null)
+                return;
+
+            Delete(entity);
         }
 
-        public async Task<IEnumerable<T>> GetAllAsync(Expression<Func<T, bool>> filter = null, Func<IQueryable<T>, IOrderedQueryable<T>> orderBy = null, string includeProperties = "", bool ignoreQueryFilters = false)
+        // =====================================
+        // Get All - Advanced
+        // =====================================
+
+        public async Task<IEnumerable<T>> GetAllAsync(
+            Expression<Func<T, bool>> filter = null,
+            Func<IQueryable<T>, IOrderedQueryable<T>> orderBy = null,
+            string includeProperties = "",
+            bool ignoreQueryFilters = false)
         {
             IQueryable<T> query = _dbSet;
 
-            if (ignoreQueryFilters) query = query.IgnoreQueryFilters();
+            if (ignoreQueryFilters)
+                query = query.IgnoreQueryFilters();
 
             if (filter != null)
-            {
                 query = query.Where(filter);
-            }
 
-            foreach (var includeProperty in includeProperties.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var includeProperty in includeProperties.Split(
+                new char[] { ',' },
+                StringSplitOptions.RemoveEmptyEntries))
             {
                 query = query.Include(includeProperty);
             }
 
             if (orderBy != null)
-            {
                 return await orderBy(query).ToListAsync();
-            }
 
             return await query.ToListAsync();
         }
 
-        public async Task<T> GetAsync(Expression<Func<T, bool>> filter, string includeProperties = "", bool ignoreQueryFilters = false)
+        // =====================================
+        // Get Single
+        // =====================================
+
+        public async Task<T> GetAsync(
+            Expression<Func<T, bool>> filter,
+            string includeProperties = "",
+            bool ignoreQueryFilters = false)
         {
             IQueryable<T> query = _dbSet;
 
-            if (ignoreQueryFilters) query = query.IgnoreQueryFilters();
+            if (ignoreQueryFilters)
+                query = query.IgnoreQueryFilters();
 
             if (filter != null)
-            {
                 query = query.Where(filter);
-            }
 
-            foreach (var includeProperty in includeProperties.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var includeProperty in includeProperties.Split(
+                new char[] { ',' },
+                StringSplitOptions.RemoveEmptyEntries))
             {
                 query = query.Include(includeProperty);
             }
 
-            return await query.FirstOrDefaultAsync();
+            return (await query.FirstOrDefaultAsync())!;
         }
+
+        // =====================================
+        // Get Queryable
+        // =====================================
 
         public IQueryable<T> GetQueryable()
         {

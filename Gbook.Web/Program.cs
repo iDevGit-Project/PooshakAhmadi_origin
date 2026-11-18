@@ -19,6 +19,9 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using PooshakAhmadi.Application.Pricing;
+using PooshakAhmadi.Infrastructure.Pricing;
+using PooshakAhmadi.Web.Services;
 using System.Globalization;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -143,9 +146,54 @@ builder.Services.AddAntiforgery(options =>
 
 
 builder.Services.AddControllersWithViews();
+
 builder.Services.AddAutoMapper(typeof(MappingProfile).Assembly);
 
+
+// ==========================================
+// Smart Pricing Architecture v3.0
+// ==========================================
+
+builder.Services.AddSingleton(new SmartPricingOptions
+{
+    ManagerRoles = new[]
+    {
+        "Admin",
+        "SuperAdmin"
+    },
+
+    EnableBackgroundReconciliation = false,
+
+    ReconciliationInterval = TimeSpan.FromMinutes(5),
+
+    PageSize = 100
+});
+
+// ==========================================
+// Inventory-Based Pricing Engine
+// ==========================================
+
+builder.Services.AddScoped<InventoryBasedPricingEngine>();
+
+builder.Services.AddScoped<IInventoryBasedPricingEngine>(
+    sp => sp.GetRequiredService<InventoryBasedPricingEngine>()
+);
+
+
+// ==========================================
+// Smart Pricing Background Worker
+// ==========================================
+
+builder.Services.AddHostedService<SmartPricingReconciliationWorker>();
+
+
+// ==========================================
+// Build Application
+// ==========================================
+
 var app = builder.Build();
+
+
 
 app.UseMiddleware<ErrorHandlerMiddleware>();
 

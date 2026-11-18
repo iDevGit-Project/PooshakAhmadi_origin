@@ -5,6 +5,7 @@ using Gbook.Web.Areas.Administrator.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PooshakAhmadi.Domain.Entities;
 
 namespace Gbook.Web.Areas.Administrator.Controllers
 {
