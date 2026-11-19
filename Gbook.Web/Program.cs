@@ -19,7 +19,9 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using PooshakAhmadi.Application.Interfaces;
 using PooshakAhmadi.Application.Pricing;
+using PooshakAhmadi.Infrastructure.Inventory;
 using PooshakAhmadi.Infrastructure.Pricing;
 using PooshakAhmadi.Web.Services;
 using System.Globalization;
@@ -154,20 +156,93 @@ builder.Services.AddAutoMapper(typeof(MappingProfile).Assembly);
 // Smart Pricing Architecture v3.0
 // ==========================================
 
-builder.Services.AddSingleton(new SmartPricingOptions
-{
-    ManagerRoles = new[]
+builder.Services.AddSingleton(
+    new SmartPricingOptions
     {
-        "Admin",
-        "SuperAdmin"
-    },
+        ManagerRoles = new[]
+        {
+            "Admin",
+            "SuperAdmin"
+        },
 
-    EnableBackgroundReconciliation = false,
+        EnableBackgroundReconciliation = false,
 
-    ReconciliationInterval = TimeSpan.FromMinutes(5),
+        ReconciliationInterval =
+            TimeSpan.FromMinutes(5),
 
-    PageSize = 100
-});
+        PageSize = 100
+    });
+
+
+// ==========================================
+// Inventory-Based Pricing Engine
+// ==========================================
+
+builder.Services.AddScoped<
+    InventoryBasedPricingEngine>();
+
+builder.Services.AddScoped<
+    IInventoryBasedPricingEngine>(sp =>
+        sp.GetRequiredService<
+            InventoryBasedPricingEngine>());
+
+builder.Services.AddHostedService<
+    SmartPricingReconciliationWorker>();
+
+
+// ==========================================
+// Sales Channel Pricing System
+// ==========================================
+
+builder.Services.AddSingleton(
+    new SalesChannelPricingOptions
+    {
+        AllowIndependentOnlinePrices = false
+    });
+
+builder.Services.AddScoped<
+    ISalesChannelPricingService,
+    SalesChannelPricingService>();
+
+
+// ==========================================
+// Central Inventory Service V1.0
+// ==========================================
+
+builder.Services.AddScoped<
+    CentralInventoryService>();
+
+builder.Services.AddScoped<
+    ICentralInventoryService>(sp =>
+        sp.GetRequiredService<
+            CentralInventoryService>());
+
+
+// ==========================================
+// Inventory Reservation Options
+// ==========================================
+
+builder.Services.AddSingleton(
+    new InventoryReservationOptions
+    {
+        ReservationDuration =
+            TimeSpan.FromMinutes(15),
+
+        EnableBackgroundExpiration = false,
+
+        ExpirationCheckInterval =
+            TimeSpan.FromMinutes(1),
+
+        ExpirationBatchSize = 100
+    });
+
+
+// ==========================================
+// Inventory Reservation Worker
+// ==========================================
+
+builder.Services.AddHostedService<
+    InventoryReservationExpirationWorker>();
 
 // ==========================================
 // Inventory-Based Pricing Engine
@@ -185,6 +260,42 @@ builder.Services.AddScoped<IInventoryBasedPricingEngine>(
 // ==========================================
 
 builder.Services.AddHostedService<SmartPricingReconciliationWorker>();
+
+// ==========================================
+// Central Inventory Service V1.0
+// ==========================================
+
+builder.Services.AddScoped<CentralInventoryService>();
+
+builder.Services.AddScoped<ICentralInventoryService>(
+    sp => sp.GetRequiredService<CentralInventoryService>());
+
+
+// ==========================================
+// Inventory Reservation Options
+// ==========================================
+
+builder.Services.AddSingleton(
+    new InventoryReservationOptions
+    {
+        ReservationDuration =
+            TimeSpan.FromMinutes(15),
+
+        EnableBackgroundExpiration = false,
+
+        ExpirationCheckInterval =
+            TimeSpan.FromMinutes(1),
+
+        ExpirationBatchSize = 100
+    });
+
+
+// ==========================================
+// Inventory Reservation Background Worker
+// ==========================================
+
+builder.Services.AddHostedService<
+    InventoryReservationExpirationWorker>();
 
 
 // ==========================================
