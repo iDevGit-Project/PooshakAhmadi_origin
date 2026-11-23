@@ -8,6 +8,7 @@
 		<!-- تنظیمات مخصوص برای حل مشکل Static Web Assets -->
 		<StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
 		<StaticWebAssetsProjectType>None</StaticWebAssetsProjectType>
+		<UserSecretsId>00d2fa76-d249-4be1-8a3f-9b84610aa487</UserSecretsId>
 	</PropertyGroup>
 
 	<ItemGroup>

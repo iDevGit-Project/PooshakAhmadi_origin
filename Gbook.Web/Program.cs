@@ -20,9 +20,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using PooshakAhmadi.Application.Interfaces;
+using PooshakAhmadi.Application.Orders.Interfaces;
 using PooshakAhmadi.Application.Pricing;
+using PooshakAhmadi.Application.ShoppingCart.Interfaces;
 using PooshakAhmadi.Infrastructure.Inventory;
+using PooshakAhmadi.Infrastructure.Orders;
 using PooshakAhmadi.Infrastructure.Pricing;
+using PooshakAhmadi.Infrastructure.ShoppingCart;
 using PooshakAhmadi.Web.Services;
 using System.Globalization;
 using System.Text;
@@ -200,9 +204,7 @@ builder.Services.AddSingleton(
         AllowIndependentOnlinePrices = false
     });
 
-builder.Services.AddScoped<
-    ISalesChannelPricingService,
-    SalesChannelPricingService>();
+builder.Services.AddScoped<ISalesChannelPricingService, SalesChannelPricingService>();
 
 
 // ==========================================
@@ -297,6 +299,24 @@ builder.Services.AddSingleton(
 builder.Services.AddHostedService<
     InventoryReservationExpirationWorker>();
 
+
+// ==========================================
+// Shopping Cart Services
+// ==========================================
+
+builder.Services.AddScoped<IShoppingCartService, ShoppingCartService>();
+
+// ==========================================
+// Checkout Preview Service
+// ==========================================
+
+builder.Services.AddScoped<ICartCheckoutPreviewService, CartCheckoutPreviewService>();
+
+// ==========================================
+// Order Management Service
+// ==========================================
+
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 // ==========================================
 // Build Application

@@ -280,9 +280,9 @@ namespace Gbook.Domain.Context
 
             ConfigureProductAttributes(builder);
 
-            // =====================================
-            // Multi-Warehouse Management
-            // =====================================
+            // ==========================================
+            // Multi-Warehouse Inventory Management
+            // ==========================================
 
             ConfigureWarehouses(builder);
 
@@ -292,27 +292,44 @@ namespace Gbook.Domain.Context
 
             ConfigureInventoryReservations(builder);
 
-            // =====================================
-            // Hybrid Pricing Management
-            // =====================================
+
+            // ==========================================
+            // Smart Pricing Architecture v3.0
+            // ==========================================
 
             ConfigureHybridPricing(builder);
+
             ConfigureAutomaticDiscounts(builder);
 
             ConfigureSalesChannelPricing(builder);
 
-            // =====================================
-            // Global Configurations
-            // =====================================
+
+            // ==========================================
+            // Customer Management
+            // ==========================================
+
+            ConfigureCustomers(builder);
+
+            // ==========================================
+            // Shopping Cart Management
+            // ==========================================
+
+            ConfigureShoppingCarts(builder);
+
+            // ==========================================
+            // Order Management
+            // ==========================================
+
+            ConfigureOrders(builder);
+
+            // ==========================================
+            // Global Query Filter Configurations
+            // ==========================================
 
             ConfigureGlobalQueryFilters(builder);
 
             ConfigureRowVersions(builder);
         }
-
-        // =====================================
-        // Global Query Filter
-        // =====================================
 
         // ==========================================
         // Warehouse Management Configuration
@@ -1784,7 +1801,15 @@ namespace Gbook.Domain.Context
             // محافظت از تاریخچه تغییرات قیمت
             ProtectProductPriceHistory();
 
+            // ==========================================
+            // Automatic Discount State Protection
+            // ==========================================
             ProtectAutomaticDiscountStates();
+
+            // ==========================================
+            // Protect Order Status History
+            // ==========================================
+            ProtectOrderStatusHistory();
 
             var now = DateTime.UtcNow;
 
