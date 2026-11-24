@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.IdentityModel.Tokens.Jwt;
@@ -153,7 +154,7 @@ namespace Gbook.Web.Controllers
             if (int.TryParse(userIdStr, out int userId))
             {
                 await _authService.RevokeUserTokensAsync(userId);
-                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
                 return Ok(new { Message = "با موفقیت خارج شدید." });
             }
 
@@ -167,7 +168,7 @@ namespace Gbook.Web.Controllers
                 var handler = new JwtSecurityTokenHandler();
                 var jwtToken = handler.ReadJwtToken(accessToken);
 
-                var identity = new ClaimsIdentity(jwtToken.Claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                var identity = new ClaimsIdentity(jwtToken.Claims, IdentityConstants.ApplicationScheme);
                 var principal = new ClaimsPrincipal(identity);
 
                 var authProperties = new AuthenticationProperties
@@ -176,7 +177,7 @@ namespace Gbook.Web.Controllers
                     ExpiresUtc = isPersistent ? DateTimeOffset.UtcNow.AddDays(expiryDays) : (DateTimeOffset?)null
                 };
 
-                await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, authProperties);
+                await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme, principal, authProperties);
             }
             catch
             {

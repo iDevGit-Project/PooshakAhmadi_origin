@@ -1,6 +1,7 @@
 ﻿using Gbook.Domain.Common;
 using Gbook.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
 
@@ -9,130 +10,153 @@ namespace Gbook.Infrastructure.DbTools
 {
     public static class DbInitializer
     {
+        private const string PermissionClaimType = "Permission";
+
         public static async Task SeedRolesAndUsersAsync(IServiceProvider serviceProvider)
         {
             var roleManager = serviceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
             var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var configuration = serviceProvider.GetRequiredService<IConfiguration>();
 
-            // 1. ایجاد تمامی نقش‌های سیستم به همراه توضیحات با استفاده از SystemRoles
+            // All five roles are retained; Developer is the highest role.
             var systemRoles = new Dictionary<string, string>
-        {
-            { SystemRoles.Developer, "توسعه‌دهنده" },
-            { SystemRoles.Admin, "مدیر سیستم" },
-            { SystemRoles.Buyer, "خریدار" },
-            { SystemRoles.User, "کاربر عادی" }
-        };
+            {
+                { SystemRoles.Developer, "توسعه‌دهنده سیستم" },
+                { SystemRoles.SuperAdmin, "مدیر ارشد فروشگاه" },
+                { SystemRoles.Admin, "مدیر فروشگاه" },
+                { SystemRoles.Buyer, "خریدار" },
+                { SystemRoles.User, "کاربر عادی" }
+            };
 
             foreach (var role in systemRoles)
             {
-                if (!await roleManager.RoleExistsAsync(role.Key))
+                if (await roleManager.RoleExistsAsync(role.Key))
+                    continue;
+
+                var result = await roleManager.CreateAsync(new ApplicationRole
                 {
-                    await roleManager.CreateAsync(new ApplicationRole
-                    {
-                        Name = role.Key,
-                        DisplayName = role.Value
-                    });
-                }
+                    Name = role.Key,
+                    DisplayName = role.Value
+                });
+                EnsureSucceeded(result, $"Create role '{role.Key}'");
             }
 
-            // --- بخش جدید: تخصیص دسترسی‌ها (Permissions) به نقش‌ها در دیتابیس ---
+            // Developer gets ALL defined permissions (including DeveloperOnly).
+            await AddMissingPermissionsAsync(
+                roleManager,
+                SystemRoles.Developer,
+                Permissions.GenerateAllPermissions(isDeveloper: true).Select(p => p.PolicyName));
 
-            // الف) تخصیص تمام دسترسی‌ها (حتی DeveloperOnly) به نقش Developer
-            var developerRole = await roleManager.FindByNameAsync(SystemRoles.Developer);
-            if (developerRole != null)
+            // SuperAdmin gets all ordinary permissions, never DeveloperOnly.
+            await AddMissingPermissionsAsync(
+                roleManager,
+                SystemRoles.SuperAdmin,
+                Permissions.GenerateAllPermissions(isDeveloper: false).Select(p => p.PolicyName));
+
+            // Preserve the project's current Admin permission set.
+            await AddMissingPermissionsAsync(
+                roleManager,
+                SystemRoles.Admin,
+                Permissions.GenerateAllPermissions(isDeveloper: false).Select(p => p.PolicyName));
+
+            // The password is read ONLY when the account must be created.
+            // Existing accounts are never reset or silently granted a privileged role.
+            await EnsureBootstrapUserAsync(userManager, configuration, "Developer", SystemRoles.Developer);
+            await EnsureBootstrapUserAsync(userManager, configuration, "SuperAdmin", SystemRoles.SuperAdmin);
+            await EnsureBootstrapUserAsync(userManager, configuration, "Admin", SystemRoles.Admin);
+        }
+
+        private static async Task AddMissingPermissionsAsync(
+            RoleManager<ApplicationRole> roleManager,
+            string roleName,
+            IEnumerable<string> permissionNames)
+        {
+            var role = await roleManager.FindByNameAsync(roleName)
+                ?? throw new InvalidOperationException($"Role not found: {roleName}");
+
+            var existing = (await roleManager.GetClaimsAsync(role))
+                .Where(c => c.Type == PermissionClaimType)
+                .Select(c => c.Value)
+                .ToHashSet(StringComparer.Ordinal);
+
+            foreach (var name in permissionNames.Distinct(StringComparer.Ordinal))
             {
-                var allDevPermissions = Permissions.GenerateAllPermissions(isDeveloper: true);
-                var devClaims = await roleManager.GetClaimsAsync(developerRole);
-                var existingDevPermissionClaims = devClaims.Where(c => c.Type == "Permission").Select(c => c.Value).ToList();
+                if (!existing.Add(name))
+                    continue;
 
-                foreach (var permission in allDevPermissions)
-                {
-                    if (!existingDevPermissionClaims.Contains(permission.PolicyName))
-                    {
-                        await roleManager.AddClaimAsync(developerRole, new Claim("Permission", permission.PolicyName));
-                    }
-                }
+                var result = await roleManager.AddClaimAsync(
+                    role, new Claim(PermissionClaimType, name));
+                EnsureSucceeded(result, $"Add permission '{name}' to '{roleName}'");
             }
+        }
 
-            // ب) تخصیص تمام دسترسی‌های عادی (بدون DeveloperOnly) به نقش Admin
-            var adminRole = await roleManager.FindByNameAsync(SystemRoles.Admin);
-            if (adminRole != null)
+        private static async Task EnsureBootstrapUserAsync(
+            UserManager<ApplicationUser> userManager,
+            IConfiguration configuration,
+            string configurationName,
+            string roleName)
+        {
+            var section = configuration.GetSection($"BootstrapUsers:{configurationName}");
+            var username = Required(section, "UserName", configurationName);
+            var email = Required(section, "Email", configurationName);
+
+            var existingUser = await userManager.FindByNameAsync(username);
+            if (existingUser != null)
             {
-                var allAdminPermissions = Permissions.GenerateAllPermissions(isDeveloper: false);
-                var adminClaims = await roleManager.GetClaimsAsync(adminRole);
-                var existingAdminPermissionClaims = adminClaims.Where(c => c.Type == "Permission").Select(c => c.Value).ToList();
-
-                foreach (var permission in allAdminPermissions)
+                if (!string.Equals(existingUser.Email, email, StringComparison.OrdinalIgnoreCase) ||
+                    !await userManager.IsInRoleAsync(existingUser, roleName))
                 {
-                    if (!existingAdminPermissionClaims.Contains(permission.PolicyName))
-                    {
-                        await roleManager.AddClaimAsync(adminRole, new Claim("Permission", permission.PolicyName));
-                    }
+                    throw new InvalidOperationException(
+                        $"Existing '{configurationName}' account does not match its email/role. " +
+                        "Manual review is required; no automatic privilege elevation was performed.");
                 }
+                return;
             }
-            // ---------------------------------------------------------------------
 
-            // 2. ایجاد کاربر Developer
-            var developerEmail = "info@webnext.ir";
-            var developerUserName = "09171279764"; // نام کاربری واقعی را اینجا قرار دهید
+            // Reject a second account using the email of an existing account.
+            if (await userManager.FindByEmailAsync(email) != null)
+                throw new InvalidOperationException($"Bootstrap email is already in use: {configurationName}");
 
-            if (await userManager.FindByNameAsync(developerUserName) == null)
+            var password = Required(section, "Password", configurationName);
+            var firstName = Required(section, "FirstName", configurationName);
+            var lastName = Required(section, "LastName", configurationName);
+
+            var user = new ApplicationUser
             {
-                var devUser = new ApplicationUser
-                {
-                    UserName = developerUserName,
-                    Email = developerEmail,
-                    FirstName = "حامد",
-                    LastName = "شریعتی مهر",
-                    EmailConfirmed = true,
-                    PhoneNumber = developerUserName,
-                    PhoneNumberConfirmed = true,
-                    TwoFactorEnabled = true,
-                    IsActive = true
-                };
+                UserName = username,
+                Email = email,
+                FirstName = firstName,
+                LastName = lastName,
+                EmailConfirmed = false,
+                PhoneNumber = section["PhoneNumber"],
+                PhoneNumberConfirmed = false,
+                TwoFactorEnabled = false,
+                IsActive = true
+            };
 
-                var result = await userManager.CreateAsync(devUser, "IT@Dmin3690");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(devUser, SystemRoles.Developer);
-                }
-                else
-                {
-                    var errors = string.Join(" | ", result.Errors.Select(e => e.Description));
-                    throw new Exception($"خطا در ساخت کاربر Developer: {errors}");
-                }
-            }
+            // Identity validates the configured password policy; do not log passwords.
+            var createResult = await userManager.CreateAsync(user, password);
+            EnsureSucceeded(createResult, $"Create '{configurationName}' user");
 
-            // 3. ایجاد کاربر Admin
-            var adminEmail = "info@pooshakahmadi.ir";
-            var adminUserName = "09171399408"; // نام کاربری واقعی را اینجا قرار دهید
+            var roleResult = await userManager.AddToRoleAsync(user, roleName);
+            EnsureSucceeded(roleResult, $"Assign '{configurationName}' role");
+        }
 
-            if (await userManager.FindByNameAsync(adminUserName) == null)
-            {
-                var adminUser = new ApplicationUser
-                {
-                    UserName = adminUserName,
-                    Email = adminEmail,
-                    FirstName = "علی",
-                    LastName = "سروقد",
-                    EmailConfirmed = true,
-                    PhoneNumber = adminUserName,
-                    PhoneNumberConfirmed = true,
-                    TwoFactorEnabled = true,
-                    IsActive = true
-                };
+        private static string Required(IConfiguration section, string key, string roleName)
+        {
+            var value = section[key];
+            if (string.IsNullOrWhiteSpace(value))
+                throw new InvalidOperationException(
+                    $"Missing configuration: BootstrapUsers:{roleName}:{key}");
+            return value;
+        }
 
-                var result = await userManager.CreateAsync(adminUser, "Admin@123456");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(adminUser, SystemRoles.Admin);
-                }
-                else
-                {
-                    var errors = string.Join(" | ", result.Errors.Select(e => e.Description));
-                    throw new Exception($"خطا در ساخت کاربر Admin: {errors}");
-                }
-            }
+        private static void EnsureSucceeded(IdentityResult result, string operation)
+        {
+            if (result.Succeeded)
+                return;
+            var errors = string.Join(" | ", result.Errors.Select(x => x.Description));
+            throw new InvalidOperationException($"{operation} failed: {errors}");
         }
     }
 }
