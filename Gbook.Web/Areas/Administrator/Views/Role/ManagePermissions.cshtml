@@ -3,6 +3,11 @@
 @{
     ViewData["Title"] = $"مدیریت دسترسی‌های نقش: {Model.RoleDisplayName ?? Model.RoleName}";
 
+    bool isDeveloperRole = string.Equals(
+    Model.RoleName,
+    "Developer",
+    StringComparison.OrdinalIgnoreCase);
+
     // گروه‌بندی مستقیم بر اساس پراپرتی GroupName که از کنترلر پاس داده شده است
     // استفاده از OriginalIndex برای حفظ ایندکس‌ها جهت Model Binding صحیح در زمان Post
     var groupedClaims = Model.RoleClaims
@@ -25,7 +30,7 @@
                 <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                     <!--begin::Content-->
                     <div class="mb-3 mb-md-0 fw-semibold">
-                        @if (Model.RoleName == "Developer")
+                        @if (isDeveloperRole)
                         {
                             <h4 class="text-gray-900 fw-bold">دسترسی توسعه دهنده</h4>
                             <div class="fs-6 text-gray-700 pe-7">شما در حال مشاهده دسترسی‌های نقش توسعه‌دهنده هستید. این نقش به صورت ذاتی به تمامی بخش‌های سیستم دسترسی کامل دارد.</div>
@@ -46,7 +51,7 @@
                     <!--begin::اتصال اکانت-->
                     <div class="card mb-5 mb-xl-10">
                         <!--begin::کارت header-->
-                        <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse" data-bs-target="#kt_account_connected_accounts" aria-expوed="true" aria-controls="kt_account_connected_accounts">
+                        <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse" data-bs-target="#kt_account_connected_accounts" aria-expanded="true" aria-controls="kt_account_connected_accounts">
                             <div class="card-title m-0">
                                 <h3 class="fw-bold m-0">مدیریت دسترسی های مجاز</h3>
                             </div>
@@ -90,7 +95,7 @@
                                                                         <input class="form-check-input shadow-sm cursor-pointer custom-status-switch" type="checkbox"
                                                                                asp-for="RoleClaims[item.OriginalIndex].Selected"
                                                                                id="perm_@item.OriginalIndex"
-                                                                               disabled="@(Model.RoleName == "Developer" ? "disabled" : null)" />
+                                                                               disabled="@(isDeveloperRole ? "disabled" : null)" />
 
                                                                         <label class="form-check form-switch form-check-custom form-check-solid justify-content-center" for="perm_@item.OriginalIndex">
                                                                             <!-- نام نمایشی مستقیماً از DisplayName خوانده می‌شود (با fallback به نام سیستمی) -->
@@ -105,7 +110,7 @@
                                             </div>
 
                                             <div class="d-flex justify-content-center">
-                                                @if (Model.RoleName != "Developer")
+                                                @if (!isDeveloperRole)
                                                 {
                                                     <button type="submit" class="btn btn-sm btn-success me-3 hover-elevate-down">
                                                         <i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت و ذخیره</span>

@@ -10,6 +10,7 @@ using Gbook.Web.Areas.Administrator.Constants;
 using Gbook.Web.Helpers;
 using Gbook.Web.Mappings;
 using Gbook.Web.Middlewares;
+using Gbook.Web.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -96,6 +97,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ISmsService, KavenegarSmsService>();
 builder.Services.AddScoped<IFileService, FileService>();
+builder.Services.AddScoped<DeveloperAccountProtectionService>();
 builder.Services.AddHttpClient<ISmsService, KavenegarSmsService>();
 
 // ==========================================
@@ -432,10 +434,17 @@ using (var scope = app.Services.CreateScope())
         // Create initial roles and administrative users
         // ------------------------------------------
 
-        await DbInitializer.SeedRolesAndUsersAsync(services);
+        // Initial seeding completed successfully.
+        // Disabled during normal application startup.
+        //
+        // DO NOT enable this automatically again.
+        // Use a controlled administrative bootstrap
+        // procedure if initialization is required.
+
+        // await DbInitializer.SeedRolesAndUsersAsync(services);
 
         logger.LogInformation(
-            "Initial roles and users seeding completed.");
+            "Database verification completed. Initial seeding is disabled.");
     }
     catch (Exception ex)
     {
@@ -472,7 +481,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
-app.UseStatusCodePagesWithReExecute("/Error/HttpError", "?statusCode={0}");
+//app.UseStatusCodePagesWithReExecute("/Error/HttpError", "?statusCode={0}");
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
@@ -948,7 +957,7 @@ app.Run();
 //app.UseHttpsRedirection();
 //app.UseStaticFiles();
 
-//app.UseStatusCodePagesWithReExecute("/Error/HttpError", "?statusCode={0}");
+app.UseStatusCodePagesWithReExecute("/Error/HttpError", "?statusCode={0}");
 //app.Use(async (context, next) =>
 //{
 //    context.Response.OnStarting(() =>

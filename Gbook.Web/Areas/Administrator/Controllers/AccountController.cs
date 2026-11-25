@@ -70,10 +70,23 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
 
             // ۳. بررسی دسترسی (منطق شما حفظ شده)
+            // ==========================================
+            // Validate Administrative Access
+            // ==========================================
+
             var userRoles = await _userManager.GetRolesAsync(user);
-            if (!userRoles.Contains("Admin") && !userRoles.Contains("Developer"))
+
+            bool hasAdministrativeAccess =
+                userRoles.Contains(Constants.SystemRoles.Developer) ||
+                userRoles.Contains(Constants.SystemRoles.SuperAdmin) ||
+                userRoles.Contains(Constants.SystemRoles.Admin);
+
+            if (!hasAdministrativeAccess)
             {
-                ModelState.AddModelError(string.Empty, "شما مجوز ورود به پنل مدیریت را ندارید.");
+                ModelState.AddModelError(
+                    string.Empty,
+                    "شما مجوز ورود به پنل مدیریت را ندارید.");
+
                 return View(model);
             }
 
@@ -81,22 +94,41 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
 
             // <--- شروع منطق جدید 2FA --->
+            // ==========================================
+            // Two-Factor Authentication
+            // Disabled in the current project phase
+            // ==========================================
+
             if (result.RequiresTwoFactor)
             {
-                _logger.LogInformation("User requires two-factor authentication.");
+                _logger.LogWarning(
+                    "Two-factor authentication is not enabled " +
+                    "in the current application phase. UserId: {UserId}",
+                    user.Id);
 
-                var token = await _userManager.GenerateTwoFactorTokenAsync(user, "Phone");
+                ModelState.AddModelError(
+                    string.Empty,
+                    "ورود دومرحله‌ای در نسخه فعلی سامانه فعال نیست. لطفاً با مدیر سیستم تماس بگیرید.");
 
-                var smsResult = await _smsService.SendOtpSmsAsync(user.PhoneNumber, token);
-                if (!smsResult)
-                {
-                    _logger.LogError("Failed to send 2FA SMS to {PhoneNumber}", user.PhoneNumber);
-                    ModelState.AddModelError(string.Empty, "خطا در ارسال کد تایید. لطفا مجددا تلاش کنید.");
-                    return View(model);
-                }
-
-                return RedirectToAction(nameof(LoginWith2fa), new { ReturnUrl = returnUrl, RememberMe = model.RememberMe });
+                return View(model);
             }
+
+            //if (result.RequiresTwoFactor)
+            //{
+            //    _logger.LogInformation("User requires two-factor authentication.");
+
+            //    var token = await _userManager.GenerateTwoFactorTokenAsync(user, "Phone");
+
+            //    var smsResult = await _smsService.SendOtpSmsAsync(user.PhoneNumber, token);
+            //    if (!smsResult)
+            //    {
+            //        _logger.LogError("Failed to send 2FA SMS to {PhoneNumber}", user.PhoneNumber);
+            //        ModelState.AddModelError(string.Empty, "خطا در ارسال کد تایید. لطفا مجددا تلاش کنید.");
+            //        return View(model);
+            //    }
+
+            //    return RedirectToAction(nameof(LoginWith2fa), new { ReturnUrl = returnUrl, RememberMe = model.RememberMe });
+            //}
             // <--- پایان منطق جدید 2FA --->
 
             if (result.Succeeded)
@@ -117,51 +149,214 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
         }
 
-        [AllowAnonymous]
         [HttpGet]
-        public IActionResult LoginWith2fa(bool rememberMe, string returnUrl = null)
+        [AllowAnonymous]
+        public IActionResult LoginWith2fa(bool rememberMe, string? returnUrl = null)
         {
-            var model = new LoginWith2faViewModel { RememberMe = rememberMe, ReturnUrl = returnUrl };
-            return View(model);
+            return NotFound();
         }
+
+        //[AllowAnonymous]
+        //[HttpGet]
+        //public IActionResult LoginWith2fa(bool rememberMe, string returnUrl = null)
+        //{
+        //    var model = new LoginWith2faViewModel { RememberMe = rememberMe, ReturnUrl = returnUrl };
+        //    return View(model);
+        //}
 
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> LoginWith2fa(LoginWith2faViewModel model)
+        public IActionResult LoginWith2fa(LoginWith2faViewModel model)
         {
+            return NotFound();
+        }
+
+        //[HttpPost]
+        //[AllowAnonymous]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> LoginWith2fa(LoginWith2faViewModel model)
+        //{
+        //    if (!ModelState.IsValid)
+        //    {
+        //        return View(model);
+        //    }
+
+        //    var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
+        //    if (user == null)
+        //    {
+        //        throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+        //    }
+
+        //    var authenticatorCode = model.TwoFactorCode.Trim();
+        //    var result = await _signInManager.TwoFactorSignInAsync("Phone", authenticatorCode, model.RememberMe, rememberClient: false);
+
+        //    if (result.Succeeded)
+        //    {
+        //        _logger.LogInformation("User with ID '{UserId}' logged in with 2fa.", user.Id);
+        //        return RedirectToLocal(model.ReturnUrl);
+        //    }
+        //    if (result.IsLockedOut)
+        //    {
+        //        _logger.LogWarning("User with ID '{UserId}' account locked out.", user.Id);
+        //        // میتوانید به یک View مخصوص Lockout هدایت کنید
+        //        ModelState.AddModelError(string.Empty, "حساب شما به دلیل وارد کردن کدهای نامعتبر قفل شده است.");
+        //        return View(model);
+        //    }
+        //    else
+        //    {
+        //        _logger.LogWarning("Invalid authenticator code entered for user with ID '{UserId}'.", user.Id);
+        //        ModelState.AddModelError(string.Empty, "کد تایید نامعتبر است.");
+        //        return View(model);
+        //    }
+        //}
+
+        // ==========================================
+        // Change Password - GET
+        // Current Authenticated User Only
+        // ==========================================
+
+        [HttpGet]
+        [Authorize(
+            Roles =
+                Constants.SystemRoles.Developer + "," +
+                Constants.SystemRoles.SuperAdmin + "," +
+                Constants.SystemRoles.Admin)]
+        public async Task<IActionResult> ChangePassword()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Challenge();
+            }
+
+            if (!user.IsActive)
+            {
+                return Forbid();
+            }
+
+            return View(new ChangePasswordViewModel());
+        }
+
+        // ==========================================
+        // Change Password - POST
+        // Secure Identity Password Change
+        // ==========================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(
+            Roles =
+                Constants.SystemRoles.Developer + "," +
+                Constants.SystemRoles.SuperAdmin + "," +
+                Constants.SystemRoles.Admin)]
+        public async Task<IActionResult> ChangePassword(
+            ChangePasswordViewModel model)
+        {
+            // --------------------------------------
+            // 1. Validate submitted data
+            // --------------------------------------
+
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
 
-            var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
+            // --------------------------------------
+            // 2. Resolve current authenticated user
+            // --------------------------------------
+
+            var user = await _userManager.GetUserAsync(User);
+
             if (user == null)
             {
-                throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+                return Challenge();
             }
 
-            var authenticatorCode = model.TwoFactorCode.Trim();
-            var result = await _signInManager.TwoFactorSignInAsync("Phone", authenticatorCode, model.RememberMe, rememberClient: false);
+            if (!user.IsActive)
+            {
+                return Forbid();
+            }
 
-            if (result.Succeeded)
+            // --------------------------------------
+            // 3. Prevent reusing current password
+            // --------------------------------------
+
+            if (string.Equals(
+                    model.CurrentPassword,
+                    model.NewPassword,
+                    StringComparison.Ordinal))
             {
-                _logger.LogInformation("User with ID '{UserId}' logged in with 2fa.", user.Id);
-                return RedirectToLocal(model.ReturnUrl);
-            }
-            if (result.IsLockedOut)
-            {
-                _logger.LogWarning("User with ID '{UserId}' account locked out.", user.Id);
-                // میتوانید به یک View مخصوص Lockout هدایت کنید
-                ModelState.AddModelError(string.Empty, "حساب شما به دلیل وارد کردن کدهای نامعتبر قفل شده است.");
+                ModelState.AddModelError(
+                    nameof(model.NewPassword),
+                    "رمز عبور جدید باید با رمز فعلی متفاوت باشد.");
+
                 return View(model);
             }
-            else
+
+            // --------------------------------------
+            // 4. Change password using Identity
+            // --------------------------------------
+
+            var result = await _userManager.ChangePasswordAsync(
+                user,
+                model.CurrentPassword,
+                model.NewPassword);
+
+            if (!result.Succeeded)
             {
-                _logger.LogWarning("Invalid authenticator code entered for user with ID '{UserId}'.", user.Id);
-                ModelState.AddModelError(string.Empty, "کد تایید نامعتبر است.");
+                foreach (var error in result.Errors)
+                {
+                    switch (error.Code)
+                    {
+                        case "PasswordMismatch":
+
+                            ModelState.AddModelError(
+                                nameof(model.CurrentPassword),
+                                "رمز عبور فعلی صحیح نیست.");
+
+                            break;
+
+                        default:
+
+                            ModelState.AddModelError(
+                                nameof(model.NewPassword),
+                                error.Description);
+
+                            break;
+                    }
+                }
+
+                _logger.LogWarning(
+                    "Password change failed for UserId: {UserId}",
+                    user.Id);
+
                 return View(model);
             }
+
+            // --------------------------------------
+            // 5. Refresh current authentication session
+            // --------------------------------------
+
+            await _signInManager.RefreshSignInAsync(user);
+
+            // --------------------------------------
+            // 6. Security audit logging
+            // --------------------------------------
+
+            _logger.LogInformation(
+                "Password changed successfully for UserId: {UserId}",
+                user.Id);
+
+            // --------------------------------------
+            // 7. Redirect after success
+            // --------------------------------------
+
+            TempData["SuccessMessage"] =
+                "رمز عبور حساب کاربری شما با موفقیت تغییر یافت.";
+
+            return RedirectToAction(nameof(ChangePassword));
         }
 
         [HttpPost]

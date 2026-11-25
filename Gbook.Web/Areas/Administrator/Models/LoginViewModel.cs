@@ -2,42 +2,47 @@
 
 namespace Gbook.Web.Areas.Administrator.Models
 {
-    // کلاس دریافت اطلاعات ورود
+    // ==========================================
+    // Administrative Login ViewModel
+    // Username + Password Authentication
+    // ==========================================
+
     public class LoginViewModel
     {
-        [Required(ErrorMessage = "لطفا شماره موبایل خود را وارد کنید.")]
-        [Display(Name = "شماره موبایل")]
-        [RegularExpression(@"^09\d{9}$", ErrorMessage = "شماره موبایل وارد شده معتبر نیست.")]
+        [Required(ErrorMessage = "لطفاً نام کاربری خود را وارد کنید.")]
+        [StringLength(
+            256,
+            ErrorMessage = "نام کاربری نمی‌تواند بیشتر از ۲۵۶ کاراکتر باشد.")]
+        [Display(Name = "نام کاربری")]
         public string? Username { get; set; }
 
-        [Required(ErrorMessage = "لطفا کلمه عبور خود را وارد کنید.")]
+        [Required(ErrorMessage = "لطفاً رمز عبور خود را وارد کنید.")]
         [DataType(DataType.Password)]
-        [Display(Name = "کلمه عبور")]
+        [Display(Name = "رمز عبور")]
         public string? Password { get; set; }
 
         [Display(Name = "مرا به خاطر بسپار")]
         public bool RememberMe { get; set; }
     }
 
+    // ==========================================
+    // Two-Factor Authentication ViewModel
+    // Reserved for Future Development
+    // ==========================================
+
     public class LoginWith2faViewModel
     {
-        [Required(ErrorMessage = "کد تایید الزامی است.")]
-        [StringLength(6, ErrorMessage = "کد تایید باید {1} رقم باشد.", MinimumLength = 6)]
+        [Required(ErrorMessage = "کد تأیید الزامی است.")]
+        [StringLength(
+            6,
+            ErrorMessage = "کد تأیید باید {1} رقم باشد.",
+            MinimumLength = 6)]
         [DataType(DataType.Text)]
-        [Display(Name = "کد تایید")]
+        [Display(Name = "کد تأیید")]
         public string? TwoFactorCode { get; set; }
 
         public bool RememberMe { get; set; }
 
         public string? ReturnUrl { get; set; }
     }
-
-    //public class LoginViewModel
-    //{
-    //    [Required(ErrorMessage = "وارد کردن نام کاربری الزامی است.")]
-    //    public string Username { get; set; }
-
-    //    [Required(ErrorMessage = "وارد کردن رمز عبور الزامی است.")]
-    //    public string Password { get; set; }
-    //}
 }

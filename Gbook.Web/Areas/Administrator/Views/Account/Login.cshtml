@@ -1,4 +1,101 @@
 ﻿@using Gbook.Web.Areas.Administrator.Models
+@model LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "ورود به پنل مدیریت پوشاک احمدی";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<!-- Administrative login: username + password, no OTP -->
+<div class="d-flex flex-column flex-lg-row flex-column-fluid" dir="rtl">
+    <div class="d-flex flex-column flex-lg-row-fluid w-lg-50 p-10 order-2 order-lg-1">
+        <div class="d-flex flex-center flex-column flex-lg-row-fluid">
+            <div class="w-lg-500px p-10">
+                <form asp-area="Administrator"
+                      asp-controller="Account"
+                      asp-action="Login"
+                      method="post"
+                      class="form w-100"
+                      id="loginForm"
+                      autocomplete="on">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                    <div class="text-center mb-11">
+                        <h1 class="text-dark fw-bolder mb-3">ورود به سیستم</h1>
+                        <div class="text-gray-500 fw-semibold fs-5">پنل مدیریت فروشگاه پوشاک احمدی</div>
+                    </div>
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-7" role="alert"></div>
+
+                    <div class="fv-row mb-8">
+
+                        <label asp-for="Username"
+                               class="form-label fw-bold text-dark fs-5">
+                        </label>
+
+                        <input asp-for="Username"
+                               type="text"
+                               class="form-control bg-transparent"
+                               autocomplete="username"
+                               dir="ltr" />
+
+                        <span asp-validation-for="Username"
+                              class="text-danger mt-2 d-block">
+                        </span>
+
+                    </div>
+
+                    <div class="fv-row mb-8">
+
+                        <label asp-for="Password"
+                               class="form-label fw-bold text-dark fs-5">
+                        </label>
+
+                        <input asp-for="Password"
+                               type="password"
+                               class="form-control bg-transparent"
+                               autocomplete="current-password"
+                               dir="ltr" />
+
+                        <span asp-validation-for="Password"
+                              class="text-danger mt-2 d-block">
+                        </span>
+
+                    </div>
+
+                    <div class="d-flex flex-stack flex-wrap gap-3 fs-base fw-semibold mb-8">
+                        <label class="form-check form-check-inline">
+                            <input asp-for="RememberMe" class="form-check-input" type="checkbox" />
+                            <span class="form-check-label fw-semibold text-gray-700 fs-base ms-1">
+                                مرا به خاطر بسپار
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="d-grid mb-10">
+                        <button type="submit" id="kt_sign_in_submit" class="btn btn-primary">
+                            <span class="indicator-label">ورود به پنل مدیریت</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-lg-row-fluid w-lg-50 bgi-size-cover bgi-position-center order-1 order-lg-2"
+         style="background-image: url('/Admin/assets/media/misc/auth-bg.png')">
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+
+@* //============================================================================ *@
+
+@* @using Gbook.Web.Areas.Administrator.Models
 @model AdminLoginViewModel
 @{
     Layout = "_AuthLayout";
@@ -344,3 +441,4 @@
         });
     </script>
 }
+ *@

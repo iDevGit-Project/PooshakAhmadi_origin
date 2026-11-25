@@ -1,22 +1,48 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Gbook.Domain.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Gbook.Web.Areas.Administrator.Controllers
 {
     [Area("Administrator")]
-    [Authorize]
-    public class AdminController : Controller
+    [Authorize(
+        Roles =
+            SystemRoles.Developer + "," +
+            SystemRoles.SuperAdmin + "," +
+            SystemRoles.Admin)]
+    public class AdminController : AdminBaseController
     {
+        // ==========================================
+        // Administrator Dashboard
+        // ==========================================
+
+        [HttpGet]
         public IActionResult Index()
         {
             return View();
         }
 
-        // برای اینکه دقیقا ببینیم سیستم چه کلیم‌هایی را برای کاربر لاگین شده می‌شناسد، یک اکشن تستی ایجاد میکنیم
+        // ==========================================
+        // Developer Diagnostics
+        // Development Environment Only
+        // ==========================================
+
         [HttpGet]
-        public IActionResult TestMyClaims()
+        [Authorize(Roles = SystemRoles.Developer)]
+        public IActionResult TestMyClaims(
+            [FromServices] IWebHostEnvironment environment)
         {
-            var claims = User.Claims.Select(c => new { c.Type, c.Value }).ToList();
+            if (!environment.IsDevelopment())
+                return NotFound();
+
+            var claims = User.Claims
+                .Select(c => new
+                {
+                    c.Type,
+                    c.Value
+                })
+                .ToList();
+
             return Json(claims);
         }
     }
