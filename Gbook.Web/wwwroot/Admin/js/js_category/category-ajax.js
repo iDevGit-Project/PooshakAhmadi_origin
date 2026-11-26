@@ -1,488 +1,500 @@
-﻿var categoryDataTable;
-var token = $('input[name="__RequestVerificationToken"]').val();
+﻿/* PooshakAhmadi-Shop | Category management | D.13.3.4
+ * Compatible with existing Controller URLs, DataTables, Metronic and Bootstrap jQuery modal bridge.
+ * Uses Toastr for notifications; Bootstrap for confirmations; no SweetAlert2 dialogs.
+ */
+'use strict';
+
+var categoryDataTable = null;
+var categoryAction = null;
+var categoryTrashWasOpen = false;
+var categoryRestoreNeedsNewParent = false;
+
+function categoryEscape(value) {
+    return $('<div>').text(value == null ? '' : String(value)).html();
+}
+
+function categoryToast(type, message) {
+    // The current page already uses Toastr. Do not guess an undocumented AppFeedback API.
+    const text = String(message || 'خطایی رخ داده است.');
+    if (window.toastr && typeof toastr[type] === 'function') {
+        toastr[type](text);
+    } else {
+        console[type === 'error' ? 'error' : 'log'](text);
+    }
+}
+
+function categoryToken() {
+    return $('input[name="__RequestVerificationToken"]').first().val() ||
+        $('meta[name="request-verification-token"]').attr('content') || '';
+}
+
+function categoryPost(url, data, onSuccess) {
+    const token = categoryToken();
+    if (!token) {
+        categoryToast('error', 'توکن امنیتی فرم یافت نشد. صفحه را مجدداً بارگذاری کنید.');
+        return;
+    }
+    $.ajax({
+        url: url,
+        type: 'POST',
+        data: $.extend({}, data, { __RequestVerificationToken: token }),
+        success: onSuccess,
+        error: function (xhr) {
+            if (xhr.status === 400) {
+                categoryToast('error', 'درخواست نامعتبر است یا توکن امنیتی منقضی شده است. صفحه را تازه‌سازی کنید.');
+            } else if (xhr.status === 401 || xhr.status === 403) {
+                categoryToast('error', 'مجوز انجام این عملیات را ندارید یا نشست شما پایان یافته است.');
+            } else {
+                categoryToast('error', 'ارتباط با سرور برقرار نشد.');
+            }
+            categorySetActionBusy(false);
+        }
+    });
+}
+
+function categoryReload() {
+    if (categoryDataTable) categoryDataTable.ajax.reload(null, false);
+    refreshTrashBadgeFromServer();
+}
 
 $(document).ready(function () {
-    // پیکربندی پیش‌فرض Toastr
-    toastr.options = {
-        "debug": false,
-        "closeButton": false,
-        "newestOnTop": false,
-        "progressBar": false,
-        "positionClass": "toastr-top-center",
-        "preventDuplicates": false,
-        "showDuration": "600",
-        "hideDuration": "2200",
-        "timeOut": "2200",
-        "extendedTimeOut": "2200",
-        "showEasing": "swing",
-        "hideEasing": "linear",
-        "showMethod": "fadeIn",
-        "hideMethod": "fadeOut"
-    };
+    if (window.toastr) {
+        toastr.options = $.extend({}, toastr.options, {
+            closeButton: false,
+            newestOnTop: true,
+            progressBar: false,
+            positionClass: 'toast-top-center',
+            preventDuplicates: true,
+            timeOut: 3500,
+            extendedTimeOut: 1500,
+            escapeHtml: true
+        });
+    }
 
     loadCategoriesDataTable();
-    // فراخوانی تابع جدید برای دریافت و نمایش تعداد زباله‌دان در لود اولیه
     refreshTrashBadgeFromServer();
+    categoryCreateActionModal();
 
-    // جستجوی متنی
-    $('#categoriesSearch').on('keyup', function () {
+    $('#categoriesSearch').on('input', function () {
         const spinner = document.querySelector('.search-spinner');
         if (spinner) spinner.classList.remove('d-none');
-
-        categoryDataTable.search($(this).val()).draw();
-
-        setTimeout(() => { if (spinner) spinner.classList.add('d-none'); }, 200);
+        if (categoryDataTable) categoryDataTable.search(this.value).draw();
+        setTimeout(function () { if (spinner) spinner.classList.add('d-none'); }, 200);
     });
 
-    // دکمه رفرش
     $('#kt_refresh_datatable').on('click', function () {
-        categoryDataTable.ajax.reload(null, false);
-        toastr.success('لیست دسته‌بندی‌ها بروزرسانی شد.');
+        categoryReload();
+        categoryToast('success', 'فهرست دسته‌بندی‌ها به‌روزرسانی شد.');
     });
 
-    // ثبت فیلتر سفارشی برای دیتاتیبل (فیلتر بر اساس دسته والد)
     $.fn.dataTable.ext.search.push(function (settings, data, dataIndex, rowData) {
-        var selectedParent = $('#parentCategoryFilter').val();
+        // Do not interfere with unrelated DataTables on the page.
+        if (!settings.nTable || settings.nTable.id !== 'datatable_category') return true;
+        const selectedParent = $('#parentCategoryFilter').val();
         if (!selectedParent) return true;
-
-        // مشخص کردن والد اصلی هر ردیف
-        var parentName = rowData.depth === 0 ? rowData.name : rowData.rootCategoryName;
+        if (!rowData) return true;
+        const parentName = rowData.depth === 0 ? rowData.name : rowData.rootCategoryName;
         return parentName === selectedParent;
     });
 
-    // رویداد تغییر فیلتر دسته والد
     $('#parentCategoryFilter').on('change', function () {
-        categoryDataTable.draw();
+        if (categoryDataTable) categoryDataTable.draw();
     });
 
-    // اصلاح رفتار aria-hidden در مودال‌های بوت‌استرپ
     fixModalAriaHidden('kt_modal_trash');
     fixModalAriaHidden('mainModal');
+    fixModalAriaHidden('category_action_modal');
+
+    $(document).on('click', '#category-action-submit', function () {
+        if (!categoryAction) return;
+        let parentId = null;
+        let moveRoot = false;
+        if (categoryAction.needsTransfer) {
+            parentId = $('#category-action-parent').val() || null;
+            moveRoot = $('#category-action-root').prop('checked');
+            if ((parentId && moveRoot) || (!parentId && !moveRoot)) {
+                categoryToast('warning', 'یک والد معتبر انتخاب کنید یا گزینه دسته اصلی را فعال کنید.');
+                return;
+            }
+        }
+        categorySetActionBusy(true);
+        if (categoryAction.kind === 'delete') {
+            executeDeleteAjax(categoryAction.id, parentId, moveRoot);
+        } else if (categoryAction.kind === 'restore') {
+            executeRestoreAjax(categoryAction.id, parentId, moveRoot, categoryAction.name);
+        } else if (categoryAction.kind === 'toggle') {
+            executeToggleStatusAjax(categoryAction.id);
+        }
+    });
+
+    $(document).on('change', '#category-action-root', function () {
+        $('#category-action-parent').prop('disabled', this.checked).val('');
+    });
 });
 
-// ==========================================
-// 1. راه‌اندازی DataTables با Ajax
-// ==========================================
 function loadCategoriesDataTable() {
     categoryDataTable = $('#datatable_category').DataTable({
-        "ajax": {
-            "url": "/Administrator/Category/LoadCategories",
-            "type": "GET",
-            "datatype": "json",
-            "dataSrc": function (json) {
-                return json.data || [];
-            }
+        ajax: {
+            url: '/Administrator/Category/LoadCategories',
+            type: 'GET',
+            dataSrc: function (json) { return json && Array.isArray(json.data) ? json.data : []; },
+            error: function () { categoryToast('error', 'بارگذاری دسته‌بندی‌ها ناموفق بود.'); }
         },
-        "columns": [
+        columns: [
             {
-                "data": null,
-                "class": "text-start",
-                "render": function (data, type, row, meta) {
+                data: null, className: 'text-start', width: '5%',
+                render: function (data, type, row, meta) {
                     return meta.row + meta.settings._iDisplayStart + 1;
-                },
-                "width": "5%"
+                }
             },
             {
-                "data": "name",
-                "class": "text-start",
-                "render": function (data, type, row) {
-                    let indent = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;".repeat(row.depth);
-                    let icon = row.depth > 0 ? "↳ " : "";
-
-                    let nameHtml = `<span class="${row.depth === 0 ? 'FFA text-primary' : 'text-dark'}">${icon} ${data}</span>`;
-
-                    let badgeHtml = row.depth === 0
-                        ? `<span class="fw-semibold badge badge-light-success ms-2">دسته اصلی</span>`
-                        : `<small class="text-primary ms-1" style="font-size: 1.0rem;">(زیردسته: ${row.rootCategoryName})</small>`;
-
-                    return indent + nameHtml + badgeHtml;
-                },
-                "width": "40%"
+                data: 'name', className: 'text-start', width: '40%',
+                render: function (data, type, row) {
+                    if (type !== 'display') return data || '';
+                    const depth = Math.min(10, Math.max(0, Number(row.depth) || 0));
+                    const indent = '&nbsp;&nbsp;&nbsp;&nbsp;'.repeat(depth);
+                    const name = categoryEscape(data);
+                    const rootName = categoryEscape(row.rootCategoryName);
+                    const badge = depth === 0
+                        ? '<span class="fw-semibold badge badge-light-success ms-2">دسته اصلی</span>'
+                        : '<small class="text-primary ms-1">(زیردسته: ' + rootName + ')</small>';
+                    return indent + '<span class="' + (depth === 0 ? 'text-primary fw-semibold' : 'text-dark') + '">' +
+                        (depth > 0 ? '↳ ' : '') + name + '</span>' + badge;
+                }
             },
             {
-                "data": "slug",
-                "class": "text-center FEN",
-                "width": "20%"
+                data: 'slug', className: 'text-center FEN', width: '20%',
+                render: function (data, type) {
+                    return type === 'display' ? categoryEscape(data) : (data || '');
+                }
             },
             {
-                "data": "isActive",
-                "class": "text-center",
-                "render": function (data) {
+                data: 'isActive', className: 'text-center', width: '15%',
+                render: function (data, type) {
+                    if (type !== 'display') return data;
                     return data
-                        ? `<span class="badge badge-light-success">فعال</span>`
-                        : `<span class="badge badge-light-danger">غیرفعال</span>`;
-                },
-                "width": "15%"
+                        ? '<span class="badge badge-light-success">فعال</span>'
+                        : '<span class="badge badge-light-danger">غیرفعال</span>';
+                }
             },
             {
-                "data": "id",
-                "class": "text-end align-middle",
-                "render": function (data, type, row) {
-                    let editUrl = `/Administrator/Category/Edit/${data}`;
-                    return `
-                    <div class="card-toolbar text-end">
-                        <button class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
-                            <i class="ki-outline ki-dots-vertical"></i>
-                        </button>
-                        <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold w-175px py-4" data-kt-menu="true">
-                            <div class="menu-item px-3">
-                                <a href="javascript:void(0)" onclick="toggleStatus(${data}, ${row.isActive}, ${row.hasChildren}, '${row.name}')" class="menu-link px-3">
-                                تغییر وضعیت
-                                </a>
-                            </div>
-                            <div class="menu-item px-3">
-                                <a href="javascript:void(0)" onclick="loadModal('${editUrl}')" class="menu-link px-3">
-                                   ویرایش
-                                </a>
-                            </div>
-                            <!-- گزینه انتقال به زباله‌دان (استایل لایت-قرمز به همراه آیکون) -->
-                            <div class="menu-item px-3 my-1">
-                                <a href="javascript:void(0)" class="menu-link px-3 text-danger bg-light-danger menu-item-delete" onclick="confirmDelete(${data}, '${row.name}', ${row.hasChildren})">
-                                    <i class="ki-outline ki-trash text-danger fs-4 me-2"></i>
-                                    انتقال به زباله‌دان
-                                </a>
-                            </div>  
-                        </div>
-                    </div>
-                    `;
-                },
-                "width": "15%"
+                data: 'id', className: 'text-end align-middle', width: '15%',
+                render: function (data, type, row) {
+                    if (type !== 'display') return data;
+                    const id = Number(data);
+                    if (!Number.isInteger(id) || id <= 0) return '';
+                    const name = categoryEscape(row.name);
+                    const hasChildren = !!row.hasChildren;
+                    const active = !!row.isActive;
+                    return '<div class="card-toolbar text-end">' +
+                        '<button class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end" type="button"><i class="ki-outline ki-dots-vertical"></i></button>' +
+                        '<div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold w-175px py-4" data-kt-menu="true">' +
+                        '<div class="menu-item px-3"><a href="#" class="menu-link px-3 category-toggle" data-id="' + id + '" data-active="' + active + '" data-children="' + hasChildren + '">تغییر وضعیت</a></div>' +
+                        '<div class="menu-item px-3"><a href="#" class="menu-link px-3 category-edit" data-id="' + id + '">ویرایش</a></div>' +
+                        '<div class="menu-item px-3 my-1"><a href="#" class="menu-link px-3 text-danger bg-light-danger menu-item-delete category-delete" data-id="' + id + '" data-children="' + hasChildren + '"><i class="ki-outline ki-trash text-danger fs-4 me-2"></i>انتقال به زباله‌دان</a></div>' +
+                        '</div></div>';
+                }
             }
         ],
-        "destroy": true,
-        "ordering": false,
-        "scrollCollapse": true,
-        "paging": true,
-        "info": true,
-        "pageLength": 5,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "language": {
-            "url": "\\Admin\\assets\\js\\datatables\\fa.json",
-            "lengthMenu": "نمایش _MENU_ رکورد در صفحه",
-            "emptyTable": "هیچ دسته‌بندی یافت نشد."
+        destroy: true,
+        ordering: false,
+        scrollCollapse: true,
+        paging: true,
+        info: true,
+        pageLength: 5,
+        lengthMenu: [5, 10, 25, 50, 100],
+        language: {
+            url: '/Admin/assets/js/datatables/fa.json',
+            lengthMenu: 'نمایش _MENU_ رکورد در صفحه',
+            emptyTable: 'هیچ دسته‌بندی یافت نشد.'
         },
-        "drawCallback": function (settings) {
-            KTMenu.createInstances(); // رندر مجدد منوهای سه‌نقطه مترونیک
+        drawCallback: function () {
+            if (window.KTMenu && typeof KTMenu.createInstances === 'function') {
+                KTMenu.createInstances();
+            }
         }
+    });
+
+    // Delegated events survive every DataTable redraw.
+    $('#datatable_category').on('click', '.category-edit', function (event) {
+        event.preventDefault();
+        loadModal('/Administrator/Category/Edit/' + Number($(this).data('id')));
+    }).on('click', '.category-delete', function (event) {
+        event.preventDefault();
+        const row = categoryDataTable.row($(this).closest('tr')).data();
+        confirmDelete(Number($(this).data('id')), row ? row.name : '', $(this).data('children'));
+    }).on('click', '.category-toggle', function (event) {
+        event.preventDefault();
+        const row = categoryDataTable.row($(this).closest('tr')).data();
+        toggleStatus(Number($(this).data('id')), $(this).data('active'), $(this).data('children'), row ? row.name : '');
     });
 }
 
-// ==========================================
-// 2. مدیریت فرم‌ها و مودال اصلی (Add / Edit)
-// ==========================================
 function loadModal(url) {
-    $.get(url, function (data) {
-        $('#modalContent').html(data);
+    $.get(url, function (html) {
+        // Endpoint returns a trusted Razor partial; keep pre-existing partial-view workflow.
+        $('#modalContent').html(html);
+        const $form = $('#modalContent').find('form.ajax-form');
+        if ($form.length && $.validator && $.validator.unobtrusive) {
+            $form.removeData('validator').removeData('unobtrusiveValidation');
+            $.validator.unobtrusive.parse($form);
+        }
         $('#mainModal').modal('show');
     }).fail(function () {
-        toastr.error('خطا در دریافت اطلاعات از سرور!');
+        categoryToast('error', 'خطا در دریافت فرم از سرور.');
     });
 }
 
-$(document).on('submit', 'form.ajax-form', function (e) {
-    e.preventDefault();
-    var form = $(this);
-    var btn = form.find('button[type="submit"]');
-    var originalText = btn.html();
-
-    if (!form.valid()) return false;
-
-    btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm align-middle ms-2"></span> در حال ثبت...');
-
+$(document).on('submit', 'form.ajax-form', function (event) {
+    event.preventDefault();
+    const $form = $(this);
+    if ($.fn.valid && !$form.valid()) return false;
+    const $button = $form.find('button[type="submit"]');
+    const oldHtml = $button.html();
+    if (!$form.find('input[name="__RequestVerificationToken"]').length && !categoryToken()) {
+        categoryToast('error', 'توکن امنیتی فرم یافت نشد.');
+        return false;
+    }
+    const formData = $form.serializeArray();
+    if (!formData.some(x => x.name === '__RequestVerificationToken')) {
+        formData.push({ name: '__RequestVerificationToken', value: categoryToken() });
+    }
+    $button.prop('disabled', true).html('<span class="spinner-border spinner-border-sm align-middle ms-2"></span> در حال ثبت...');
     $.ajax({
-        url: form.attr('action'),
-        type: form.attr('method') || 'POST',
-        data: form.serialize(),
+        url: $form.attr('action'), type: ($form.attr('method') || 'POST').toUpperCase(), data: $.param(formData),
         success: function (response) {
-            btn.prop('disabled', false).html(originalText);
-            if (response.success) {
-                document.activeElement.blur();
+            if (response && response.success) {
                 $('#mainModal').modal('hide');
-                toastr.success(response.message);
-                categoryDataTable.ajax.reload(null, false);
+                categoryToast('success', response.message || 'عملیات با موفقیت انجام شد.');
+                categoryReload();
             } else {
-                toastr.error(response.message);
+                categoryToast('error', response && response.message || 'ثبت اطلاعات ناموفق بود.');
             }
         },
-        error: function () {
-            btn.prop('disabled', false).html(originalText);
-            toastr.error("مشکلی در ارتباط با سرور پیش آمد.");
-        }
+        error: function (xhr) {
+            categoryToast('error', xhr.status === 400 ? 'درخواست نامعتبر است یا توکن امنیتی منقضی شده است.' : 'ارتباط با سرور برقرار نشد.');
+        },
+        complete: function () { $button.prop('disabled', false).html(oldHtml); }
     });
+    return false;
 });
 
-// ==========================================
-// 3. عملیات تغییر وضعیت و حذف
-// ==========================================
+function categoryCreateActionModal() {
+    if ($('#category_action_modal').length) return;
+    $('body').append(
+        '<div class="modal fade" id="category_action_modal" tabindex="-1" aria-labelledby="category-action-title" aria-hidden="true">' +
+        '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
+        '<div class="modal-header"><h5 class="modal-title" id="category-action-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div>' +
+        '<div class="modal-body"><p id="category-action-description"></p>' +
+        '<div id="category-action-transfer" class="d-none"><label for="category-action-parent" class="form-label">دسته‌بندی والد جدید</label>' +
+        '<select id="category-action-parent" class="form-select mb-3"></select>' +
+        '<div class="form-check"><input type="checkbox" class="form-check-input" id="category-action-root">' +
+        '<label class="form-check-label" for="category-action-root">انتقال به دسته اصلی (بدون والد)</label></div></div></div>' +
+        '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">انصراف</button>' +
+        '<button id="category-action-submit" type="button" class="btn btn-primary">تأیید</button></div></div></div></div>'
+    );
+    $('#category_action_modal').on('hidden.bs.modal', function () {
+        if (categoryTrashWasOpen && !categoryRestoreNeedsNewParent) {
+            categoryTrashWasOpen = false;
+            $('#kt_modal_trash').modal('show');
+            loadTrashData();
+        }
+    });
+}
+
+function categorySetActionBusy(busy) {
+    const $btn = $('#category-action-submit');
+    $btn.prop('disabled', !!busy).text(busy ? 'در حال پردازش...' : (categoryAction && categoryAction.confirmText || 'تأیید'));
+}
+
+function categoryShowAction(options) {
+    categoryAction = options;
+    $('#category-action-title').text(options.title || 'تأیید عملیات');
+    $('#category-action-description').text(options.description || '');
+    $('#category-action-root').prop('checked', false);
+    $('#category-action-parent').val('').prop('disabled', false);
+    $('#category-action-transfer').toggleClass('d-none', !options.needsTransfer);
+    $('#category-action-submit').removeClass('btn-danger btn-success btn-warning btn-primary')
+        .addClass(options.kind === 'delete' ? 'btn-danger' : (options.kind === 'restore' ? 'btn-success' : 'btn-primary'));
+    categorySetActionBusy(false);
+    // Bootstrap does not support two simultaneously open modals reliably.
+    const $trash = $('#kt_modal_trash');
+    if ($trash.hasClass('show')) {
+        categoryTrashWasOpen = true;
+        $trash.one('hidden.bs.modal', function () {
+            $('#category_action_modal').modal('show');
+        });
+        $trash.modal('hide');
+    } else {
+        $('#category_action_modal').modal('show');
+    }
+}
+
+function categoryFetchTransferOptions(excludeId, callback) {
+    $.get('/Administrator/Category/GetCategoriesForTransfer', { excludeId: excludeId })
+        .done(function (categories) {
+            if (!Array.isArray(categories)) {
+                categoryToast('error', 'پاسخ فهرست دسته‌بندی‌ها معتبر نیست.');
+                return;
+            }
+            const $select = $('#category-action-parent').empty().append(
+                $('<option>').val('').text('— انتخاب دسته‌بندی جایگزین —')
+            );
+            categories.forEach(function (item) {
+                $select.append($('<option>').val(item.id).text(item.name));
+            });
+            callback();
+        })
+        .fail(function () { categoryToast('error', 'دریافت دسته‌بندی‌های مقصد ناموفق بود.'); });
+}
+
 function toggleStatus(id, isActive, hasChildren, categoryName) {
-    let isCurrentlyActive = (isActive === true || isActive === 'true');
-    let actionTitle = isCurrentlyActive ? "غیرفعال کردن" : "فعال کردن";
-    let targetStatus = isCurrentlyActive ? "غیرفعال" : "فعال";
-    let confirmColor = isCurrentlyActive ? '#d33' : '#28a745';
-    let mainMessage = `آیا از <b>${targetStatus} کردن</b> دسته‌بندی <b>«${categoryName}»</b> اطمینان دارید؟`;
+    const active = isActive === true || isActive === 'true';
+    categoryShowAction({
+        kind: 'toggle', id: id, name: categoryName, needsTransfer: false,
+        title: active ? 'غیرفعال‌سازی دسته‌بندی' : 'فعال‌سازی دسته‌بندی',
+        description: (active ? 'دسته‌بندی «' + categoryName + '» غیرفعال شود؟' : 'دسته‌بندی «' + categoryName + '» فعال شود؟') +
+            (active && (hasChildren === true || hasChildren === 'true') ? ' با غیرفعال‌سازی این دسته‌بندی، زیردسته‌های فعال آن نیز غیرفعال می‌شوند.' : ''),
+        confirmText: active ? 'غیرفعال شود' : 'فعال شود'
+    });
+}
 
-    let warningHtml = isCurrentlyActive && (hasChildren === true || hasChildren === 'true') ?
-        `<div style='background-color:#fff3cd; color:#856404; border:1px solid #ffeeba; padding:10px; border-radius:5px; margin-top:15px; font-size: 0.9em; text-align: right;'>
-            <strong>هشدار مهم:</strong><br/> این دسته‌بندی دارای زیرمجموعه است. با غیرفعال کردن آن، <u>تمامی زیردسته‌های مرتبط</u> نیز غیرفعال خواهند شد!
-        </div>` : "";
-
-    Swal.fire({
-        title: actionTitle,
-        html: mainMessage + warningHtml,
-        icon: isCurrentlyActive ? 'warning' : 'question',
-        showCancelButton: true,
-        confirmButtonColor: confirmColor,
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: `بله، ${targetStatus} شود`,
-        cancelButtonText: 'انصراف'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.post('/Administrator/Category/ToggleStatus', { id: id, __RequestVerificationToken: token }, function (response) {
-                if (response.success) {
-                    toastr.success(response.message);
-                    categoryDataTable.ajax.reload(null, false);
-                } else {
-                    toastr.error(response.message);
-                }
-            }).fail(function () { toastr.error('مشکلی در ارتباط با سرور پیش آمد.'); });
+function executeToggleStatusAjax(id) {
+    categoryPost('/Administrator/Category/ToggleStatus', { id: id }, function (response) {
+        categorySetActionBusy(false);
+        if (response && response.success) {
+            $('#category_action_modal').modal('hide');
+            categoryToast('success', response.message);
+            categoryReload();
+        } else {
+            categoryToast('error', response && response.message || 'تغییر وضعیت انجام نشد.');
         }
     });
 }
 
 function confirmDelete(id, name, hasChildren) {
-    const hasChildNodes = (hasChildren === true || hasChildren === 'true');
-
-    if (hasChildNodes) {
-        $.get(`/Administrator/Category/GetCategoriesForTransfer?excludeId=${id}`, function (categories) {
-            let optionsHtml = '<option value="">-- انتخاب دسته‌بندی جایگزین --</option>';
-            categories.forEach(function (cat) { optionsHtml += `<option value="${cat.id}">${cat.name}</option>`; });
-
-            Swal.fire({
-                title: `حذف دسته‌بندی "${name}"`,
-                html: `
-                    <p class="text-danger fw-bold mb-3">این دسته‌بندی دارای زیردسته است. لطفاً تکلیف زیردسته‌ها را مشخص کنید:</p>
-                    <div class="form-group text-start">
-                        <label>انتخاب والد جدید:</label>
-                        <select id="swal-new-parent" class="form-control mb-2">${optionsHtml}</select>
-                        <div class="form-check mt-2">
-                            <input class="form-check-input" type="checkbox" id="swal-move-root">
-                            <label class="form-check-label" for="swal-move-root">یا تبدیل زیردسته‌ها به دسته اصلی</label>
-                        </div>
-                    </div>
-                `,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'تأیید و انتقال به لیست بازیابی',
-                cancelButtonText: 'انصراف',
-                preConfirm: () => {
-                    const newParentId = document.getElementById('swal-new-parent').value;
-                    const moveToRoot = document.getElementById('swal-move-root').checked;
-                    if (!moveToRoot && !newParentId) {
-                        Swal.showValidationMessage('باید یک والد جدید انتخاب کنید یا گزینه تبدیل به دسته اصلی را تیک بزنید.');
-                        return false;
-                    }
-                    return { newParentId: newParentId, moveToRoot: moveToRoot };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) { executeDeleteAjax(id, result.value.newParentId, result.value.moveToRoot); }
-            });
-        }).fail(function () { toastr.error('خطا در دریافت لیست دسته‌بندی‌ها.'); });
+    const needsTransfer = hasChildren === true || hasChildren === 'true';
+    const action = {
+        kind: 'delete', id: id, name: name, needsTransfer: needsTransfer,
+        title: 'انتقال دسته‌بندی به زباله‌دان',
+        description: needsTransfer
+            ? 'دسته‌بندی «' + name + '» دارای زیردسته است. مقصد زیردسته‌ها را تعیین کنید.'
+            : 'دسته‌بندی «' + name + '» به زباله‌دان منتقل شود؟',
+        confirmText: 'تأیید انتقال'
+    };
+    if (needsTransfer) {
+        categoryFetchTransferOptions(id, function () { categoryShowAction(action); });
     } else {
-        Swal.fire({
-            title: 'انتقال به لیست بازیابی؟',
-            text: `دسته‌بندی "${name}" حذف خواهد شد.`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#3085d6',
-            confirmButtonText: 'بله، حذف کن',
-            cancelButtonText: 'انصراف'
-        }).then((result) => {
-            if (result.isConfirmed) { executeDeleteAjax(id, null, false); }
-        });
+        categoryShowAction(action);
     }
 }
 
 function executeDeleteAjax(id, newParentId, moveToRoot) {
-    $.ajax({
-        url: '/Administrator/Category/Delete',
-        type: 'POST',
-        data: { id: id, newParentId: newParentId, moveToRoot: moveToRoot, __RequestVerificationToken: token },
-        success: function (response) {
-            if (response.success) {
-                toastr.success(response.message);
-                categoryDataTable.ajax.reload(null, false);
-                // فراخوانی تابع جدید برای آپدیت زنده تعداد
-                refreshTrashBadgeFromServer();
-            } else {
-                toastr.error(response.message);
-            }
-        },
-        error: function () { toastr.error('خطایی در ارتباط با سرور رخ داد.'); }
+    categoryPost('/Administrator/Category/Delete', {
+        id: id, newParentId: newParentId || '', moveToRoot: !!moveToRoot
+    }, function (response) {
+        categorySetActionBusy(false);
+        if (response && response.success) {
+            $('#category_action_modal').modal('hide');
+            categoryToast('success', response.message);
+            categoryReload();
+        } else {
+            categoryToast('error', response && response.message || 'حذف دسته‌بندی انجام نشد.');
+        }
     });
 }
 
-// ==========================================
-// 4. عملیات بازگردانی اطلاعات (Trash)
-// ==========================================
 function openTrashModal() {
     $('#kt_modal_trash').modal('show');
     loadTrashData();
 }
 
 function loadTrashData() {
-    var tbody = $('#trash_table_body');
-    // استفاده از استایل py-4 برای فاصله بهتر در حالت لودینگ
-    tbody.html('<tr><td colspan="3" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>');
-
-    $.ajax({
-        url: '/Administrator/Category/GetDeletedCategories',
-        type: 'GET',
-        success: function (data) {
-            tbody.empty();
-            if (data.length === 0) {
-                tbody.append('<tr><td colspan="3" class="text-center text-muted py-4">هیچ دسته‌بندی حذف شده‌ای یافت نشد.</td></tr>');
-            } else {
-                $.each(data, function (index, item) {
-                    var parentName = item.parentTitle ? item.parentTitle : 'ندارد';
-                    var row = `
-                        <tr id="trash-row-${item.id}">
-                            <td class="text-center fs-6">${item.title}</td>
-                            <td class="text-center fs-6">${parentName}</td>
-                            <td class="text-center">
-                                <!-- استایل دکمه دقیقاً مشابه بخش محصول شده و فقط تابع restoreCategory را صدا می‌زند -->
-                                <button onclick="restoreCategory(${item.id})" class="btn btn-sm btn-light-success btn-restore m-1" title="بازیابی دسته‌بندی">
-                                    <i class="fa fa-recycle"></i> بازیابی دسته‌بندی
-                                </button>
-                            </td>
-                        </tr>`;
-                    tbody.append(row);
-                });
+    const $tbody = $('#trash_table_body');
+    $tbody.html('<tr><td colspan="3" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>');
+    $.get('/Administrator/Category/GetDeletedCategories')
+        .done(function (items) {
+            $tbody.empty();
+            if (!Array.isArray(items) || items.length === 0) {
+                $tbody.append('<tr><td colspan="3" class="text-center text-muted py-4">هیچ دسته‌بندی حذف‌شده‌ای یافت نشد.</td></tr>');
+                return;
             }
-        },
-        error: function () { tbody.html('<tr><td colspan="3" class="text-center text-danger py-4">خطا در دریافت اطلاعات.</td></tr>'); }
-    });
-}
-
-// تابع میانی حذف شد تا بدون هیچ تاییدیه‌ای مستقیما ریکوئست ارسال شود
-function restoreCategory(id) {
-    executeRestoreAjax(id, null, false);
+            items.forEach(function (item) {
+                const $row = $('<tr>').attr('id', 'trash-row-' + Number(item.id));
+                $('<td>').addClass('text-center fs-6').text(item.title || '').appendTo($row);
+                $('<td>').addClass('text-center fs-6').text(item.parentTitle || 'ندارد').appendTo($row);
+                const $action = $('<td>').addClass('text-center').appendTo($row);
+                $('<button>').attr('type', 'button')
+                    .addClass('btn btn-sm btn-light-success btn-restore m-1')
+                    .attr('title', 'بازیابی دسته‌بندی')
+                    .text('بازیابی دسته‌بندی')
+                    .on('click', function () { restoreCategory(Number(item.id), item.title || ''); })
+                    .appendTo($action);
+                $tbody.append($row);
+            });
+        })
+        .fail(function () {
+            $tbody.html('<tr><td colspan="3" class="text-center text-danger py-4">خطا در دریافت اطلاعات.</td></tr>');
+            categoryToast('error', 'دریافت زباله‌دان ناموفق بود.');
+        });
 }
 
 function restoreCategory(id, name) {
-    Swal.fire({
-        title: "بازیابی اطلاعات دسته‌بندی؟",
-        text: "پس از بازیابی اطلاعات، این دسته در لیست اصلی نمایش داده می‌شود.",
-        icon: "question",
-        showCancelButton: true,
-        confirmButtonText: "بله، بازیابی شود",
-        cancelButtonText: "انصراف",
-        customClass: { confirmButton: "btn btn-success", cancelButton: "btn btn-light" }
-    }).then((result) => {
-        if (result.isConfirmed) { executeRestoreAjax(id, null, false, name); }
+    categoryShowAction({
+        kind: 'restore', id: id, name: name || '', needsTransfer: false,
+        title: 'بازیابی دسته‌بندی',
+        description: 'دسته‌بندی «' + (name || '') + '» بازیابی و به فهرست اصلی بازگردانده شود؟',
+        confirmText: 'بازیابی شود'
     });
 }
 
-function executeRestoreAjax(id, newParentId, moveToRoot) {
-    $.ajax({
-        url: '/Administrator/Category/Restore',
-        type: 'POST',
-        data: { id: id, newParentId: newParentId, moveToRoot: moveToRoot, __RequestVerificationToken: token },
-        success: function (response) {
-            if (response.success) {
-                // فقط نمایش پیام Toastr برای موفقیت
-                toastr.success(response.message || "اطلاعات با موفقیت بازیابی شد.");
-
-                // افکت حذف سطر از جدول و رفرش شدن جداول
-                $('#trash-row-' + id).fadeOut(300, function () {
-                    $(this).remove();
-                    if ($('#trash_table_body tr').length === 0) {
-                        $('#trash_table_body').append('<tr><td colspan="3" class="text-center text-muted py-4">هیچ دسته‌بندی حذف شده‌ای یافت نشد.</td></tr>');
-                    }
-                });
-
-                categoryDataTable.ajax.reload(null, false);
-                refreshTrashBadgeFromServer();
-            } else if (response.requiresNewParent) {
-                // اگر در بک‌اند نیازمند تعیین والد جدید هستید، چون Swal حذف شده با Toastr اخطار می‌دهیم:
-                toastr.warning("دسته والد این آیتم حذف شده است. لطفاً ابتدا دسته والد را بازیابی کنید یا مسیر آن را ویرایش نمایید.");
-            } else {
-                // پیام خطای سمت سرور با Toastr
-                toastr.error(response.message || "خطا در بازیابی اطلاعات.");
-            }
-        },
-        error: function () {
-            // خطای ارتباط با سرور
-            toastr.error("خطایی در ارتباط با سرور رخ داد.");
+function executeRestoreAjax(id, newParentId, moveToRoot, name) {
+    categoryPost('/Administrator/Category/Restore', {
+        id: id, newParentId: newParentId || '', moveToRoot: !!moveToRoot
+    }, function (response) {
+        categorySetActionBusy(false);
+        if (response && response.success) {
+            $('#category_action_modal').modal('hide');
+            categoryToast('success', response.message || 'دسته‌بندی بازیابی شد.');
+            loadTrashData();
+            categoryReload();
+        } else if (response && response.requiresNewParent) {
+            categoryRestoreNeedsNewParent = true;
+            $('#category_action_modal').modal('hide');
+            categoryToast('warning', response.message || 'والد جدید لازم است.');
+            // Wait for bootstrap modal to finish hiding before reopening.
+            $('#category_action_modal').one('hidden.bs.modal', function () {
+                categoryRestoreNeedsNewParent = false;
+                promptForNewParentOnRestore(id, name || (categoryAction && categoryAction.name) || '');
+            });
+        } else {
+            categoryToast('error', response && response.message || 'بازیابی انجام نشد.');
         }
     });
 }
 
 function promptForNewParentOnRestore(id, name) {
-    $.get(`/Administrator/Category/GetCategoriesForTransfer?excludeId=${id}`, function (categories) {
-        let optionsHtml = '<option value="">-- انتخاب دسته‌بندی والد جدید --</option>';
-        categories.forEach(function (cat) { optionsHtml += `<option value="${cat.id}">${cat.name}</option>`; });
-
-        Swal.fire({
-            title: `بازیابی اطلاعات نیازمند تغییر والد`,
-            html: `
-                <div class="alert alert-warning text-start mb-4 px-3 py-2 border-warning">
-                    <strong>توجه:</strong> دسته والدِ "${name}" در لیست بازیابی قرار دارد. برای بازیابی اطلاعات، باید والد جدیدی تعیین کنید یا آن را تبدیل به دسته اصلی کنید.
-                </div>
-                <div class="form-group text-start">
-                    <label class="fw-bold mb-2 text-dark">انتخاب والد جدید:</label>
-                    <select id="swal-restore-new-parent" class="form-select form-select-sm mb-3">${optionsHtml}</select>
-                    <div class="form-check mt-3">
-                        <input class="form-check-input" type="checkbox" id="swal-restore-move-root">
-                        <label class="form-check-label text-dark fw-bold" for="swal-restore-move-root">یا تبدیل به دسته اصلی</label>
-                    </div>
-                </div>
-            `,
-            icon: 'info',
-            showCancelButton: true,
-            confirmButtonColor: '#198754',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'تأیید نهایی و بازیابی اطلاعات',
-            cancelButtonText: 'انصراف',
-            preConfirm: () => {
-                const newParentId = document.getElementById('swal-restore-new-parent').value;
-                const moveToRoot = document.getElementById('swal-restore-move-root').checked;
-                if (!moveToRoot && !newParentId) {
-                    Swal.showValidationMessage('یک والد انتخاب کنید یا گزینه دسته اصلی را تیک بزنید.');
-                    return false;
-                }
-                return { newParentId: newParentId, moveToRoot: moveToRoot };
-            }
-        }).then((result) => {
-            if (result.isConfirmed) { executeRestoreAjax(id, result.value.newParentId, result.value.moveToRoot, name); }
+    categoryFetchTransferOptions(id, function () {
+        categoryShowAction({
+            kind: 'restore', id: id, name: name, needsTransfer: true,
+            title: 'انتخاب والد جدید برای بازیابی',
+            description: 'والد قبلی «' + name + '» معتبر یا فعال نیست. یک دسته‌بندی معتبر انتخاب کنید یا آن را به دسته اصلی منتقل کنید.',
+            confirmText: 'تأیید بازیابی'
         });
     });
 }
 
 function fixModalAriaHidden(modalId) {
     const modalEl = document.getElementById(modalId);
-    if (modalEl) {
-        modalEl.addEventListener('shown.bs.modal', function () { this.removeAttribute('aria-hidden'); });
-        modalEl.addEventListener('hidden.bs.modal', function () { this.setAttribute('aria-hidden', 'true'); });
-    }
+    if (!modalEl) return;
+    modalEl.addEventListener('shown.bs.modal', function () { this.removeAttribute('aria-hidden'); });
+    modalEl.addEventListener('hidden.bs.modal', function () { this.setAttribute('aria-hidden', 'true'); });
 }
 
-// ==========================================
-// 5. بروزرسانی Badge تعداد زباله‌دان
-// ==========================================
 function refreshTrashBadgeFromServer() {
-    $.ajax({
-        url: '/Administrator/Category/GetDeletedCount',
-        type: 'GET',
-        success: function (response) {
-            var badge = $('#deleted-count-badge');
-            // همیشه مقدار دریافت شده نمایش داده می‌شود، حتی اگر صفر باشد
-            badge.text(response.count);
-        },
-        error: function () {
-            console.error('خطا در دریافت تعداد رکوردهای زباله‌دان.');
-        }
-    });
+    $.get('/Administrator/Category/GetDeletedCount')
+        .done(function (response) {
+            $('#deleted-count-badge').text(response && Number.isFinite(Number(response.count)) ? response.count : 0);
+        })
+        .fail(function () { console.warn('تعداد دسته‌بندی‌های زباله‌دان دریافت نشد.'); });
 }

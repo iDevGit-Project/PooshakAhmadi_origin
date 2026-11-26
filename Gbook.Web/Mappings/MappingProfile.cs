@@ -18,7 +18,22 @@ namespace Gbook.Web.Mappings
                 .ForMember(dest => dest.ParentCategoryName, opt => opt.MapFrom(src => src.ParentCategory != null ? src.ParentCategory.Name : "دسته اصلی"));
 
             // نگاشت فرم ایجاد/ویرایش به Entity و برعکس
-            CreateMap<Category, CategoryFormViewModel>().ReverseMap();
+            // ==========================================
+            // Category -> CategoryFormViewModel
+            // ==========================================
+
+            CreateMap<Category, CategoryFormViewModel>();
+
+
+            // ==========================================
+            // CategoryFormViewModel -> Category
+            // ==========================================
+
+            CreateMap<CategoryFormViewModel, Category>()
+                .ForMember(
+                    dest => dest.Title,
+                    opt => opt.MapFrom(src => src.Name)
+                );
         }
     }
 }

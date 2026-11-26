@@ -10,17 +10,15 @@ using System.Linq.Expressions;
 
 namespace Gbook.Domain.Context
 {
-    public partial class ApplicationDbContext
-        : IdentityDbContext<ApplicationUser, ApplicationRole, int>
+    public partial class ApplicationDbContext: IdentityDbContext<ApplicationUser, ApplicationRole, int>
     {
         // =====================================
         // Constructor
         // =====================================
 
-        public ApplicationDbContext(
-            DbContextOptions<ApplicationDbContext> options)
-            : base(options)
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options): base(options)
         {
+
         }
 
         // =====================================
