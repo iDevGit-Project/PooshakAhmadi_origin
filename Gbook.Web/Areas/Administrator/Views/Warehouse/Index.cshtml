@@ -1,0 +1,263 @@
+﻿@model List<PooshakAhmadi.Domain.Entities.Warehouse>
+
+@{
+    ViewData["Title"] = "مدیریت انبارها";
+}
+
+<div id="kt_app_content_container"
+     class="app-container container-xxl"
+     dir="rtl">
+
+    <div class="card shadow-sm">
+
+        <!-- Header -->
+        <div class="card-header border-0 align-items-center py-5">
+
+            <div class="card-title d-flex flex-column align-items-start">
+
+                <h3 class="fw-bold fs-4 mb-2">
+                    مدیریت انبارها
+                </h3>
+
+                <span class="text-muted fs-6">
+                    فهرست انبارهای ثبت‌شده فروشگاه
+                </span>
+
+            </div>
+
+            <div class="card-toolbar">
+
+                <a asp-area="Administrator"
+                   asp-controller="Warehouse"
+                   asp-action="Create"
+                   class="btn btn-sm btn-primary">
+
+                    <i class="ki-duotone ki-plus fs-2"></i>
+
+                    افزودن انبار جدید
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <!-- Body -->
+        <div class="card-body">
+
+            @if (Model == null || Model.Count == 0)
+            {
+                <div class="text-center py-15">
+
+                    <i class="ki-duotone ki-package fs-4x text-primary mb-5"></i>
+
+                    <h4 class="fw-bold mb-3">
+                        هنوز انباری ثبت نشده است
+                    </h4>
+
+                    <p class="text-muted fs-6 mb-6">
+                        برای شروع مدیریت موجودی کالاها،
+                        ابتدا انبار اصلی فروشگاه را تعریف کنید.
+                    </p>
+
+                    <a asp-area="Administrator"
+                       asp-controller="Warehouse"
+                       asp-action="Create"
+                       class="btn btn-sm btn-primary">
+
+                        ایجاد اولین انبار
+
+                    </a>
+
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-row-bordered align-middle gy-4 gs-5">
+
+                        <thead>
+
+                            <tr class="fw-bold text-gray-700 bg-light-primary">
+
+                                <th>کد انبار</th>
+
+                                <th>نام انبار</th>
+
+                                <th>شهر</th>
+
+                                <th>وضعیت</th>
+
+                                <th>انبار پیش‌فرض</th>
+
+                                <th>ورود کالا</th>
+
+                                <th>فروش اینترنتی</th>
+
+                                <th>اولویت تأمین</th>
+
+                                <th>عملیات</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var warehouse in Model)
+                            {
+                                <tr>
+
+                                    <td>
+                                        <span class="fw-bold" dir="ltr">
+                                            @warehouse.Code
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="fw-semibold">
+                                            @warehouse.Title
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @(warehouse.City ?? "—")
+                                    </td>
+
+                                    <td>
+
+                                        @if (warehouse.IsOperational)
+                                        {
+                                            <span class="badge badge-light-success">
+                                                عملیاتی
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-light-warning">
+                                                غیرفعال / غیرعملیاتی
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                    <td>
+
+                                        @if (warehouse.IsDefault)
+                                        {
+                                            <span class="badge badge-light-primary">
+                                                پیش‌فرض
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">
+                                                —
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                    <td>
+
+                                        @if (warehouse.AllowStockIn)
+                                        {
+                                            <span class="badge badge-light-success">
+                                                مجاز
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-light-danger">
+                                                غیرمجاز
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                    <td>
+
+                                        @if (warehouse.AllowOnlineSales)
+                                        {
+                                            <span class="badge badge-light-success">
+                                                فعال
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-light-danger">
+                                                غیرفعال
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                    <td>
+                                        @warehouse.FulfillmentPriority
+                                    </td>
+
+                                    <td class="text-center">
+
+                                        @if (warehouse.IsDefault)
+                                        {
+                                            <span class="badge badge-light-success">
+                                                انبار پیش‌فرض
+                                            </span>
+                                        }
+                                        else if (
+                                        warehouse.IsOperational &&
+                                        warehouse.CanFulfillOnlineOrders)
+                                        {
+                                            <form asp-area="Administrator"
+                                                  asp-controller="Warehouse"
+                                                  asp-action="SetDefault"
+                                                  method="post"
+                                                  class="d-inline-block"
+                                                  data-admin-loading="true"
+                                                  data-loading-title="در حال تعیین انبار پیش‌فرض">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="warehouseId"
+                                                       value="@warehouse.Id" />
+
+                                                <input type="hidden"
+                                                       name="expectedRowVersion"
+                                                       value="@Convert.ToBase64String(
+                                                                              warehouse.RowVersion ?? Array.Empty<byte>())" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-light-primary">
+
+                                                    انتخاب به‌عنوان پیش‌فرض
+
+                                                </button>
+
+                                            </form>
+                                                                }
+                                        else
+                                        {
+                                            <span class="badge badge-light-warning">
+                                                فاقد شرایط پیش‌فرض
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+</div>

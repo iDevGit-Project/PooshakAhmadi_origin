@@ -1,369 +1,252 @@
 ﻿"use strict";
 
-// تعریف تنظیمات سفارشی Toastr در یک متغیر تا مستقیماً در توابع اعمال شود (تضمین اجرای تنظیمات)
-var myToastrOptions = {
-    "closeButton": false,
-    "debug": false,
-    "newestOnTop": true,
-    "progressBar": true,
-    "positionClass": "toast-top-center", // برای راست‌چین بودن قالب
-    "preventDuplicates": false,
-    "onclick": null,
-    "showDuration": "300",
-    "hideDuration": "1000",
-    "timeOut": "1500",
-    "extendedTimeOut": "1000",
-    "showEasing": "swing",
-    "hideEasing": "linear",
-    "showMethod": "fadeIn",
-    "hideMethod": "fadeOut",
-    "rtl": true
-};
+// Product Index and its embedded Trash modal.
+// Keeps existing Razor/Controller contracts; never performs unsafe hard deletion.
+(function (window, $) {
+    if (!$ || !document.getElementById('datatable_product')) return;
 
-// مقداردهی سراسری به عنوان پشتیبان
-toastr.options = myToastrOptions;
+    const config = window.productAjaxConfig || {};
+    let table = null;
+    let pending = false;
 
-var table;
+    const toastOptions = {
+        closeButton: false,
+        newestOnTop: true,
+        progressBar: true,
+        positionClass: 'toast-top-center',
+        preventDuplicates: true,
+        timeOut: 2500,
+        extendedTimeOut: 1200,
+        rtl: true
+    };
 
-// مقداردهی دیتاتیبل
-function initDataTable() {
-    table = $('#datatable_product').DataTable({
-        "destroy": true,
-        "ordering": false,
-        "scrollCollapse": true,
-        "paging": true,
-        "info": true,
-        "pageLength": 5,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "language": { "url": "/Admin/assets/js/datatables/fa.json" }
-    });
-
-    // راه اندازی مجدد منوهای مترونیک و Tooltipها پس از رندر جدول
-    if (typeof KTMenu !== 'undefined') {
-        KTMenu.createInstances();
+    function notify(level, message) {
+        if (window.toastr && typeof window.toastr[level] === 'function') {
+            window.toastr[level](message, undefined, toastOptions);
+        } else if (level === 'error') {
+            console.error(message);
+        } else {
+            console.info(message);
+        }
     }
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-}
 
-// بارگذاری مجدد جدول
-function reloadTable() {
-    $('#table-loader').fadeIn(100);
-    $.get(productAjaxConfig.loadTableUrl, function (data) {
-        $('#table-container').html(data);
-        initDataTable();
-        $('#table-loader').fadeOut(100);
-    }).fail(function () {
-        $('#table-loader').fadeOut(100);
-        toastr.error("خطا در دریافت اطلاعات جدول.", "خطا", myToastrOptions);
-    });
-}
+    function token() {
+        return document.querySelector('#deleteForm input[name="__RequestVerificationToken"]')?.value
+            || config.antiForgeryToken || '';
+    }
 
-// باز کردن مودال فرم (ایجاد / ویرایش)
-function loadProductModal(url) {
-    $('#table-loader').fadeIn(100);
-    $.get(url, function (data) {
-
-        // شناسه دقیقاً مطابق با کدهای HTML شما تنظیم شد
-        $('#modal-product-content').html(data);
-
-        $('#kt_modal_product').modal('show');
-        $('#table-loader').fadeOut(100);
-
-        // Re-init کردن Select2 برای کارکرد صحیح درون مودال
-        $('[data-control="select2"]').select2({
-            dropdownParent: $('#kt_modal_product')
+    function ajaxPost(url, payload) {
+        const antiforgery = token();
+        if (!antiforgery) {
+            notify('error', 'توکن امنیتی فرم یافت نشد. صفحه را بازآوری کنید.');
+            return $.Deferred().reject().promise();
+        }
+        return $.ajax({
+            url: url,
+            method: 'POST',
+            data: Object.assign({}, payload, { __RequestVerificationToken: antiforgery }),
+            headers: { RequestVerificationToken: antiforgery },
+            dataType: 'json'
         });
-
-        // فعال‌سازی مجدد اعتبارسنجی سمت کلاینت (Validation) روی فرم جدید
-        var form = $('#modal-product-content').find('form');
-        if (form.length > 0 && typeof $.validator !== 'undefined') {
-            $.validator.unobtrusive.parse(form);
-        }
-
-    }).fail(function () {
-        $('#table-loader').fadeOut(100);
-        toastr.error("خطا در بارگذاری اطلاعات فرم.", "خطا", myToastrOptions);
-    });
-}
-
-// ارسال فرم با Ajax و پشتیبانی از آپلود فایل
-function submitProductForm(formId, btnId) {
-    var form = $('#' + formId)[0];
-
-    // اعتبارسنجی سمت کلاینت (در صورت استفاده از jQuery Validation)
-    if (typeof $(form).valid === "function" && !$(form).valid()) {
-        return false; // اگر فرم معتبر نباشد، ارسال متوقف می‌شود
     }
 
-    var formData = new FormData(form);
-    var btn = $('#' + btnId);
+    function showBusy(show) {
+        $('#table-loader').stop(true, true)[show ? 'fadeIn' : 'fadeOut'](100);
+    }
 
-    // فعال‌سازی حالت لودینگ روی دکمه
-    btn.attr("data-kt-indicator", "on").prop("disabled", true);
-
-    $.ajax({
-        url: form.action,
-        type: 'POST',
-        data: formData,
-        processData: false,
-        contentType: false,
-        success: function (response) {
-            btn.removeAttr("data-kt-indicator").prop("disabled", false);
-
-            if (response.success) {
-                $('#kt_modal_product').modal('hide');
-                toastr.success(response.message, "عملیات موفق", myToastrOptions);
-
-                // در صورت داشتن لینک ریدایرکت (مانند مرحله بعد از ایجاد کالا که ثبت ویژگی‌هاست)
-                if (response.redirectUrl) {
-                    setTimeout(function () {
-                        window.location.href = response.redirectUrl;
-                    }, 1500);
-                } else {
-                    reloadTable();
-                }
-            } else {
-                if (response.errors && response.errors.length > 0) {
-                    let errHtml = response.errors.join("<br>");
-                    toastr.error(errHtml, "خطا در اعتبارسنجی", myToastrOptions);
-                } else {
-                    toastr.error(response.message, "خطا", myToastrOptions);
-                }
-            }
-        },
-        error: function () {
-            btn.removeAttr("data-kt-indicator").prop("disabled", false);
-            toastr.error("خطا در برقراری ارتباط با سرور.", "خطای سیستمی", myToastrOptions);
+    function initializeMetronic(container) {
+        if (window.KTMenu && typeof window.KTMenu.createInstances === 'function') {
+            window.KTMenu.createInstances();
         }
-    });
-}
-
-// حذف محصول (انتقال به زباله‌دان - Soft Delete)
-function confirmDelete(id) {
-    Swal.fire({
-        title: 'آیا از حذف این محصول اطمینان دارید؟',
-        text: "این محصول به زباله‌دان منتقل خواهد شد.",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
-        confirmButtonText: 'بله، حذف شود',
-        cancelButtonText: 'انصراف'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $('#table-loader').fadeIn(100);
-
-            $.ajax({
-                url: productAjaxConfig.deleteUrl,
-                type: 'POST',
-                data: {
-                    id: id,
-                    __RequestVerificationToken: productAjaxConfig.antiForgeryToken
-                },
-                success: function (response) {
-                    if (response.success) {
-                        toastr.success(response.message, "حذف موفق", myToastrOptions);
-                        reloadTable();
-                        updateDeletedCount(); // آپدیت شدن بَج پس از حذف
-                    } else {
-                        $('#table-loader').fadeOut(100);
-                        Swal.fire('خطا!', response.message, 'error');
-                    }
-                },
-                error: function () {
-                    $('#table-loader').fadeOut(100);
-                    toastr.error("خطای سرور هنگام حذف.", "خطا", myToastrOptions);
-                }
+        if (window.bootstrap && window.bootstrap.Tooltip) {
+            $(container).find('[data-bs-toggle="tooltip"]').each(function () {
+                window.bootstrap.Tooltip.getOrCreateInstance(this);
             });
         }
-    });
-}
+    }
 
-// تغییر وضعیت (فعال/غیرفعال)
-function toggleStatus(id, element) {
-    var isChecked = $(element).is(':checked');
-    // غیرفعال کردن موقت سوییچ تا دریافت پاسخ
-    $(element).prop('disabled', true);
+    function initDataTable() {
+        const $table = $('#datatable_product');
+        if (!$table.length || !$.fn.DataTable) return;
+        if ($.fn.DataTable.isDataTable($table[0])) {
+            $table.DataTable().destroy();
+        }
+        table = $table.DataTable({
+            ordering: false,
+            scrollCollapse: true,
+            paging: true,
+            info: true,
+            pageLength: 5,
+            lengthMenu: [5, 10, 25, 50, 100],
+            language: { url: '/Admin/assets/js/datatables/fa.json' }
+        });
+        const keyword = $('#ProductSearch').val();
+        if (keyword) table.search(keyword).draw();
+        initializeMetronic('#table-container');
+    }
 
-    $.ajax({
-        url: productAjaxConfig.toggleStatusUrl,
-        type: 'POST',
-        data: {
-            id: id,
-            __RequestVerificationToken: productAjaxConfig.antiForgeryToken
-        },
-        success: function (response) {
-            $(element).prop('disabled', false); // فعالسازی مجدد سوییچ
-
-            if (response.success) {
-                toastr.success(response.message, "موفق", myToastrOptions);
-            } else {
-                $(element).prop('checked', !isChecked); // بازگرداندن وضعیت سوییچ به قبل در صورت خطا
-                toastr.error(response.message, "خطا", myToastrOptions);
+    function reloadTable() {
+        showBusy(true);
+        return $.ajax({
+            url: config.loadTableUrl || '/Administrator/Product/LoadTable',
+            method: 'GET',
+            dataType: 'html'
+        }).done(function (html) {
+            if (table && $.fn.DataTable.isDataTable('#datatable_product')) {
+                table.destroy();
+                table = null;
             }
-        },
-        error: function () {
-            $(element).prop('disabled', false);
-            $(element).prop('checked', !isChecked);
-            toastr.error("ارتباط با سرور برقرار نشد.", "خطا", myToastrOptions);
-        }
-    });
-}
+            $('#table-container').html(html);
+            initDataTable();
+        }).fail(function () {
+            notify('error', 'بارگذاری فهرست محصولات ناموفق بود.');
+        }).always(function () { showBusy(false); });
+    }
 
-// ==========================================
-// بخش توابع و عملیات زباله‌دان (Trash)
-// ==========================================
+    function updateDeletedCount() {
+        if (!$('#deleted-count-badge').length) return;
+        $.getJSON(config.getDeletedCountUrl || '/Administrator/Product/GetDeletedCount')
+            .done(function (response) {
+                const count = Number(response?.count);
+                $('#deleted-count-badge')
+                    .text(Number.isFinite(count) && count >= 0 ? count : 0)
+                    .removeClass('d-none');
+            })
+            .fail(function () { notify('error', 'دریافت تعداد محصولات حذف‌شده ناموفق بود.'); });
+    }
 
-// آپدیت کردن بَج تعداد کالاهای حذف شده
-function updateDeletedCount() {
-    var url = productAjaxConfig.getDeletedCountUrl || '/Administrator/Product/GetDeletedCount';
-    $.ajax({
-        url: url,
-        type: 'GET',
-        success: function (data) {
-            var badge = $('#deleted-count-badge');
-            // طبق استاندارد: نمایش تعداد حتی اگر صفر باشد
-            badge.text(data.count).removeClass('d-none');
-        }
-    });
-}
-
-// باز کردن مودال زباله‌دان
-function openTrashModal() {
-    $('#trashModal').modal('show');
-    loadTrashData();
-}
-
-function loadTrashData() {
-    // فرض بر این است که بدنه مودال شما کلاس modal-body دارد
-    var modalBody = $('#trashModal .modal-body');
-
-    // نمایش لودینگ
-    modalBody.html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><div class="mt-3 text-muted">در حال بارگذاری لیست زباله‌دان...</div></div>');
-
-    // فراخوانی اکشن Partial View به جای JSON
-    var url = '/Administrator/Product/LoadTrashTable';
-
-    $.ajax({
-        url: url,
-        type: 'GET',
-        success: function (response) {
-            // جایگزین کردن کل محتوای لودینگ با جدول آماده‌ای که از سرور آمده است
-            modalBody.html(response);
-        },
-        error: function (xhr) {
-            console.error("خطا:", xhr);
-            modalBody.html('<div class="text-center text-danger py-5"><i class="fa fa-times-circle fs-2x mb-3"></i><br>خطا در دریافت اطلاعات. لطفا دسترسی‌ها را بررسی کنید.</div>');
-        }
-    });
-}
-
-// عملیات بازیابی (Restore) بدون نیاز به تاییدیه Swal
-function restoreProduct(id) {
-    var url = productAjaxConfig.restoreUrl || '/Administrator/Product/Restore';
-
-    $.ajax({
-        url: url,
-        type: 'POST',
-        data: {
-            id: id,
-            __RequestVerificationToken: productAjaxConfig.antiForgeryToken
-        },
-        success: function (response) {
-            if (response.success === true) {
-                // ۱. نمایش پیام موفقیت (با پاس دادن مستقیم تنظیمات)
-                toastr.success(
-                    response.message || "محصول با موفقیت بازیابی شد.",
-                    "عملیات موفق",
-                    myToastrOptions
-                );
-
-                // ۲. محو کردن سطر برای تجربه کاربری بهتر (قبل از بسته شدن مودال)
-                $('#trash-row-' + id).fadeOut(300, function () {
-                    $(this).remove(); // حذف کامل از DOM پس از محو شدن
+    function loadTrashData() {
+        const $target = $('#trash-table-container');
+        if (!$target.length) return;
+        $target.html('<div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span><p class="mt-3">در حال بارگذاری محصولات حذف‌شده...</p></div>');
+        return $.ajax({
+            url: config.loadTrashTableUrl || '/Administrator/Product/LoadTrashTable',
+            method: 'GET',
+            dataType: 'html'
+        }).done(function (html) {
+            $target.html(html);
+            const $trashTable = $target.find('#trashDataTable');
+            if ($trashTable.length && $.fn.DataTable) {
+                $trashTable.DataTable({
+                    destroy: true,
+                    ordering: false,
+                    pageLength: 5,
+                    language: { url: '/Admin/assets/js/datatables/fa.json' }
                 });
-
-                // ۳. به‌روزرسانی جدول اصلی و شمارنده
-                if (typeof reloadTable === "function") reloadTable();
-                if (typeof updateDeletedCount === "function") updateDeletedCount();
-
-                // ۴. بستن مودال زباله‌دان با یک تاخیر بسیار کوتاه برای دیده شدن انیمیشن
-                setTimeout(function () {
-                    $('#trashModal').modal('hide');
-                }, 300);
-
-            } else {
-                // نمایش پیام خطا با تنظیمات سفارشی
-                toastr.error(
-                    response.message || "خطایی در بازیابی محصول رخ داد.",
-                    "خطا در عملیات",
-                    myToastrOptions
-                );
             }
-        },
+            initializeMetronic('#trash-table-container');
+        }).fail(function () {
+            $target.html('<div class="alert alert-danger text-center">امکان نمایش زباله‌دان وجود ندارد.</div>');
+            notify('error', 'بارگذاری محصولات حذف‌شده ناموفق بود.');
+        });
+    }
 
-        error: function () {
-            toastr.error("خطا در برقراری ارتباط با سرور.", "خطا", myToastrOptions);
-        }
-    });
-}
+    function openTrashModal() {
+        const modal = document.getElementById('trashModal');
+        if (!modal) return notify('error', 'دسترسی به زباله‌دان امکان‌پذیر نیست.');
+        if (window.bootstrap?.Modal) window.bootstrap.Modal.getOrCreateInstance(modal).show();
+        else $(modal).modal('show');
+        loadTrashData();
+    }
 
-// عملیات حذف دائمی (Hard Delete) از داخل مودال زباله‌دان
-$(document).on('click', '.btn-hard-delete', function () {
-    var productId = $(this).data('id');
-    var url = (productAjaxConfig.hardDeleteUrl || '/Administrator/Product/HardDelete/') + productId;
+    function confirmDelete(id) {
+        if (pending || !Number.isInteger(Number(id)) || Number(id) <= 0) return;
+        if (!window.confirm('این محصول به زباله‌دان منتقل شود؟')) return;
+        pending = true;
+        showBusy(true);
+        ajaxPost(config.deleteUrl || '/Administrator/Product/Delete', { id: id })
+            .done(function (response) {
+                if (response?.success) {
+                    notify('success', response.message || 'محصول به زباله‌دان منتقل شد.');
+                    reloadTable();
+                    updateDeletedCount();
+                } else notify('error', response?.message || 'حذف محصول ناموفق بود.');
+            }).fail(function (xhr) {
+                if (xhr?.status) notify('error', 'خطای ارتباط با سرور هنگام حذف محصول.');
+            }).always(function () { pending = false; showBusy(false); });
+    }
 
-    Swal.fire({
-        title: 'حذف دائمی!',
-        text: "آیا اطمینان دارید؟ این عملیات به هیچ وجه قابل بازگشت نیست!",
-        icon: 'error',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'حذف برای همیشه',
-        cancelButtonText: 'انصراف'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: url,
-                type: 'POST',
-                data: { __RequestVerificationToken: productAjaxConfig.antiForgeryToken },
-                success: function (response) {
-                    if (response.success) {
-                        toastr.success(response.message, "حذف دائمی موفق", myToastrOptions);
-                        loadTrashData();        // به‌روزرسانی جدول داخل مودال
-                        updateDeletedCount();   // به‌روزرسانی بَج
-                    } else {
-                        Swal.fire('خطا', response.message, 'error');
-                    }
-                },
-                error: function () {
-                    toastr.error("خطا در ارتباط با سرور.", "خطا", myToastrOptions);
+    function toggleStatus(id, element) {
+        if (pending || !element) return;
+        const nextChecked = Boolean(element.checked);
+        element.disabled = true;
+        ajaxPost(config.toggleStatusUrl || '/Administrator/Product/ToggleStatus', { id: id })
+            .done(function (response) {
+                if (response?.success) notify('success', response.message || 'وضعیت محصول تغییر کرد.');
+                else {
+                    element.checked = !nextChecked;
+                    notify('error', response?.message || 'تغییر وضعیت ناموفق بود.');
                 }
-            });
-        }
-    });
-});
+            }).fail(function (xhr) {
+                element.checked = !nextChecked;
+                if (xhr?.status) notify('error', 'خطای ارتباط با سرور هنگام تغییر وضعیت.');
+            }).always(function () { element.disabled = false; });
+    }
 
-// ==========================================
-// رویدادهای هنگام لود صفحه
-// ==========================================
-$(document).ready(function () {
-    initDataTable();
-    updateDeletedCount(); // لود اولیه تعداد آیتم‌های زباله‌دان
+    function restoreProduct(id) {
+        if (pending || !Number.isInteger(Number(id)) || Number(id) <= 0) return;
+        pending = true;
+        ajaxPost(config.restoreUrl || '/Administrator/Product/Restore', { id: id })
+            .done(function (response) {
+                if (response?.success) {
+                    notify('success', response.message || 'محصول بازیابی شد.');
+                    loadTrashData();
+                    reloadTable();
+                    updateDeletedCount();
+                } else notify('error', response?.message || 'بازیابی محصول ناموفق بود.');
+            }).fail(function (xhr) {
+                if (xhr?.status) notify('error', 'خطای ارتباط با سرور هنگام بازیابی.');
+            }).always(function () { pending = false; });
+    }
 
-    // جستجوی دیتاتیبل
-    $('#ProductSearch').on('keyup', function () {
-        if (table) {
-            table.search($(this).val()).draw();
-        }
+    function hardDeleteDisabled() {
+        notify('warning', 'حذف دائمی محصول تا اصلاح عملیات HardDelete در Controller غیرفعال است. از حذف منطقی و بازیابی استفاده کنید.');
+    }
+
+    // Keep globals used by the existing Partial View and Index.cshtml.
+    window.initDataTable = initDataTable;
+    window.reloadTable = reloadTable;
+    window.updateDeletedCount = updateDeletedCount;
+    window.loadTrashData = loadTrashData;
+    window.openTrashModal = openTrashModal;
+    window.confirmDelete = confirmDelete;
+    window.toggleStatus = toggleStatus;
+    window.restoreProduct = restoreProduct;
+    window.loadProductModal = function () {
+        notify('info', 'ثبت و ویرایش کالا از صفحات اصلی انجام می‌شود.');
+    };
+    window.submitProductForm = function () {
+        notify('info', 'از فرم اصلی ثبت یا ویرایش محصول استفاده کنید.');
+        return false;
+    };
+
+    $(document).on('click', '#trashModal .btn-restore', function (e) {
+        e.preventDefault();
+        // If the button itself already calls restoreProduct through onclick,
+        // leave that handler as the single source of the request.
+        if (this.hasAttribute('onclick')) return;
+        restoreProduct($(this).data('id'));
+    });
+    $(document).on('click', '#trashModal .btn-hard-delete', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        hardDeleteDisabled();
     });
 
-    // دکمه رفرش
-    $('#kt_refresh_datatable').on('click', function () {
-        reloadTable();
+    document.addEventListener('click', function (event) {
+        const button = event.target.closest('#trashModal .btn-hard-delete');
+        if (!button) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        hardDeleteDisabled();
+    }, true);
+
+    $(function () {
+        initDataTable();
+        updateDeletedCount();
+        $('#ProductSearch').on('input', function () {
+            if (table) table.search(this.value).draw();
+        });
+        $('#kt_refresh_datatable').on('click', function () { reloadTable(); });
     });
-});
+})(window, window.jQuery);

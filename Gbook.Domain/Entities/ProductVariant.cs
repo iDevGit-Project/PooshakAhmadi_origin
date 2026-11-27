@@ -125,4 +125,4 @@ namespace PooshakAhmadi.Domain.Entities
         public ICollection<ProductPriceHistory> ProductPriceHistories
         { get; set; } = new List<ProductPriceHistory>();
     }
-}
+} 

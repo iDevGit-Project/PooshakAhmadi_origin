@@ -110,30 +110,33 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
         }
 
-        // 2. فرم ایجاد محصول (GET)
+        // ==========================================
+        // D.14.5 - فرم ایجاد محصول (GET)
+        // ==========================================
         [HttpGet]
         [Authorize(Policy = Permissions.Products.Create)]
         public async Task<IActionResult> Create()
         {
             try
             {
-                var brands = await _unitOfWork.Repository<Brand>()
-                    .GetAllAsync(b => b.IsActive == true);
-                ViewBag.Brands = new SelectList(brands, "Id", "Title");
-
-                var categories = await _unitOfWork.Repository<Category>().GetAllAsync();
-                ViewBag.Categories = new SelectList(categories, "Id", "Name");
-
-                return View();
+                await PopulateDropdownsAsync(new ProductFormViewModel());
+                return View(new ProductFormViewModel
+                {
+                    IsActive = false,
+                    Stock = 0
+                });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                TempData["ErrorMessage"] = "خطا در بارگذاری اطلاعات فرم.";
+                TempData["ErrorMessage"] = "خطا در بارگذاری اطلاعات فرم ثبت محصول.";
                 return RedirectToAction(nameof(Index));
             }
         }
 
-        // 3. عملیات ایجاد محصول (POST)
+        // ==========================================
+        // D.14.5 - ثبت اطلاعات پایه محصول (POST)
+        // بدون ایجاد موجودی یا تنوع غیرواقعی
+        // ==========================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(104857600)]
@@ -141,7 +144,62 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Policy = Permissions.Products.Create)]
         public async Task<IActionResult> Create([FromForm] ProductFormViewModel model)
         {
-            var formFiles = HttpContext.Request.Form.Files;
+            // مجموعه‌های نمایش فرم، داده ورودی کاربر نیستند.
+            ModelState.Remove(nameof(ProductFormViewModel.Categories));
+            ModelState.Remove(nameof(ProductFormViewModel.Brands));
+            ModelState.Remove(nameof(ProductFormViewModel.SelectedCategoryIds));
+            ModelState.Remove(nameof(ProductFormViewModel.CurrentImageUrl));
+            ModelState.Remove(nameof(ProductFormViewModel.CurrentFileUrl));
+
+            string title = (model.Title ?? string.Empty).Trim();
+            string slug = (model.Slug ?? string.Empty).Trim().ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 300)
+                ModelState.AddModelError(nameof(model.Title), "عنوان محصول الزامی است و نباید بیشتر از ۳۰۰ کاراکتر باشد.");
+
+            if (string.IsNullOrWhiteSpace(slug) || slug.Length > 300)
+                ModelState.AddModelError(nameof(model.Slug), "شناسه آدرس محصول الزامی است و نباید بیشتر از ۳۰۰ کاراکتر باشد.");
+
+            if (model.Price <= 0)
+                ModelState.AddModelError(nameof(model.Price), "قیمت پایه محصول باید بیشتر از صفر باشد.");
+
+            if (model.DiscountedPrice.HasValue &&
+                (model.DiscountedPrice.Value <= 0 || model.DiscountedPrice.Value >= model.Price))
+                ModelState.AddModelError(nameof(model.DiscountedPrice), "قیمت تخفیف‌خورده باید مثبت و کمتر از قیمت پایه باشد.");
+
+            // موجودی قابل فروش صرفاً توسط CentralInventoryService ثبت می‌شود.
+            if (model.Stock != 0)
+                ModelState.AddModelError(nameof(model.Stock), "در مرحله ثبت اطلاعات پایه، موجودی را صفر وارد کنید؛ موجودی واقعی پس از ایجاد SKU در انبار ثبت می‌شود.");
+
+            if (model.IsDigital && model.ProductFile == null)
+                ModelState.AddModelError(nameof(model.ProductFile), "برای محصول دانلودی، بارگذاری فایل الزامی است.");
+
+            if (model.CategoryId <= 0)
+                ModelState.AddModelError(nameof(model.CategoryId), "یک دسته‌بندی معتبر انتخاب کنید.");
+            else
+            {
+                var category = await _unitOfWork.Repository<Category>().GetByIdAsync(model.CategoryId);
+                if (category == null || !category.IsActive || category.IsDeleted)
+                    ModelState.AddModelError(nameof(model.CategoryId), "دسته‌بندی انتخاب‌شده معتبر یا فعال نیست.");
+            }
+
+            if (model.BrandId <= 0)
+                ModelState.AddModelError(nameof(model.BrandId), "یک برند معتبر انتخاب کنید.");
+            else
+            {
+                var brand = await _unitOfWork.Repository<Brand>().GetByIdAsync(model.BrandId);
+                if (brand == null || !brand.IsActive || brand.IsDeleted)
+                    ModelState.AddModelError(nameof(model.BrandId), "برند انتخاب‌شده معتبر یا فعال نیست.");
+            }
+
+            if (!string.IsNullOrEmpty(slug))
+            {
+                var duplicates = await _unitOfWork.Repository<Product>().GetAllAsync(
+                    filter: p => p.Slug == slug,
+                    ignoreQueryFilters: true);
+                if (duplicates.Any())
+                    ModelState.AddModelError(nameof(model.Slug), "این Slug قبلاً برای محصول دیگری استفاده شده است.");
+            }
 
             if (!ModelState.IsValid)
             {
@@ -149,52 +207,50 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 return View(model);
             }
 
+            // محصول جدید تا تکمیل تنوع، قیمت نهایی و موجودی واقعی غیرفعال است.
             var product = new Product
             {
-                Title = model.Title,
-                Slug = model.Slug,
+                Title = title,
+                Slug = slug,
                 CategoryId = model.CategoryId,
                 BrandId = model.BrandId,
                 IsDigital = model.IsDigital,
-                Description = model.Description,
-                ShortDescription = model.ShortDescription,
-                TableOfContents = model.TableOfContents,
+                Description = model.Description ?? string.Empty,
+                ShortDescription = model.ShortDescription ?? string.Empty,
+                TableOfContents = model.TableOfContents ?? string.Empty,
                 Price = model.Price,
                 DiscountedPrice = model.DiscountedPrice,
-                Stock = model.Stock,
-                IsActive = model.IsActive,
+                Stock = 0,
+                HasVariants = false,
+                IsActive = false,
+                IsDeleted = false
             };
 
-            if (model.ImageFile != null)
-            {
-                product.ImageUrl = await _fileService.UploadFileAsync(model.ImageFile, "products");
-            }
-
+            // ابتدا اطلاعات ورودی را اعتبارسنجی کرده‌ایم؛ سپس فایل‌ها را بارگذاری می‌کنیم.
             try
             {
+                if (model.ImageFile != null && model.ImageFile.Length > 0)
+                    product.ImageUrl = await _fileService.UploadFileAsync(model.ImageFile, "products");
+
                 if (model.IsDigital && model.ProductFile != null)
-                {
                     product.FileUrl = await _fileService.UploadFileAsync(model.ProductFile, "digital_products");
-                }
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                ModelState.AddModelError("ProductFile", ex.Message);
+                ModelState.AddModelError(string.Empty, "بارگذاری فایل معتبر نبود. نوع و حجم فایل را بررسی کنید.");
                 await PopulateDropdownsAsync(model);
                 return View(model);
-            }
-
-            if (model.IsDigital && model.ProductFile == null)
-            {
-                ModelState.AddModelError("ProductFile", "برای محصولات دیجیتال، آپلود فایل دانلودی الزامی است.");
             }
 
             await _unitOfWork.Repository<Product>().AddAsync(product);
             await _unitOfWork.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "محصول با موفقیت ثبت شد. لطفاً ویژگی‌های آن را وارد کنید.";
+            TempData["SuccessMessage"] =
+                "اطلاعات پایه محصول ثبت شد. محصول تا تکمیل رنگ، سایز، قیمت و موجودی غیرفعال باقی می‌ماند.";
 
-            return RedirectToAction("ProductProperty", "ProductPropertyValue", new { area = "Administrator", id = product.Id });
+            // مسیر موجود ثبت ویژگی توصیفی حفظ می‌شود.
+            return RedirectToAction("ProductProperty", "ProductPropertyValue",
+                new { area = "Administrator", id = product.Id });
         }
 
         // ==========================================
@@ -379,7 +435,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         }
 
         [HttpGet]
-        [Authorize(Policy = Permissions.Products.GetDeletedProducts)] 
+        [Authorize(Policy = Permissions.Products.GetDeletedProducts)]
         public async Task<IActionResult> GetDeletedProducts()
         {
             try
@@ -477,11 +533,20 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
         }
 
+        // ==========================================
+        // فهرست‌های دسته‌بندی و برند برای Create/Edit
+        // ==========================================
         private async Task PopulateDropdownsAsync(ProductFormViewModel model)
         {
-            // فقط دسته‌بندی‌ها بارگذاری می‌شوند
-            var categories = await _unitOfWork.Repository<Category>().GetAllAsync();
-            ViewBag.Categories = new SelectList(categories, "Id", "Name");
+            var categories = await _unitOfWork.Repository<Category>()
+                .GetAllAsync(c => c.IsActive && !c.IsDeleted);
+            ViewBag.Categories = new SelectList(
+                categories.OrderBy(c => c.Name), "Id", "Name", model.CategoryId);
+
+            var brands = await _unitOfWork.Repository<Brand>()
+                .GetAllAsync(b => b.IsActive && !b.IsDeleted);
+            ViewBag.Brands = new SelectList(
+                brands.OrderBy(b => b.Title), "Id", "Title", model.BrandId);
         }
 
         [HttpGet]

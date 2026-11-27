@@ -18,11 +18,7 @@ namespace PooshakAhmadi.Infrastructure.Inventory
         // Initialize Warehouse Inventory
         // ==========================================
 
-        public Task<InventoryBalanceResult>
-            InitializeInventoryAsync(
-                InitializeInventoryRequest request,
-                int actorUserId,
-                CancellationToken cancellationToken = default)
+        public Task<InventoryBalanceResult>InitializeInventoryAsync(InitializeInventoryRequest request, int actorUserId, CancellationToken cancellationToken = default)
         {
             ValidateInitializeInventoryRequest(request);
 
@@ -62,11 +58,14 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     }
 
 
-                    // ==============================
+                    // ==========================================
                     // Validate Product Variant
-                    // ==============================
+                    // Allow inventory initialization for
+                    // unpublished (inactive) products.
+                    // ==========================================
 
                     var variant = await db.ProductVariants
+                        .IgnoreQueryFilters()
                         .Include(x => x.Product)
                         .SingleOrDefaultAsync(
                             x =>
@@ -77,7 +76,6 @@ namespace PooshakAhmadi.Infrastructure.Inventory
 
                     if (variant == null ||
                         variant.Product == null ||
-                        !variant.Product.IsActive ||
                         variant.Product.IsDeleted)
                     {
                         throw new InvalidOperationException(

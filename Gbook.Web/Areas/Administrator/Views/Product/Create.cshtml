@@ -20,14 +20,14 @@
                             <span class="card-label FFAB text-dark">ثبت کالای جدید</span>
                             <span class="text-muted mt-1 fw-semibold fs-7">ثبت اطلاعات مربوط به کالای جدید در فروشگاه</span>
                         </h3>
-                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به لیست کالا ها..." class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به لیست کالا ها">
-                            بازگشت به لیست کالا ها
+                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به فهرست محصولات..." class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به فهرست محصولات">
+                            بازگشت به فهرست محصولات
                             <i class="ki-duotone ki-left fs-3">
                             </i>
                         </a>
                     </div>
                     <!--begin:Form-->
-                    <form asp-action="Create" method="post" enctype="multipart/form-data" id="productForm">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data" id="productForm" class="product-create-form">
                         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                         <!--begin::details نمایش-->
                         <div class="card mb-5 d-flex flex-column nav-group nav-group-outline mx-auto" id="myForm">
@@ -40,8 +40,8 @@
                                             <!--begin::Col-->
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group">
-                                                    <span class="input-group-text text-dark fw-bold fs-7" id="inputGroup-sizing me-1">عنوان کتاب <span class="badge badge-light-danger"> (الزامی)</span></span>
-                                                    <input type="text" asp-for="Title" class="form-control fs-7" aria-label="Sizing example input" aria-describedby="inputGroup-sizing" autofocus="on" autocomplete="off" placeholder="نام محصول را به فارسی جهت ثبت در فروشگاه وارد نمایید." />
+                                                    <span class="input-group-text text-dark fw-bold fs-7">عنوان محصول <span class="badge badge-light-danger"> (الزامی)</span></span>
+                                                    <input type="text" asp-for="Title" class="form-control fs-7" autofocus autocomplete="off" placeholder="نام محصول را به فارسی جهت ثبت در فروشگاه وارد نمایید." />
                                                     <span asp-validation-for="Title" class="badge badge-light-danger fs-7 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -51,8 +51,8 @@
                                             <!--begin::Col-->
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group">
-                                                    <span class="input-group-text text-dark fw-bold fs-7" id="inputGroup-sizing ">اسلاگ (جهت سئو) <span class="badge badge-light-danger"> (الزامی)</span></span>
-                                                    <input type="text" asp-for="Slug" class="form-control fs-7" aria-label="Sizing example input" aria-describedby="inputGroup-sizing" autocomplete="off" placeholder="کلمات کلیدی اولیه جهت سئو در موتورهای جستجو" />
+                                                    <span class="input-group-text text-dark fw-bold fs-7">اسلاگ (جهت سئو) <span class="badge badge-light-danger"> (الزامی)</span></span>
+                                                    <input type="text" asp-for="Slug" class="form-control fs-7" autocomplete="off" placeholder="کلمات کلیدی اولیه جهت سئو در موتورهای جستجو" />
                                                     <span asp-validation-for="Slug" class="badge badge-light-danger fs-7 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -62,8 +62,8 @@
                                             <!--begin::Col-->
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group">
-                                                    <span class="input-group-text text-dark fw-bold fs-7" id="inputGroup-sizing ">توضیح کوتاه</span>
-                                                    <input type="text" asp-for="ShortDescription" class="form-control fs-7" aria-label="Sizing example input" aria-describedby="inputGroup-sizing" autocomplete="off" placeholder="توضیح کوتاه محصول را به فارسی وارد نمایید." />
+                                                    <span class="input-group-text text-dark fw-bold fs-7">توضیح کوتاه</span>
+                                                    <input type="text" asp-for="ShortDescription" class="form-control fs-7" autocomplete="off" placeholder="توضیح کوتاه محصول را به فارسی وارد نمایید." />
                                                     <span asp-validation-for="ShortDescription" class="badge badge-light-danger fs-7 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -73,9 +73,9 @@
                                             <!--begin::Col-->
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group">
-                                                    <span class="input-group-text text-dark fw-bold fs-7" id="inputGroup-sizing ">قیمت (تومان) <span class="badge badge-light-danger"> (الزامی)</span></span>
+                                                    <span class="input-group-text text-dark fw-bold fs-7">قیمت (تومان) <span class="badge badge-light-danger"> (الزامی)</span></span>
                                                     <input type="hidden" asp-for="Price" id="PriceHidden" />
-                                                    <input type="text" id="PriceDisplay" class="form-control fs-7 text-end currency-input" aria-label="Sizing example input" aria-describedby="inputGroup-sizing" autocomplete="off" placeholder="قیمت محصول را به تومان وارد نمایید." value="@(Model?.Price > 0 ? Model.Price.ToString("N0") : "")" />
+                                                    <input type="text" id="PriceDisplay" class="form-control fs-7 text-end currency-input" autocomplete="off" placeholder="قیمت محصول را به تومان وارد نمایید." value="@(Model?.Price > 0 ? Model.Price.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : "")" />
                                                     <span asp-validation-for="Price" class="badge badge-light-danger fs-7 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -85,8 +85,8 @@
                                             <!--begin::Col-->
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group">
-                                                    <span class="input-group-text text-dark fw-bold fs-7" id="inputGroup-sizing ">تعداد موجودی محصول</span>
-                                                    <input type="text" asp-for="Stock" id="StockInput" class="form-control fs-7 text-end number-only" aria-label="Sizing example input" aria-describedby="inputGroup-sizing" autocomplete="off" placeholder="موجودی محصول به عدد." />
+                                                    <span class="input-group-text text-dark fw-bold fs-7">تعداد موجودی محصول</span>
+                                                    <input type="text" asp-for="Stock" id="StockInput" class="form-control fs-7 text-end number-only" autocomplete="off" placeholder="موجودی محصول به عدد." />
                                                     <span asp-validation-for="Stock" class="badge badge-light-danger fs-7 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -98,9 +98,9 @@
                                             <!--begin::Col-->
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group">
-                                                    <span class="input-group-text text-dark fw-bold fs-7" id="inputGroup-sizing ">قیمت با تخفیف</span>
+                                                    <span class="input-group-text text-dark fw-bold fs-7">قیمت با تخفیف</span>
                                                     <input type="hidden" asp-for="DiscountedPrice" id="DiscountedPriceHidden" />
-                                                    <input type="text" id="DiscountedPriceDisplay" class="form-control fs-7 text-end currency-input" aria-label="Sizing example input" aria-describedby="inputGroup-sizing" autocomplete="off" placeholder="قیمت محصول با تخفیف را به تومان وارد نمایید." value="@(Model?.DiscountedPrice > 0 ? Model.DiscountedPrice.Value.ToString("N0") : "")" />
+                                                    <input type="text" id="DiscountedPriceDisplay" class="form-control fs-7 text-end currency-input" autocomplete="off" placeholder="قیمت محصول با تخفیف را به تومان وارد نمایید." value="@(Model?.DiscountedPrice > 0 ? Model.DiscountedPrice.Value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : "")" />
                                                     <span asp-validation-for="DiscountedPrice" class="badge badge-light-danger fs-7 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -112,7 +112,7 @@
                                                 <div class="input-group flex-nowrap">
                                                     <span class="input-group-text text-dark fw-bold fs-7 rounded-start">دسته‌بندی</span>
                                                     <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select rounded-0" data-control="select2" data-allow-clear="true" data-hide-search="false" data-placeholder="انتخاب دسته بندی">
-                                                        <option value="">انتخاب کنید</option>
+                                                        <option value="0">انتخاب کنید</option>
                                                     </select>
                                                     <!-- اصلاح بخش نمایش لیست دسته‌بندی ها -->
                                                     <button type="button" class="btn btn-primary d-flex align-items-center text-nowrap px-4 rounded-end"
@@ -129,9 +129,9 @@
                                         <div class="row mb-5">
                                             <div class="col-lg-12">
                                                 <div class="input-group flex-nowrap">
-                                                    <span class="input-group-text text-dark fw-bold fs-7 rounded-start">برند یا ناشر</span>
-                                                    <select asp-for="BrandId" asp-items="ViewBag.Brands" class="form-select rounded-0" data-control="select2" data-allow-clear="true" data-hide-search="false" data-placeholder="انتخاب برند یا ناشر">
-                                                        <option value="">انتخاب کنید</option>
+                                                    <span class="input-group-text text-dark fw-bold fs-7 rounded-start">برند</span>
+                                                    <select asp-for="BrandId" asp-items="ViewBag.Brands" class="form-select rounded-0" data-control="select2" data-allow-clear="true" data-hide-search="false" data-placeholder="انتخاب برند">
+                                                        <option value="0">انتخاب کنید</option>
                                                     </select>
                                                     <!-- بخش دکمه برند جدید -->
                                                     <button type="button" class="btn btn-primary d-flex align-items-center text-nowrap px-4 rounded-end"
@@ -185,7 +185,7 @@
                                         </div>
                                         <div class="row mb-5">
                                             <div class="col-lg-12">
-                                                <label class="form-label text-dark fw-bold fs-7">فهرست مطالب</label>
+                                                <label class="form-label text-dark fw-bold fs-7">اطلاعات تکمیلی محصول</label>
                                                 <textarea asp-for="TableOfContents" id="TableOfContentsEditor"></textarea>
                                                 <span asp-validation-for="TableOfContents" class="text-danger fs-7 fw-bold d-block mt-1"></span>
                                             </div>
@@ -195,8 +195,8 @@
                                         <div class="row mb-5">
                                             <div class="col-lg-12">
                                                 <div class="input-group">
-                                                    <span class="input-group-text text-primary fw-bold" id="inputGroup-sizing">تصویر محصول</span>
-                                                    <input asp-for="ImageFile" type="file" id="realFileInput" class="d-none" accept="image/*">
+                                                    <span class="input-group-text text-primary fw-bold">تصویر محصول</span>
+                                                    <input asp-for="ImageFile" type="file" id="realFileInput" class="d-none" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
                                                     <input type="text" id="customFileDisplay" class="form-control fs-7 text-muted" readonly placeholder="تصویر کاور محصول (JPG, PNG)" style="cursor: pointer;">
                                                     <button type="button" id="customFileBtn" class="btn btn-sm btn btn-primary">انتخاب تصویر</button>
                                                 </div>
@@ -208,7 +208,7 @@
                                         <div class="row mb-5" id="digitalFileSection" style="display: none;">
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group">
-                                                    <span class="input-group-text text-primary fw-bold bg-light-primary" id="inputGroup-sizing">فایل دانلودی محصول</span>
+                                                    <span class="input-group-text text-primary fw-bold bg-light-primary">فایل دانلودی محصول</span>
                                                     <input asp-for="ProductFile" type="file" id="realProductFileInput" class="d-none">
                                                     <input type="text" id="customProductFileDisplay" class="form-control fs-7 text-muted" readonly placeholder="فایل محصول دیجیتال (PDF, ZIP, ...)" style="cursor: pointer;">
                                                     <button type="button" id="customProductFileBtn" class="btn btn-sm btn btn-primary">انتخاب فایل دانلودی</button>
@@ -240,8 +240,9 @@
     <div class="modal-dialog mw-650px">
         <div class="modal-content rounded">
             <!-- Modal header -->
-            <div class="modal-header justify-content-center">
+            <div class="modal-header justify-content-between">
                 <h5 class="modal-title">ثبت اطلاعات جدید در محصولات</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
             </div>
             <!-- Modal body -->
             <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-15" id="form-modal-body">
@@ -260,162 +261,276 @@
     }
 
     <script>
-        // متغیر گلوبال برای نگه‌داری شناسه Dropdown در حال ویرایش
+        // حفظ سازگاری با مودال‌های افزودن سریع موجود
         let activeDropdownSelector = '';
 
-        // تابع برای باز کردن مودال و لود کردن محتوای فرم
         function openModalForQuickAdd(url, dropdownSelector, modalSelector) {
-            activeDropdownSelector = dropdownSelector; // نگه‌داری سلکتوری که باید آپدیت شود (مثلاً #CategoryId)
+            activeDropdownSelector = dropdownSelector;
+            const $modal = $(modalSelector);
+            const $body = $modal.find('#form-modal-body');
 
             $.ajax({
                 url: url,
                 type: 'GET',
-                success: function (res) {
-                    $(modalSelector + ' #form-modal-body').html(res);
+                success: function (response) {
+                    if (typeof response !== 'string') {
+                        toastr.error('پاسخ فرم افزودن سریع معتبر نیست.');
+                        return;
+                    }
 
-                    // مقداردهی اولیه Select2 و Validation برای فرم لود شده
-                    $(modalSelector + ' [data-control="select2"]').select2({
-                        dropdownParent: $(modalSelector)
-                    });
+                    $body.html(response);
+                    const $form = $body.find('form').first();
 
-                    var form = $(modalSelector + ' form');
-                    $.validator.unobtrusive.parse(form);
+                    if (!$form.length) {
+                        toastr.warning('فرم افزودن سریع در پاسخ سرور یافت نشد.');
+                        return;
+                    }
 
-                    // بایند کردن رویداد سابمیت به فرم لود شده (جایگزین onsubmit پیش‌فرض)
-                    form.off('submit').on('submit', function (e) {
-                        e.preventDefault();
+                    if ($.fn.select2) {
+                        $body.find('[data-control="select2"]').each(function () {
+                            if (!$(this).hasClass('select2-hidden-accessible')) {
+                                $(this).select2({ dropdownParent: $modal, width: '100%' });
+                            }
+                        });
+                    }
+
+                    if ($.validator && $.validator.unobtrusive) {
+                        $form.removeData('validator').removeData('unobtrusiveValidation');
+                        $.validator.unobtrusive.parse($form);
+                    }
+
+                    $form.off('submit.productQuickAdd').on('submit.productQuickAdd', function (event) {
+                        event.preventDefault();
                         submitQuickAddForm(this, modalSelector);
                     });
 
-                    $(modalSelector).modal('show');
+                    $modal.modal('show');
                 },
-                error: function () {
-                    toastr.error('خطا در بارگذاری فرم.');
-                }
+                error: function () { toastr.error('خطا در بارگذاری فرم.'); }
             });
         }
 
-        // تابع برای ارسال فرم با AJAX و آپدیت Dropdown
         function submitQuickAddForm(formElement, modalSelector) {
-            if (!$(formElement).valid()) return false;
+            const $form = $(formElement);
+            if ($.fn.valid && !$form.valid()) return false;
 
-            var btnSubmit = $(formElement).find('button[type="submit"]');
-            var btnText = btnSubmit.find('.indicator-label');
-            var btnProgress = btnSubmit.find('.indicator-progress');
-
-            // تغییر وضعیت دکمه به در حال بارگذاری
-            btnSubmit.attr('data-kt-indicator', 'on');
-            btnSubmit.prop('disabled', true);
+            const $submitButton = $form.find('button[type="submit"]').first();
+            $submitButton.attr('data-kt-indicator', 'on').prop('disabled', true);
 
             $.ajax({
-                type: "POST",
+                type: 'POST',
                 url: formElement.action,
                 data: new FormData(formElement),
                 contentType: false,
                 processData: false,
-                success: function (res) {
-                    if (res.success) {
-                        toastr.success(res.message);
-
-                        // افزودن گزینه جدید به Dropdown و انتخاب آن
-                        if (res.id && res.text) {
-                            var newOption = new Option(res.text, res.id, true, true);
-                            $(activeDropdownSelector).append(newOption).trigger('change');
+                success: function (response) {
+                    if (response && typeof response === 'object' && response.success === true) {
+                        toastr.success(response.message || 'اطلاعات ثبت شد.');
+                        if (response.id && response.text) {
+                            const option = new Option(response.text, response.id, true, true);
+                            $(activeDropdownSelector).append(option).trigger('change');
                         }
-
                         $(modalSelector).modal('hide');
+                    } else if (typeof response === 'string') {
+                        toastr.warning('فرم بازگشتی نیازمند بررسی است؛ اطلاعات ذخیره نشده‌اند.');
                     } else {
-                        toastr.error(res.message);
+                        toastr.error((response && response.message) || 'ثبت اطلاعات انجام نشد.');
                     }
                 },
-                error: function (err) {
-                    toastr.error('خطای ارتباط با سرور.');
-                },
-                complete: function() {
-                    // بازگرداندن وضعیت دکمه
-                    btnSubmit.removeAttr('data-kt-indicator');
-                    btnSubmit.prop('disabled', false);
+                error: function () { toastr.error('خطای ارتباط با سرور.'); },
+                complete: function () {
+                    $submitButton.removeAttr('data-kt-indicator').prop('disabled', false);
                 }
             });
+            return false;
         }
     </script>
     <script>
-        $(document).ready(function () {
-            ClassicEditor.create(document.querySelector('#DescriptionEditor'), { language: 'fa' }).catch(error => console.error(error));
-            ClassicEditor.create(document.querySelector('#TableOfContentsEditor'), { language: 'fa' }).catch(error => console.error(error));
+        $(function () {
+            const $form = $('#productForm');
+            const $submitButton = $('#btnSubmit');
+            let isSubmitting = false;
 
-            function formatNumber(n) { return n.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-
-            $('.number-only').on('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
-
-            $('.currency-input').on('input', function() {
-                let rawValue = $(this).val().replace(/[^0-9]/g, '');
-                $(this).val(formatNumber(rawValue));
-                if ($(this).attr('id') === 'PriceDisplay') { $('#PriceHidden').val(rawValue); }
-                else if ($(this).attr('id') === 'DiscountedPriceDisplay') { $('#DiscountedPriceHidden').val(rawValue); }
-            });
-
-            $('#productForm').on('submit', function (e) {
-                if ($(this).valid()) {
-                    Swal.fire({
-                        title: 'در حال ذخیره‌سازی اطلاعات...',
-                        text: 'لطفاً منتظر بمانید (در صورت وجود فایل ممکن است زمان‌بر باشد)',
-                        allowOutsideClick: false,
-                        didOpen: () => { Swal.showLoading(); }
-                    });
-                    $('#btnSubmit').prop('disabled', true);
-                }
-            });
-
-            // مدیریت دکمه تصویر محصول
-            $('#customFileBtn, #customFileDisplay').on('click', function() { $('#realFileInput').click(); });
-            $('#realFileInput').on('change', function() {
-                var fileName = $(this).val().split('\\').pop();
-                if (fileName) {
-                    $('#customFileDisplay').val(fileName).removeClass('text-muted').addClass('text-dark');
-                } else {
-                    $('#customFileDisplay').val('').attr('placeholder', 'تصویر کاور محصول (JPG, PNG)').removeClass('text-dark').addClass('text-muted');
-                }
-            });
-
-            // --- اسکریپت‌های مربوط به محصول دیجیتال ---
-            function toggleDigitalSection() {
-                if ($('#flexSwitchIsDigital').is(':checked')) {
-                    $('#digitalFileSection').slideDown();
-                    // در محصول دیجیتال موجودی اهمیتی ندارد، آن را صفر و قفل می‌کنیم
-                    $('#StockInput').val('0').prop('readonly', true);
-                } else {
-                    $('#digitalFileSection').slideUp();
-                    $('#StockInput').prop('readonly', false);
+            // ویرایشگرها از فایل موجود CKEditor بارگذاری می‌شوند؛ خود فایل کتابخانه تغییر نمی‌کند.
+            for (const editorId of ['DescriptionEditor', 'TableOfContentsEditor']) {
+                const element = document.getElementById(editorId);
+                if (element && typeof ClassicEditor !== 'undefined') {
+                    ClassicEditor.create(element, { language: 'fa' })
+                        .catch(error => console.error('CKEditor:', error));
                 }
             }
 
-            // اجرا هنگام لود صفحه
+            function latinDigits(value) {
+                return String(value || '')
+                    .replace(/[۰-۹]/g, char => String(char.charCodeAt(0) - 1776))
+                    .replace(/[٠-٩]/g, char => String(char.charCodeAt(0) - 1632));
+            }
+
+            function digitsOnly(value) {
+                return latinDigits(value).replace(/[^0-9]/g, '');
+            }
+
+            function formatCurrency(value) {
+                const digits = digitsOnly(value);
+                return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            }
+
+            function syncPrices() {
+                const base = digitsOnly($('#PriceDisplay').val());
+                const discount = digitsOnly($('#DiscountedPriceDisplay').val());
+                $('#PriceHidden').val(base);
+                $('#DiscountedPriceHidden').val(discount);
+                $('#PriceDisplay').val(formatCurrency(base));
+                $('#DiscountedPriceDisplay').val(formatCurrency(discount));
+            }
+
+            $('.number-only').on('input', function () {
+                this.value = digitsOnly(this.value);
+            });
+            $('.currency-input').on('input', syncPrices);
+            syncPrices();
+
+            function toggleDigitalSection() {
+                const digital = $('#flexSwitchIsDigital').is(':checked');
+                $('#digitalFileSection').stop(true, true)[digital ? 'slideDown' : 'slideUp'](150);
+                $('#StockInput').prop('readonly', digital);
+                if (digital) $('#StockInput').val('0');
+            }
+
+            $('#flexSwitchIsDigital').on('change', toggleDigitalSection);
             toggleDigitalSection();
 
-            // اجرا هنگام تغییر وضعیت سوییچ
-            $('#flexSwitchIsDigital').on('change', function() {
-                toggleDigitalSection();
-            });
+            function attachFilePicker(buttonSelector, inputSelector, displaySelector) {
+                $(buttonSelector + ', ' + displaySelector).on('click', function () {
+                    $(inputSelector).trigger('click');
+                });
+                $(inputSelector).on('change', function () {
+                    const fileName = this.files && this.files.length ? this.files[0].name : '';
+                    $(displaySelector)
+                        .val(fileName)
+                        .toggleClass('text-muted', !fileName)
+                        .toggleClass('text-dark', !!fileName);
+                });
+            }
 
-            // مدیریت دکمه فایل دیجیتال
-            $('#customProductFileBtn, #customProductFileDisplay').on('click', function() { $('#realProductFileInput').click(); });
-            $('#realProductFileInput').on('change', function() {
-                var fileName = $(this).val().split('\\').pop();
-                if (fileName) {
-                    $('#customProductFileDisplay').val(fileName).removeClass('text-muted').addClass('text-dark');
-                } else {
-                    $('#customProductFileDisplay').val('').attr('placeholder', 'فایل محصول دیجیتال (PDF, ZIP, ...)').removeClass('text-dark').addClass('text-muted');
+            attachFilePicker('#customFileBtn', '#realFileInput', '#customFileDisplay');
+            attachFilePicker('#customProductFileBtn', '#realProductFileInput', '#customProductFileDisplay');
+
+            $form.on('submit', function (event) {
+                syncPrices();
+                if (isSubmitting) {
+                    event.preventDefault();
+                    return false;
+                }
+
+                const price = Number($('#PriceHidden').val());
+                const discountText = $('#DiscountedPriceHidden').val();
+                const discount = discountText === '' ? null : Number(discountText);
+                const stockText = digitsOnly($('#StockInput').val());
+                $('#StockInput').val(stockText);
+
+                if (!Number.isSafeInteger(price) || price <= 0) {
+                    event.preventDefault();
+                    toastr.error('قیمت محصول باید عددی بزرگ‌تر از صفر باشد.');
+                    $('#PriceDisplay').trigger('focus');
+                    return false;
+                }
+                if (discount !== null && (!Number.isSafeInteger(discount) || discount <= 0 || discount >= price)) {
+                    event.preventDefault();
+                    toastr.error('قیمت با تخفیف باید بزرگ‌تر از صفر و کمتر از قیمت اصلی باشد.');
+                    $('#DiscountedPriceDisplay').trigger('focus');
+                    return false;
+                }
+                if (!stockText || !Number.isSafeInteger(Number(stockText)) || Number(stockText) > 2147483647) {
+                    event.preventDefault();
+                    toastr.error('موجودی کالا باید یک عدد صحیح و غیرمنفی باشد.');
+                    $('#StockInput').trigger('focus');
+                    return false;
+                }
+                if ($('#flexSwitchIsDigital').is(':checked') && !$('#realProductFileInput')[0].files.length) {
+                    event.preventDefault();
+                    toastr.error('برای محصول دیجیتال، فایل دانلودی را انتخاب کنید.');
+                    return false;
+                }
+                if ($.fn.valid && !$form.valid()) {
+                    event.preventDefault();
+                    return false;
+                }
+
+                isSubmitting = true;
+                $submitButton.prop('disabled', true);
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'در حال ذخیره‌سازی اطلاعات...',
+                        text: 'لطفاً تا پایان ثبت محصول صبر کنید.',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        didOpen: () => Swal.showLoading()
+                    });
                 }
             });
         });
     </script>
     <style>
+        /* فقط مختص صفحه ایجاد محصول؛ بدون تغییر CSS عمومی قالب */
+        .product-create-form .row > [class*="col-"] {
+            min-width: 0;
+        }
+
+        .product-create-form .input-group {
+            align-items: stretch;
+            min-width: 0;
+        }
+
+        .product-create-form .input-group-text {
+            min-width: 148px;
+            justify-content: center;
+            text-align: center;
+            white-space: normal;
+            line-height: 1.7;
+        }
+
+        .product-create-form .input-group > .form-control,
+        .product-create-form .input-group > .form-select {
+            min-width: 0;
+        }
+
+        .product-create-form .form-control,
+        .product-create-form .form-select {
+            min-height: 40px;
+        }
+
+        .product-create-form .input-group > .badge {
+            align-self: center;
+        }
+
+        .product-create-form .currency-input,
+        .product-create-form .number-only {
+            direction: ltr;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .product-create-form .form-switch {
+            justify-content: flex-start;
+            margin-right: 0 !important;
+        }
+
+        .product-create-form .ck.ck-editor__editable_inline {
+            min-height: 160px;
+            text-align: right;
+            direction: rtl;
+        }
+
+        .product-create-form .btn {
+            white-space: nowrap;
+        }
+
         .ck {
             font-family: "IRANSansWeb", Tahoma, Arial, sans-serif !important;
         }
 
-            .ck.ck-editor__main > .ck-editor__editable > .ck.ck-button, .ck.ck-tooltip__text, .ck.ck-dropdown__button {
+            .ck.ck-tooltip__text, .ck.ck-dropdown__button {
                 font-size: 14px;
             }
 
@@ -440,5 +555,29 @@
             .custom-status-switch:focus {
                 box-shadow: none !important;
             }
+
+        @@media (max-width: 767.98px) {
+            .product-create-form .input-group {
+                flex-wrap: wrap !important;
+            }
+
+            .product-create-form .input-group-text {
+                min-width: 100%;
+                justify-content: flex-start;
+                border-radius: 5px 5px 0 0 !important;
+            }
+
+            .product-create-form .input-group > .form-control,
+            .product-create-form .input-group > .form-select {
+                flex: 1 1 100%;
+                width: 100%;
+                border-radius: 0 !important;
+            }
+
+            .product-create-form .input-group > .btn {
+                flex: 1 1 100%;
+                border-radius: 0 0 5px 5px !important;
+            }
+        }
     </style>
 }

@@ -1,119 +1,104 @@
-﻿$(document).ready(function () {
+﻿"use strict";
 
-    // اجرای تابع لود اولیه جدول
-    loadTrashTable();
+// Dedicated Product/Trash page handler. The Product/Index modal is managed by product-ajax.js.
+(function (window, $) {
+    if (!$) return;
+    if (document.getElementById('datatable_product')) return;
+    if (!document.getElementById('trashDataTable') &&
+        !document.getElementById('trash-table-container') &&
+        !document.getElementById('table-container')) return;
 
-    // ==========================================
-    // تابع بارگذاری جدول زباله‌دان با Ajax
-    // ==========================================
+    const toastOptions = {
+        positionClass: 'toast-top-center',
+        newestOnTop: true,
+        progressBar: true,
+        closeButton: false,
+        preventDuplicates: true,
+        timeOut: 2500,
+        rtl: true
+    };
+
+    function notify(type, message) {
+        if (window.toastr && typeof window.toastr[type] === 'function')
+            window.toastr[type](message, undefined, toastOptions);
+        else console[type === 'error' ? 'error' : 'info'](message);
+    }
+
+    function token() {
+        return document.querySelector('#antiForgeryForm input[name="__RequestVerificationToken"]')?.value
+            || document.querySelector('#deleteForm input[name="__RequestVerificationToken"]')?.value
+            || document.querySelector('input[name="__RequestVerificationToken"]')?.value
+            || window.productAjaxConfig?.antiForgeryToken || '';
+    }
+
+    function destination() {
+        return $('#trash-table-container').length ? $('#trash-table-container') : $('#table-container');
+    }
+
     function loadTrashTable() {
-        $.ajax({
-            url: '/Administrator/Product/LoadTrashTable', // مسیر دقیق اکشن (در صورت نیاز نام Area را تغییر دهید)
-            type: 'GET',
-            success: function (result) {
-                // جایگذاری خروجی پارشیال ویو درون کانتینر
-                $('#table-container').html(result);
-
-                // اگر از پلاگین DataTables استفاده می‌کنید، اینجا آن را مقداردهی کنید:
-                if ($.fn.DataTable) {
-                    $('#trashDataTable').DataTable({
-                        language: {
-                            url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fa.json' // فارسی‌سازی دیتا‌تیبل
-                        },
-                        responsive: true,
-                        destroy: true // برای جلوگیری از خطای مقداردهی مجدد
+        const $target = destination();
+        if (!$target.length) return;
+        $target.html('<div class="text-center py-5"><span class="spinner-border text-primary"></span><p class="mt-2">در حال بارگذاری...</p></div>');
+        $.ajax({ url: '/Administrator/Product/LoadTrashTable', type: 'GET', dataType: 'html' })
+            .done(function (html) {
+                $target.html(html);
+                const $table = $target.find('#trashDataTable');
+                if ($table.length && $.fn.DataTable) {
+                    $table.DataTable({
+                        destroy: true,
+                        ordering: false,
+                        pageLength: 5,
+                        language: { url: '/Admin/assets/js/datatables/fa.json' }
                     });
                 }
-            },
-            error: function () {
-                $('#table-container').html('<div class="alert alert-danger">در بارگذاری اطلاعات خطایی رخ داد.</div>');
-            }
-        });
+                if (window.KTMenu?.createInstances) window.KTMenu.createInstances();
+            })
+            .fail(function () {
+                $target.html('<div class="alert alert-danger">در بارگذاری اطلاعات زباله‌دان خطایی رخ داد.</div>');
+                notify('error', 'دریافت اطلاعات زباله‌دان ناموفق بود.');
+            });
     }
 
-    // ==========================================
-    // دریافت توکن امنیتی (Anti-Forgery Token)
-    // ==========================================
-    function getAntiForgeryToken() {
-        return $('#antiForgeryForm input[name="__RequestVerificationToken"]').val();
+    function restoreProduct(id) {
+        const securityToken = token();
+        if (!securityToken) return notify('error', 'توکن امنیتی فرم یافت نشد.');
+        if (!window.confirm('آیا این محصول بازیابی شود؟')) return;
+        $.ajax({
+            url: '/Administrator/Product/Restore',
+            type: 'POST',
+            data: { id: id, __RequestVerificationToken: securityToken },
+            headers: { RequestVerificationToken: securityToken },
+            dataType: 'json'
+        }).done(function (response) {
+            if (response?.success) {
+                notify('success', response.message || 'محصول بازیابی شد.');
+                loadTrashTable();
+            } else notify('error', response?.message || 'بازیابی محصول ناموفق بود.');
+        }).fail(function () { notify('error', 'خطای ارتباط با سرور هنگام بازیابی.'); });
     }
 
-    // ==========================================
-    // عملیات بازیابی (Restore) محصول
-    // ==========================================
-    $(document).on('click', '.btn-restore', function () {
-        var productId = $(this).data('id');
+    window.loadTrashTable = loadTrashTable;
+    window.restoreProduct = restoreProduct;
 
-        Swal.fire({
-            title: 'آیا از بازیابی این محصول اطمینان دارید؟',
-            text: "این محصول به لیست اصلی محصولات بازخواهد گشت.",
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#28a745',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'بله، بازیابی شود',
-            cancelButtonText: 'انصراف'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $.ajax({
-                    url: '/Administrator/Product/Restore/' + productId,
-                    type: 'POST',
-                    headers: {
-                        "RequestVerificationToken": getAntiForgeryToken()
-                    },
-                    success: function (response) {
-                        if (response.success) {
-                            Swal.fire('موفقیت آمیز!', response.message, 'success');
-                            loadTrashTable(); // رفرش جدول
-                        } else {
-                            Swal.fire('خطا!', response.message, 'error');
-                        }
-                    },
-                    error: function () {
-                        Swal.fire('خطا!', 'خطایی در ارتباط با سرور رخ داد.', 'error');
-                    }
-                });
-            }
-        });
+    $(document).on('click', '.btn-restore', function (event) {
+        event.preventDefault();
+        if (this.hasAttribute('onclick')) return;
+        restoreProduct($(this).data('id'));
     });
 
-    // ==========================================
-    // عملیات حذف دائمی (Hard Delete) محصول
-    // ==========================================
-    $(document).on('click', '.btn-hard-delete', function () {
-        var productId = $(this).data('id');
-
-        Swal.fire({
-            title: 'اخطار: حذف دائمی!',
-            text: "آیا از حذف دائمی این محصول اطمینان دارید؟ این عملیات غیرقابل بازگشت است و تمام فایل‌ها و تصاویر مرتبط حذف خواهند شد!",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'بله، برای همیشه حذف شود',
-            cancelButtonText: 'انصراف'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $.ajax({
-                    url: '/Administrator/Product/HardDelete/' + productId,
-                    type: 'POST',
-                    headers: {
-                        "RequestVerificationToken": getAntiForgeryToken()
-                    },
-                    success: function (response) {
-                        if (response.success) {
-                            Swal.fire('حذف شد!', response.message, 'success');
-                            loadTrashTable(); // رفرش جدول
-                        } else {
-                            Swal.fire('خطا!', response.message, 'error');
-                        }
-                    },
-                    error: function () {
-                        Swal.fire('خطا!', 'امکان حذف دائمی وجود ندارد. ممکن است این محصول وابستگی‌های دیگری (مانند فاکتور خرید) در سیستم داشته باشد.', 'error');
-                    }
-                });
-            }
-        });
+    $(document).on('click', '.btn-hard-delete', function (event) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        notify('warning', 'حذف دائمی تا اصلاح و تأیید عملیات HardDelete در سرور غیرفعال است.');
     });
 
-});
+    document.addEventListener('click', function (event) {
+        const button = event.target.closest('.btn-hard-delete');
+        if (!button) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        notify('warning', 'حذف دائمی تا اصلاح و تأیید عملیات HardDelete در سرور غیرفعال است.');
+    }, true);
+
+    $(function () { loadTrashTable(); });
+})(window, window.jQuery);

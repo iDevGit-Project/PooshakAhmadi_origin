@@ -5,181 +5,218 @@ using Gbook.Web.Areas.Administrator.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-[Area("Administrator")]
-[Authorize]
-public class ProductPropertyValueController : Controller
+namespace Gbook.Web.Areas.Administrator.Controllers
 {
-    private readonly IUnitOfWork _unitOfWork;
-
-    public ProductPropertyValueController(IUnitOfWork unitOfWork)
+    [Area("Administrator")]
+    [Authorize]
+    public class ProductPropertyValueController : Controller
     {
-        _unitOfWork = unitOfWork;
-    }
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ILogger<ProductPropertyValueController> _logger;
 
-    [HttpGet]
-    [Authorize(Policy = Permissions.ProductPropertyValue.View)]
-    public async Task<IActionResult> ProductProperty(int id)
-    {
-        try
+        public ProductPropertyValueController(
+            IUnitOfWork unitOfWork,
+            ILogger<ProductPropertyValueController> logger)
         {
-            var product = await _unitOfWork.Repository<Product>().GetAsync(
-                filter: p => p.Id == id,
-                includeProperties: "ProductFeatures" // دقت کنید که نام Navigation Property در کلاس کالا دقیقا همین باشد
-            );
+            _unitOfWork = unitOfWork;
+            _logger = logger;
+        }
 
-            if (product == null) return NotFound();
+        [HttpGet]
+        [Authorize(Policy = Permissions.ProductPropertyValue.View)]
+        public async Task<IActionResult> ProductProperty(int id)
+        {
+            if (id <= 0) return NotFound();
 
-            // پر کردن ViewModel همراه با کنترل Null بودن ویژگی‌ها
-            var viewModel = new ProductFeaturesViewModel
+            try
             {
-                ProductId = product.Id,
-                ProductTitle = product.Title ?? "بدون نام",
+                var product = await _unitOfWork.Repository<Product>().GetAsync(
+                    filter: p => p.Id == id && !p.IsDeleted,
+                    includeProperties: "ProductFeatures");
 
-                // فیلتر کردن ویژگی‌های حذف شده و ارسال آن‌ها به همراه IsActive
-                // اگر ProductFeatures نال بود، یک لیست خالی برمی‌گرداند تا Select ارور ندهد
-                Features = product.ProductFeatures?
-                    .Where(f => !f.IsDeleted) // جلوگیری از نمایش رکوردهای حذف منطقی شده
-                    .OrderByDescending(f => f.Id) // مرتب‌سازی برای نمایش بهتر در جدول
-                    .Select(f => new FeatureItemDto
-                    {
-                        Id = f.Id,
-                        Title = f.Title,
-                        Value = f.Value,
-                        IsActive = f.IsActive // ارسال وضعیت برای تغییر Badge در View
-                    }).ToList() ?? new List<FeatureItemDto>()
-            };
+                if (product == null) return NotFound();
 
-            return View(viewModel);
-        }
-        catch (Exception ex)
-        {
-            // با این کار اگر خطای دیگری (مثل پیدا نکردن View یا اشتباه بودن اسم include) رخ دهد، 
-            // متن دقیق خطا روی صفحه چاپ می‌شود تا متوجه علت آن شوید
-            return Content($"متن دقیق خطای سرور: {ex.Message} | StackTrace: {ex.StackTrace}");
-        }
-    }
+                var viewModel = new ProductFeaturesViewModel
+                {
+                    ProductId = product.Id,
+                    ProductTitle = product.Title,
+                    Features = (product.ProductFeatures ?? new List<ProductFeature>())
+                        .Where(f => !f.IsDeleted)
+                        .OrderByDescending(f => f.Id)
+                        .Select(f => new FeatureItemDto
+                        {
+                            Id = f.Id,
+                            Title = f.Title,
+                            Value = f.Value,
+                            IsActive = f.IsActive
+                        })
+                        .ToList()
+                };
 
-    [HttpPost]
-    [Authorize(Policy = Permissions.ProductPropertyValue.AddProperty)]
-    public async Task<IActionResult> AddProperty(int productId, string title, string value)
-    {
-        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(value))
-            return Json(new { success = false, message = "عنوان و مقدار ویژگی الزامی است." });
-
-        // نرمال‌سازی عنوان برای مقایسه دقیق‌تر (حذف فاصله و دو نقطه)
-        string normalizedTitle = title.Replace(":", "").Trim().ToLower();
-
-        // بررسی وجود رکورد تکراری با استفاده از متد GetAsync موجود در IGenericRepository
-        var existingFeature = await _unitOfWork.Repository<ProductFeature>().GetAsync(
-            filter: f => f.ProductId == productId
-                      && f.Title.Replace(":", "").Trim().ToLower() == normalizedTitle
-                      && f.IsDeleted == false
-        );
-
-        // اگر existingFeature مقدار null نداشته باشد، یعنی رکورد تکراری است
-        if (existingFeature != null)
-        {
-            return Json(new { success = false, message = "این ویژگی قبلاً برای این محصول ثبت شده است." });
-        }
-
-        var newFeature = new ProductFeature
-        {
-            ProductId = productId,
-            Title = title.Trim(),
-            Value = value.Trim(),
-            DisplayOrder = 0, // در صورت نیاز به پیاده‌سازی مرتب‌سازی در آینده
-            IsActive = true   // ثبت ویژگی جدید به صورت فعال
-        };
-
-        await _unitOfWork.Repository<ProductFeature>().AddAsync(newFeature);
-        await _unitOfWork.SaveChangesAsync();
-
-        return Json(new { success = true, message = "ویژگی با موفقیت ثبت شد.", id = newFeature.Id });
-    }
-
-    [HttpPost]
-    [Authorize(Policy = Permissions.ProductPropertyValue.DeleteProperty)]
-    public async Task<IActionResult> DeleteProperty(int id)
-    {
-        try
-        {
-            // دریافت رکورد
-            var property = await _unitOfWork.Repository<ProductFeature>().GetByIdAsync(id);
-            if (property == null || property.IsDeleted)
-            {
-                return Json(new { success = false, message = "ویژگی مورد نظر یافت نشد یا قبلاً حذف شده است." });
+                return View(viewModel);
             }
-
-            // اعمال حذف منطقی
-            property.IsDeleted = true;
-
-            _unitOfWork.Repository<ProductFeature>().Update(property);
-            await _unitOfWork.SaveChangesAsync();
-
-            return Json(new { success = true, message = "ویژگی با موفقیت حذف شد." });
-        }
-        catch (Exception)
-        {
-            return Json(new { success = false, message = "در عملیات حذف خطایی رخ داد." });
-        }
-    }
-
-    [HttpPost]
-    [Authorize(Policy = Permissions.ProductPropertyValue.ChangeStatusProperty)]
-    public async Task<IActionResult> ChangeStatusProperty(int id)
-    {
-        try
-        {
-            // دریافت رکورد
-            var property = await _unitOfWork.Repository<ProductFeature>().GetByIdAsync(id);
-            if (property == null || property.IsDeleted)
+            catch (Exception ex)
             {
-                return Json(new { success = false, message = "ویژگی مورد نظر یافت نشد." });
+                _logger.LogError(ex, "Error loading product features for product {ProductId}", id);
+                TempData["ErrorMessage"] = "در بارگذاری ویژگی‌های محصول خطایی رخ داد.";
+                return RedirectToAction("Index", "Product", new { area = "Administrator" });
             }
-
-            // تغییر وضعیت (Toggle)
-            property.IsActive = !property.IsActive;
-
-            _unitOfWork.Repository<ProductFeature>().Update(property);
-            await _unitOfWork.SaveChangesAsync();
-
-            string statusMessage = property.IsActive ? "فعال" : "غیرفعال";
-            return Json(new { success = true, message = $"وضعیت ویژگی با موفقیت {statusMessage} شد.", isActive = property.IsActive });
         }
-        catch (Exception)
-        {
-            return Json(new { success = false, message = "در تغییر وضعیت خطایی رخ داد." });
-        }
-    }
 
-    [HttpPost]
-    [Authorize(Policy = Permissions.ProductPropertyValue.EditProperty)]
-    public async Task<IActionResult> EditProperty(int id, string title, string value)
-    {
-        try
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = Permissions.ProductPropertyValue.AddProperty)]
+        public async Task<IActionResult> AddProperty(int productId, string title, string value)
         {
-            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(value))
+            if (productId <= 0 || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(value))
+                return Json(new { success = false, message = "محصول، عنوان و مقدار ویژگی الزامی هستند." });
+
+            title = title.Trim();
+            value = value.Trim();
+
+            try
+            {
+                var product = await _unitOfWork.Repository<Product>().GetAsync(
+                    filter: p => p.Id == productId && !p.IsDeleted);
+
+                if (product == null)
+                    return Json(new { success = false, message = "محصول موردنظر یافت نشد." });
+
+                var features = await _unitOfWork.Repository<ProductFeature>().GetAllAsync(
+                    filter: f => f.ProductId == productId && !f.IsDeleted);
+
+                var normalizedTitle = NormalizeFeatureTitle(title);
+                if (features.Any(f => NormalizeFeatureTitle(f.Title) == normalizedTitle))
+                    return Json(new { success = false, message = "این عنوان ویژگی قبلاً برای محصول ثبت شده است." });
+
+                var newFeature = new ProductFeature
+                {
+                    ProductId = productId,
+                    Title = title,
+                    Value = value,
+                    DisplayOrder = 0,
+                    IsActive = true,
+                    IsDeleted = false
+                };
+
+                await _unitOfWork.Repository<ProductFeature>().AddAsync(newFeature);
+                await _unitOfWork.SaveChangesAsync();
+                return Json(new { success = true, message = "ویژگی با موفقیت ثبت شد.", id = newFeature.Id });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error adding feature for product {ProductId}", productId);
+                return Json(new { success = false, message = "در ثبت ویژگی خطایی رخ داد." });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = Permissions.ProductPropertyValue.DeleteProperty)]
+        public async Task<IActionResult> DeleteProperty(int id)
+        {
+            try
+            {
+                var feature = await _unitOfWork.Repository<ProductFeature>().GetByIdAsync(id);
+                if (feature == null || feature.IsDeleted)
+                    return Json(new { success = false, message = "ویژگی موردنظر یافت نشد یا قبلاً حذف شده است." });
+
+                feature.IsDeleted = true;
+                feature.IsActive = false;
+                _unitOfWork.Repository<ProductFeature>().Update(feature);
+                await _unitOfWork.SaveChangesAsync();
+
+                return Json(new { success = true, message = "ویژگی با موفقیت به‌صورت منطقی حذف شد." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting product feature {FeatureId}", id);
+                return Json(new { success = false, message = "در حذف ویژگی خطایی رخ داد." });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = Permissions.ProductPropertyValue.ChangeStatusProperty)]
+        public async Task<IActionResult> ChangeStatusProperty(int id)
+        {
+            try
+            {
+                var feature = await _unitOfWork.Repository<ProductFeature>().GetByIdAsync(id);
+                if (feature == null || feature.IsDeleted)
+                    return Json(new { success = false, message = "ویژگی موردنظر یافت نشد." });
+
+                feature.IsActive = !feature.IsActive;
+                _unitOfWork.Repository<ProductFeature>().Update(feature);
+                await _unitOfWork.SaveChangesAsync();
+
+                return Json(new
+                {
+                    success = true,
+                    message = feature.IsActive ? "ویژگی فعال شد." : "ویژگی غیرفعال شد.",
+                    isActive = feature.IsActive
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error toggling product feature {FeatureId}", id);
+                return Json(new { success = false, message = "در تغییر وضعیت ویژگی خطایی رخ داد." });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = Permissions.ProductPropertyValue.EditProperty)]
+        public async Task<IActionResult> EditProperty(int id, string title, string value)
+        {
+            if (id <= 0 || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(value))
                 return Json(new { success = false, message = "عنوان و مقدار ویژگی الزامی است." });
 
-            var feature = await _unitOfWork.Repository<ProductFeature>().GetByIdAsync(id);
-            if (feature == null)
-                return Json(new { success = false, message = "ویژگی مورد نظر یافت نشد." });
+            title = title.Trim();
+            value = value.Trim();
 
-            feature.Title = title.Trim();
-            feature.Value = value.Trim();
+            try
+            {
+                var feature = await _unitOfWork.Repository<ProductFeature>().GetByIdAsync(id);
+                if (feature == null || feature.IsDeleted)
+                    return Json(new { success = false, message = "ویژگی موردنظر یافت نشد." });
 
-            // در اکثر پیاده‌سازی‌های UOW اگر موجودیت Track شده باشد نیازی به Update صریح نیست،
-            // اما برای اطمینان و رعایت الگوی استاندارد متد Update را فراخوانی می‌کنیم
-            _unitOfWork.Repository<ProductFeature>().Update(feature);
-            await _unitOfWork.SaveChangesAsync();
+                var product = await _unitOfWork.Repository<Product>().GetAsync(
+                    filter: p => p.Id == feature.ProductId && !p.IsDeleted);
+                if (product == null)
+                    return Json(new { success = false, message = "محصول مرتبط معتبر نیست." });
 
-            return Json(new { success = true, message = "ویژگی با موفقیت ویرایش شد." });
+                var others = await _unitOfWork.Repository<ProductFeature>().GetAllAsync(
+                    filter: f => f.ProductId == feature.ProductId && f.Id != id && !f.IsDeleted);
+
+                var normalizedTitle = NormalizeFeatureTitle(title);
+                if (others.Any(f => NormalizeFeatureTitle(f.Title) == normalizedTitle))
+                    return Json(new { success = false, message = "عنوان انتخاب‌شده برای ویژگی دیگری ثبت شده است." });
+
+                feature.Title = title;
+                feature.Value = value;
+                _unitOfWork.Repository<ProductFeature>().Update(feature);
+                await _unitOfWork.SaveChangesAsync();
+
+                return Json(new { success = true, message = "ویژگی با موفقیت ویرایش شد." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error editing product feature {FeatureId}", id);
+                return Json(new { success = false, message = "در ویرایش ویژگی خطایی رخ داد." });
+            }
         }
-        catch (Exception ex)
+
+        private static string NormalizeFeatureTitle(string? title)
         {
-            return Json(new { success = false, message = "خطا در ویرایش: " + ex.Message });
+            return (title ?? string.Empty)
+                .Replace(":", string.Empty)
+                .Replace("：", string.Empty)
+                .Replace("ي", "ی")
+                .Replace("ك", "ک")
+                .Trim()
+                .ToUpperInvariant();
         }
     }
-
 }
 

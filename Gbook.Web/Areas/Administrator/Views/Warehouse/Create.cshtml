@@ -1,0 +1,532 @@
+﻿@model Gbook.Web.Areas.Administrator.Models.Warehouse.WarehouseCreateViewModel
+
+@{
+    ViewData["Title"] = "افزودن انبار جدید";
+}
+
+<div id="kt_app_content_container"
+     class="app-container container-xxl"
+     dir="rtl">
+
+    <div class="card shadow-sm">
+
+        <!-- Header -->
+        <div class="card-header border-0 align-items-center py-5">
+
+            <div class="card-title d-flex flex-column align-items-start">
+
+                <h3 class="fw-bold fs-4 mb-2">
+                    افزودن انبار جدید
+                </h3>
+
+                <span class="text-muted fs-6">
+                    تعریف انبار و تنظیمات اولیه عملیات انبارداری
+                </span>
+
+            </div>
+
+            <div class="card-toolbar">
+
+                <a asp-area="Administrator"
+                   asp-controller="Warehouse"
+                   asp-action="Index"
+                   class="btn btn-sm btn-light-primary">
+
+                    بازگشت به انبارها
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <!-- Body -->
+        <div class="card-body">
+
+            <form asp-area="Administrator"
+                  asp-controller="Warehouse"
+                  asp-action="Create"
+                  method="post"
+                  id="warehouse-create-form"
+                  data-admin-loading="true"
+                  data-loading-title="در حال ثبت انبار"
+                  class="row g-5">
+
+                @Html.AntiForgeryToken()
+
+                <!-- ============================== -->
+                <!-- Basic Information -->
+                <!-- ============================== -->
+
+                <div class="col-12">
+
+                    <h4 class="fw-bold mb-3">
+                        اطلاعات اصلی انبار
+                    </h4>
+
+                    <div class="separator mb-5"></div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="Code"
+                           class="form-label fw-bold required"></label>
+
+                    <input asp-for="Code"
+                           class="form-control form-control-solid"
+                           maxlength="50"
+                           dir="ltr"
+                           autocomplete="off"
+                           placeholder="MAIN-001" />
+
+                    <span asp-validation-for="Code"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="Title"
+                           class="form-label fw-bold required"></label>
+
+                    <input asp-for="Title"
+                           class="form-control form-control-solid"
+                           maxlength="200"
+                           placeholder="انبار اصلی پوشاک احمدی" />
+
+                    <span asp-validation-for="Title"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-12">
+
+                    <label asp-for="Description"
+                           class="form-label fw-bold"></label>
+
+                    <textarea asp-for="Description"
+                              class="form-control form-control-solid"
+                              rows="3"
+                              maxlength="2000"
+                              placeholder="توضیحات انبار"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <!-- ============================== -->
+                <!-- Contact Information -->
+                <!-- ============================== -->
+
+                <div class="col-12 mt-8">
+
+                    <h4 class="fw-bold mb-3">
+                        اطلاعات مسئول انبار
+                    </h4>
+
+                    <div class="separator mb-5"></div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="ManagerName"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="ManagerName"
+                           class="form-control form-control-solid"
+                           maxlength="200" />
+
+                    <span asp-validation-for="ManagerName"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="PhoneNumber"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="PhoneNumber"
+                           class="form-control form-control-solid"
+                           maxlength="20"
+                           dir="ltr" />
+
+                    <span asp-validation-for="PhoneNumber"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="MobileNumber"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="MobileNumber"
+                           class="form-control form-control-solid"
+                           maxlength="20"
+                           dir="ltr" />
+
+                    <span asp-validation-for="MobileNumber"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="Email"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="Email"
+                           type="email"
+                           class="form-control form-control-solid"
+                           maxlength="250"
+                           dir="ltr" />
+
+                    <span asp-validation-for="Email"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <!-- ============================== -->
+                <!-- Location -->
+                <!-- ============================== -->
+
+                <div class="col-12 mt-8">
+
+                    <h4 class="fw-bold mb-3">
+                        موقعیت انبار
+                    </h4>
+
+                    <div class="separator mb-5"></div>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label asp-for="Country"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="Country"
+                           class="form-control form-control-solid"
+                           maxlength="100" />
+
+                    <span asp-validation-for="Country"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label asp-for="Province"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="Province"
+                           class="form-control form-control-solid"
+                           maxlength="100" />
+
+                    <span asp-validation-for="Province"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label asp-for="City"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="City"
+                           class="form-control form-control-solid"
+                           maxlength="100" />
+
+                    <span asp-validation-for="City"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-12">
+
+                    <label asp-for="Address"
+                           class="form-label fw-bold"></label>
+
+                    <textarea asp-for="Address"
+                              class="form-control form-control-solid"
+                              rows="2"
+                              maxlength="1000"></textarea>
+
+                    <span asp-validation-for="Address"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="PostalCode"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="PostalCode"
+                           class="form-control form-control-solid"
+                           maxlength="20"
+                           dir="ltr" />
+
+                    <span asp-validation-for="PostalCode"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <!-- ============================== -->
+                <!-- Operational Settings -->
+                <!-- ============================== -->
+
+                <div class="col-12 mt-8">
+
+                    <h4 class="fw-bold mb-3">
+                        تنظیمات عملیاتی
+                    </h4>
+
+                    <div class="separator mb-5"></div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="FulfillmentPriority"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="FulfillmentPriority"
+                           type="number"
+                           min="1"
+                           class="form-control form-control-solid"
+                           dir="ltr" />
+
+                    <span asp-validation-for="FulfillmentPriority"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label asp-for="DisplayOrder"
+                           class="form-label fw-bold"></label>
+
+                    <input asp-for="DisplayOrder"
+                           type="number"
+                           min="0"
+                           class="form-control form-control-solid"
+                           dir="ltr" />
+
+                    <span asp-validation-for="DisplayOrder"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <!-- ============================== -->
+                <!-- Inventory Permissions -->
+                <!-- ============================== -->
+
+                <div class="col-12 mt-8">
+
+                    <h4 class="fw-bold mb-3">
+                        مجوزهای عملیاتی انبار
+                    </h4>
+
+                    <div class="separator mb-5"></div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowStockIn"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowStockIn"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowStockOut"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowStockOut"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowReservation"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowReservation"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowStockAdjustment"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowStockAdjustment"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowReturns"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowReturns"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowOnlineSales"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowOnlineSales"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowInStoreSales"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowInStoreSales"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowTransferOut"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowTransferOut"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-5">
+
+                        <input asp-for="AllowTransferIn"
+                               class="form-check-input" />
+
+                        <label asp-for="AllowTransferIn"
+                               class="form-check-label fw-semibold"></label>
+
+                    </div>
+
+                </div>
+
+                <!-- ============================== -->
+                <!-- Internal Notes -->
+                <!-- ============================== -->
+
+                <div class="col-12 mt-5">
+
+                    <label asp-for="InternalNotes"
+                           class="form-label fw-bold"></label>
+
+                    <textarea asp-for="InternalNotes"
+                              class="form-control form-control-solid"
+                              rows="3"
+                              maxlength="2000"></textarea>
+
+                    <span asp-validation-for="InternalNotes"
+                          class="text-danger fs-7"></span>
+
+                </div>
+
+                <!-- ============================== -->
+                <!-- Footer -->
+                <!-- ============================== -->
+
+                <div class="col-12 mt-8">
+
+                    <div class="separator mb-5"></div>
+
+                    <div class="d-flex flex-wrap gap-3
+                                align-items-center justify-content-between">
+
+                        <span class="text-muted fs-7">
+
+                            پس از ثبت انبار، تعیین انبار پیش‌فرض
+                            در مرحله بعد انجام خواهد شد.
+
+                        </span>
+
+                        <div class="d-flex gap-3">
+
+                            <a asp-area="Administrator"
+                               asp-controller="Warehouse"
+                               asp-action="Index"
+                               class="btn btn-sm btn-light">
+
+                                انصراف
+
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-success">
+
+                                ثبت انبار
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section scripts {
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const form = document.getElementById('warehouse-create-form');
+
+            if (!form) return;
+
+            // نمایش خطاهای سرور با سازوکار Toast سراسری پروژه.
+            // هیچ Toast مستقل یا کتابخانه جدیدی تعریف نمی‌شود.
+
+            const hasServerErrors = @(ViewData.ModelState.ErrorCount > 0 ? "true" : "false");
+
+            if (hasServerErrors &&
+                window.AdminFeedback &&
+                typeof window.AdminFeedback.toast === 'function') {
+
+                window.AdminFeedback.toast(
+                    'error',
+                    'اطلاعات فرم معتبر نیست؛ فیلدهای مشخص‌شده را بررسی کنید.'
+                );
+            }
+        });
+    </script>
+
+}
