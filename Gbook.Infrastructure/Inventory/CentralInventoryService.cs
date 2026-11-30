@@ -358,20 +358,19 @@ namespace PooshakAhmadi.Infrastructure.Inventory
         // Core Stock Operation
         // ==========================================
 
-        private async Task<StockOperationResult>
-            ExecuteCoreAsync(
-                ApplicationDbContext db,
-                StockOperationRequest request,
-                StockOperationMode mode,
-                Guid? operationGroupId,
-                string? groupDescription,
-                int actorUserId,
-                string? actorName,
-                CancellationToken ct)
+        private async Task<StockOperationResult> ExecuteCoreAsync(
+            ApplicationDbContext db,
+            StockOperationRequest request,
+            StockOperationMode mode,
+            Guid? operationGroupId,
+            string? groupDescription,
+            int actorUserId,
+            string? actorName,
+            CancellationToken ct)
         {
-            // --------------------------------------
+            // ======================================
             // Idempotency
-            // --------------------------------------
+            // ======================================
 
             string idempotencyKey =
                 BuildIdempotencyKey(request.OperationId);
@@ -416,11 +415,13 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     true);
             }
 
-            // --------------------------------------
-            // Load Current Inventory
-            // --------------------------------------
+
+            // ======================================
+            // Load Inventory
+            // ======================================
 
             var inventory = await db.WarehouseInventories
+                .IgnoreQueryFilters()
                 .Include(x => x.Warehouse)
                 .Include(x => x.ProductVariant)
                     .ThenInclude(x => x.Product)
@@ -434,19 +435,61 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "رکورد موجودی انبار یافت نشد.");
             }
 
-            // --------------------------------------
-            // Validate Inventory And RowVersion
-            // --------------------------------------
+            // ==========================================
+            // Administrative Operations On Inactive Products
+            // ==========================================
 
-            ValidateInventory(inventory);
+            // عملیات انبارداری مدیریتی روی محصول منتشرنشده
+            // مجاز است، اما فروش و رزرو همچنان تابع
+            // اعتبارسنجی‌های اصلی محصول باقی می‌مانند.
+
+            bool allowInactiveProductForAdministrativeOperation =
+                (
+                    mode == StockOperationMode.Increase &&
+                    (
+                        request.TransactionType ==
+                            InventoryTransactionType.OpeningStock ||
+
+                        request.TransactionType ==
+                            InventoryTransactionType.StockIn ||
+
+                        request.TransactionType ==
+                            InventoryTransactionType.PurchaseReceipt
+                    )
+                )
+                ||
+                (
+                    mode == StockOperationMode.Decrease &&
+                    request.TransactionType ==
+                        InventoryTransactionType.StockOut
+                )
+                ||
+                (
+                    mode == StockOperationMode.Adjust &&
+                    (
+                        request.TransactionType ==
+                            InventoryTransactionType.PositiveAdjustment ||
+
+                        request.TransactionType ==
+                            InventoryTransactionType.NegativeAdjustment ||
+
+                        request.TransactionType ==
+                            InventoryTransactionType.StocktakingAdjustment
+                    )
+                );
+
+            ValidateInventory(
+                inventory,
+                allowInactiveProductForAdministrativeOperation);
 
             CheckRowVersion(
                 inventory.RowVersion,
                 request.ExpectedRowVersion);
 
-            // --------------------------------------
+
+            // ======================================
             // Previous Inventory Snapshot
-            // --------------------------------------
+            // ======================================
 
             int stockBefore = inventory.Stock;
 
@@ -455,9 +498,10 @@ namespace PooshakAhmadi.Infrastructure.Inventory
             decimal? averageBefore =
                 inventory.AverageCostPrice;
 
-            // --------------------------------------
+
+            // ======================================
             // Calculate Target Stock
-            // --------------------------------------
+            // ======================================
 
             long calculatedStock = mode switch
             {
@@ -474,6 +518,11 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "نوع عملیات موجودی نامعتبر است.")
             };
 
+
+            // ======================================
+            // Validate Target Stock Range
+            // ======================================
+
             if (calculatedStock < 0 ||
                 calculatedStock > int.MaxValue)
             {
@@ -483,12 +532,25 @@ namespace PooshakAhmadi.Infrastructure.Inventory
 
             int stockAfter = (int)calculatedStock;
 
+
+            // ======================================
+            // Protect Reserved Stock
+            // ======================================
+
+            // خروج مدیریتی نباید باعث مصرف
+            // موجودی رزروشده سفارش‌ها شود.
+
             if (stockAfter < reservedBefore)
             {
                 throw new InvalidOperationException(
                     "موجودی واقعی نمی‌تواند کمتر از " +
                     "موجودی رزروشده باشد.");
             }
+
+
+            // ======================================
+            // Calculate Stock Change
+            // ======================================
 
             int stockChange = stockAfter - stockBefore;
 
@@ -498,15 +560,21 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "عملیات هیچ تغییری در موجودی ایجاد نمی‌کند.");
             }
 
-            // --------------------------------------
+
+            // ======================================
             // Check Warehouse Permissions
-            // --------------------------------------
+            // ======================================
 
             ValidateWarehousePermissions(
                 inventory,
                 mode,
                 request.TransactionType,
                 stockChange);
+
+
+            // ======================================
+            // Opening Stock Validation
+            // ======================================
 
             if (request.TransactionType ==
                     InventoryTransactionType.OpeningStock &&
@@ -523,8 +591,8 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 bool hasHistory =
                     await db.InventoryTransactions
                         .IgnoreQueryFilters()
-                        .AnyAsync(x =>
-                            x.WarehouseInventoryId == inventory.Id,
+                        .AnyAsync(
+                            x => x.WarehouseInventoryId == inventory.Id,
                             ct);
 
                 if (hasHistory)
@@ -535,9 +603,10 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 }
             }
 
-            // --------------------------------------
+
+            // ======================================
             // Resolve Transaction Type
-            // --------------------------------------
+            // ======================================
 
             var transactionType = request.TransactionType;
 
@@ -550,9 +619,10 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     : InventoryTransactionType.NegativeAdjustment;
             }
 
-            // --------------------------------------
+
+            // ======================================
             // Calculate Average Cost
-            // --------------------------------------
+            // ======================================
 
             decimal? averageAfter = CalculateAverageCost(
                 stockBefore,
@@ -561,9 +631,10 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 request.UnitCost,
                 mode);
 
-            // --------------------------------------
+
+            // ======================================
             // Apply Inventory Changes
-            // --------------------------------------
+            // ======================================
 
             DateTime now = DateTime.UtcNow;
 
@@ -580,6 +651,11 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 inventory.LastStockOutAt = now;
             }
 
+
+            // ======================================
+            // Adjustment Dates
+            // ======================================
+
             if (mode == StockOperationMode.Adjust)
             {
                 inventory.LastAdjustmentAt = now;
@@ -591,6 +667,11 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 }
             }
 
+
+            // ======================================
+            // Last Purchase Price
+            // ======================================
+
             if (transactionType ==
                     InventoryTransactionType.PurchaseReceipt &&
                 request.UnitCost.HasValue)
@@ -598,6 +679,11 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 inventory.LastPurchasePrice =
                     request.UnitCost.Value;
             }
+
+
+            // ======================================
+            // Cost Update Date
+            // ======================================
 
             if (averageBefore != averageAfter ||
                 (transactionType ==
@@ -607,9 +693,10 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 inventory.LastCostUpdateAt = now;
             }
 
-            // --------------------------------------
+
+            // ======================================
             // Append-Only Inventory Ledger
-            // --------------------------------------
+            // ======================================
 
             var transaction = new InventoryTransaction
             {
@@ -678,9 +765,10 @@ namespace PooshakAhmadi.Infrastructure.Inventory
 
             db.InventoryTransactions.Add(transaction);
 
-            // --------------------------------------
+
+            // ======================================
             // Atomic Save
-            // --------------------------------------
+            // ======================================
 
             await db.SaveChangesAsync(ct);
 
@@ -761,9 +849,14 @@ namespace PooshakAhmadi.Infrastructure.Inventory
         // Inventory Validation
         // ==========================================
 
-        private static void ValidateInventory(
-            WarehouseInventory inventory)
+        private static void ValidateInventory(WarehouseInventory inventory, bool allowInactiveProductForStockEntry = false)
         {
+            ArgumentNullException.ThrowIfNull(inventory);
+
+            // ======================================
+            // Inventory Record
+            // ======================================
+
             if (!inventory.IsActive ||
                 inventory.IsDeleted)
             {
@@ -771,21 +864,56 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "رکورد موجودی فعال نیست.");
             }
 
-            if (!inventory.Warehouse.IsActive ||
+            // ======================================
+            // Warehouse
+            // ======================================
+
+            if (inventory.Warehouse == null ||
+                !inventory.Warehouse.IsActive ||
                 inventory.Warehouse.IsDeleted)
             {
                 throw new InvalidOperationException(
                     "انبار موردنظر فعال نیست.");
             }
 
-            if (!inventory.ProductVariant.IsActive ||
-                inventory.ProductVariant.IsDeleted ||
-                !inventory.ProductVariant.Product.IsActive ||
-                inventory.ProductVariant.Product.IsDeleted)
+            // ======================================
+            // Product Variant
+            // ======================================
+
+            if (inventory.ProductVariant == null ||
+                !inventory.ProductVariant.IsActive ||
+                inventory.ProductVariant.IsDeleted)
             {
                 throw new InvalidOperationException(
-                    "محصول یا تنوع کالا فعال نیست.");
+                    "تنوع کالا فعال یا معتبر نیست.");
             }
+
+            // ======================================
+            // Product
+            // ======================================
+
+            var product = inventory.ProductVariant.Product;
+
+            if (product == null ||
+                product.IsDeleted)
+            {
+                throw new InvalidOperationException(
+                    "محصول موردنظر معتبر نیست.");
+            }
+
+            // فقط برای ثبت موجودی افتتاحیه محصول
+            // اصلی می‌تواند غیرفعال باشد.
+
+            if (!allowInactiveProductForStockEntry &&
+                !product.IsActive)
+            {
+                throw new InvalidOperationException(
+                    "محصول اصلی فعال نیست.");
+            }
+
+            // ======================================
+            // Inventory Quantities
+            // ======================================
 
             if (inventory.Stock < 0 ||
                 inventory.ReservedStock < 0 ||
