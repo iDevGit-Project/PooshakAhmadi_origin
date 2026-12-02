@@ -86,16 +86,35 @@
                                             </div>
                                             <!--end::Col-->
                                         </div>
+                                        <!-- ========================================== -->
+                                        <!-- D.14.8.3-A -->
+                                        <!-- Central Inventory Management Notice -->
+                                        <!-- ========================================== -->
+
                                         <div class="row mb-5">
-                                            <!--begin::Col-->
                                             <div class="col-lg-12">
-                                                <div class="input-group input-group-sm">
-                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">تعداد موجودی محصول</span>
-                                                    <input type="text" asp-for="Stock" id="StockInput" class="form-control text-end number-only" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="موجودی محصول به عدد." />
-                                                    <span asp-validation-for="Stock" class="badge badge-light-danger fs-6 fw-bold"></span>
+
+                                                <div class="alert alert-dismissible bg-light-info border border-info border-dashed d-flex align-items-center p-4 mb-0" role="note" dir="rtl">
+
+                                                    <i class="ki-outline ki-information-5 fs-2x text-info me-3"></i>
+
+                                                    <div class="d-flex flex-column">
+
+                                                        <span class="fw-bold text-dark fs-6 mb-1">
+                                                            مدیریت موجودی کالا
+                                                        </span>
+
+                                                        <span class="text-gray-700 fs-7 lh-lg">
+                                                            موجودی واقعی کالا از طریق بخش مدیریت انبار
+                                                            و تنوع‌های محصول کنترل می‌شود.
+                                                            تغییر موجودی از فرم ویرایش اطلاعات پایه امکان‌پذیر نیست.
+                                                        </span>
+
+                                                    </div>
+
                                                 </div>
+
                                             </div>
-                                            <!--end::Col-->
                                         </div>
                                     </div>
                                     <div class="col-md-6">
@@ -140,23 +159,53 @@
                                         </div>
                                         <!--end::Row-->
 
-                                        <div class="row mb-5">
-                                            <!--begin::Col فعال بودن-->
-                                            <div class="col-lg-12">
-                                                <div class="border border-dashed border-gray-300 text-center min-w-125px rounded pt-2 pb-2 my-0 px-5">
-                                                    <div class="form-check form-switch form-check-custom form-check-success form-check-solid me-10">
-                                                        <input asp-for="IsActive" class="form-check-input custom-status-switch" type="checkbox" id="flexSwitchActive" style="cursor: pointer;" />
-                                                        <label class="form-check-label fw-bold text-dark fs-6" for="flexSwitchActive">
-                                                            آیا محصول فعال بماند؟
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <!--end::Col-->
-                                        </div>
-
                                         <!--begin::Col دیجیتال بودن-->
+                                        <!-- ========================================== -->
+                                        <!-- D.14.8.3-B -->
+                                        <!-- Product Type - Read Only -->
+                                        <!-- ========================================== -->
+
                                         <div class="row mb-5">
+                                            <div class="col-lg-12">
+
+                                                <div class="border border-dashed border-gray-300 rounded p-4"
+                                                     dir="rtl">
+
+                                                    <div class="d-flex align-items-centerjustify-content-between flex-wrap gap-3">
+
+                                                        <div class="d-flex flex-column">
+
+                                                            <span class="fw-bold text-dark fs-6 mb-1">
+                                                                نوع محصول
+                                                            </span>
+
+                                                            <span class="text-muted fs-7">
+                                                                نوع محصول پس از ثبت اولیه
+                                                                قابل تغییر نیست.
+                                                            </span>
+
+                                                        </div>
+
+                                                        @if (Model.IsDigital)
+                                                        {
+                                                            <span class="badge badge-light-info fw-bold fs-6">
+                                                                محصول دیجیتال
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge badge-light-primary fw-bold fs-6">
+                                                                محصول فیزیکی
+                                                            </span>
+                                                        }
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+                                        </div>
+@*                                         <div class="row mb-5">
                                             <div class="col-lg-12">
                                                 <div class="border border-dashed border-gray-300 text-center min-w-125px rounded pt-2 pb-2 my-0 px-5">
                                                     <div class="form-check form-switch form-check-custom form-check-success form-check-solid me-10">
@@ -167,7 +216,7 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                        </div>
+                                        </div> *@
                                         <!--end::Col-->
 
                                     </div>
@@ -335,21 +384,28 @@
                 }
             });
 
-            // --- اسکریپت‌های مربوط به محصول دیجیتال ---
-            // پارامتر isInitialLoad برای جلوگیری از صفر شدن خودکار موجودی در هنگام لود صفحه ویرایش است
-            function toggleDigitalSection(isInitialLoad = false) {
-                if ($('#flexSwitchIsDigital').is(':checked')) {
-                    $('#digitalFileSection').slideDown();
-                    // اگر کاربر به صورت دستی تغییر داد، موجودی صفر شود
-                    if (!isInitialLoad) {
-                        $('#StockInput').val('0');
-                    }
-                    $('#StockInput').prop('readonly', true);
-                } else {
-                    $('#digitalFileSection').slideUp();
-                    $('#StockInput').prop('readonly', false);
-                }
-            }
+        // ==========================================
+        // D.14.8.3-B
+        // Digital Product Section - Initial State
+        // ==========================================
+
+        const isDigitalProduct = @Json.Serialize(Model.IsDigital);
+
+        if (isDigitalProduct) {
+            $('#digitalFileSection').show();
+        } else {
+            $('#digitalFileSection').hide();
+        }
+
+        // Initial state
+        toggleDigitalSection();
+
+        // Digital product switch
+        $('#flexSwitchIsDigital').on('change', function () {
+
+            toggleDigitalSection();
+
+        });
 
             // اجرا هنگام لود صفحه
             toggleDigitalSection(true);

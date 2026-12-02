@@ -20,7 +20,7 @@
             <th class="fw-semibold text-center fs-6">برند</th>
             <th class="fw-semibold text-center fs-6">نوع</th>
             <th class="fw-semibold text-center fs-6">قیمت پایه (تومان)</th>
-            <th class="fw-semibold text-center fs-6">موجودی ثبت‌شده پایه</th>
+            <th class="fw-semibold text-center fs-6">موجودی انبار</th>
             <th class="fw-semibold text-end fs-6">وضعیت</th>
             <th class="fw-semibold text-end fs-6">عملیات</th>
         </tr>
@@ -40,6 +40,7 @@
                     {
                         <span class="badge badge-light-secondary">بدون تصویر</span>
                     }
+                
                 </td>
                 <td class="text-start fs-6 fw-semibold">@item.Title</td>
                 <td class="text-center fs-6">@(string.IsNullOrWhiteSpace(item.CategoryName) ? "ندارد" : item.CategoryName)</td>
@@ -53,25 +54,105 @@
                     {
                         <span class="fw-bold fs-6 badge badge-light-primary">فیزیکی</span>
                     }
+                
                 </td>
                 <td class="text-center fs-6" dir="ltr">@item.Price.ToString("N0")</td>
+                <!-- ========================================== -->
+                <!-- Central Warehouse Inventory -->
+                <!-- D.14.7.1-C -->
+                <!-- ========================================== -->
                 <td class="text-center fs-6">
                     @if (item.IsDigital)
                     {
-                        <span class="badge badge-light-info fw-bold fs-6">نامرتبط</span>
+                        // ======================================
+                        // Digital Product
+                        // ======================================
+
+                        <span class="badge badge-light-info fw-bold fs-6">
+                            نامرتبط
+                        </span>
                     }
-                    else if (item.Stock <= 0)
+                    else if (item.HasVariants)
                     {
-                        <span class="badge badge-light-danger fw-bold fs-6">صفر</span>
-                    }
-                    else if (item.Stock < 5)
-                    {
-                        <span class="badge badge-light-warning fw-bold fs-6">@item.Stock (کم)</span>
+                        // ======================================
+                        // Physical Product With Variants
+                        // ======================================
+
+                        @if (!item.CentralAvailableStock.HasValue)
+                        {
+                            <span class="badge badge-light-secondary fw-semibold fs-7">
+                                متصل‌نشده به انبار
+                            </span>
+                        }
+                        else
+                        {
+                            int availableStock =
+                            item.CentralAvailableStock.Value;
+
+                            int actualStock =
+                            item.CentralStock ?? 0;
+
+                            int reservedStock =
+                            item.CentralReservedStock ?? 0;
+
+                            <div class="d-flex flex-column align-items-center gap-1">
+
+                                @if (availableStock <= 0)
+                                {
+                                    <span class="badge badge-light-danger fw-bold fs-6">
+                                        ناموجود
+                                    </span>
+                                }
+                                else if (availableStock < 5)
+                                {
+                                    <span class="badge badge-light-warning fw-bold fs-6">
+                                        @availableStock.ToString("N0") عدد
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-light-success fw-bold fs-6">
+                                        @availableStock.ToString("N0") عدد
+                                    </span>
+                                }
+
+                                <span class="text-muted fs-8"
+                                      title="موجودی واقعی و رزروشده در انبار مرکزی">
+
+                                    واقعی:
+                                    @actualStock.ToString("N0")
+
+                                    |
+
+                                    رزرو:
+                                    @reservedStock.ToString("N0")
+
+                                </span>
+
+                            </div>
+                        }
                     }
                     else
                     {
-                        <span class="badge badge-light-success fw-bold fs-6">@item.Stock</span>
+                        // ======================================
+                        // Physical Product Without Variants
+                        // ======================================
+
+                        // برای محصول بدون تنوع هنوز مسیر
+                        // موجودی مرکزی تعیین نشده است.
+                        //
+                        // بنابراین موجودی قدیمی Product.Stock
+                        // را به‌عنوان موجودی قابل فروش
+                        // نمایش نمی‌دهیم.
+
+                        <span class="badge badge-light-secondary fw-semibold fs-7"
+                              title="موجودی این محصول هنوز به انبار مرکزی متصل نشده است.">
+
+                            اتصال انبار تعیین‌نشده
+
+                        </span>
                     }
+
                 </td>
                 <td class="text-end">
                     <div class="form-check form-switch form-check-custom form-check-solid justify-content-end">

@@ -149,38 +149,447 @@
         loadTrashData();
     }
 
-    function confirmDelete(id) {
-        if (pending || !Number.isInteger(Number(id)) || Number(id) <= 0) return;
-        if (!window.confirm('این محصول به زباله‌دان منتقل شود؟')) return;
+    // ==========================================
+    // D.14.8.2-C.3
+    // Product Soft Delete Confirmation
+    // SweetAlert2 + AJAX + Toastr
+    // ==========================================
+
+    async function confirmDelete(id) {
+
+        const productId = Number(id);
+
+        if (
+            pending ||
+            !Number.isInteger(productId) ||
+            productId <= 0
+        ) {
+            return;
+        }
+
         pending = true;
-        showBusy(true);
-        ajaxPost(config.deleteUrl || '/Administrator/Product/Delete', { id: id })
-            .done(function (response) {
-                if (response?.success) {
-                    notify('success', response.message || 'محصول به زباله‌دان منتقل شد.');
-                    reloadTable();
-                    updateDeletedCount();
-                } else notify('error', response?.message || 'حذف محصول ناموفق بود.');
-            }).fail(function (xhr) {
-                if (xhr?.status) notify('error', 'خطای ارتباط با سرور هنگام حذف محصول.');
-            }).always(function () { pending = false; showBusy(false); });
+
+        try {
+
+            // ==================================
+            // 1. Confirmation Dialog
+            // ==================================
+
+            let isConfirmed = false;
+
+            if (
+                window.Swal &&
+                typeof window.Swal.fire === 'function'
+            ) {
+
+                const result = await window.Swal.fire({
+
+                    title: 'انتقال محصول به زباله‌دان',
+
+                    html: `
+                    <div class="text-center">
+
+                        <div class="fw-semibold fs-5 mb-3">
+                            آیا از انتقال این محصول
+                            به زباله‌دان اطمینان دارید؟
+                        </div>
+
+                        <div class="text-muted fs-7">
+                            در صورت وجود موجودی یا
+                            رزرو کالا، عملیات حذف
+                            توسط سیستم متوقف می‌شود.
+                        </div>
+
+                    </div>
+                `,
+
+                    icon: 'warning',
+
+                    showCancelButton: true,
+
+                    confirmButtonText: 'بله، منتقل شود',
+
+                    cancelButtonText: 'انصراف',
+
+                    reverseButtons: true,
+
+                    buttonsStyling: false,
+
+                    customClass: {
+
+                        confirmButton:
+                            'btn btn-danger fw-bold',
+
+                        cancelButton:
+                            'btn btn-light fw-bold me-3'
+
+                    },
+
+                    allowOutsideClick: false,
+
+                    allowEscapeKey: true,
+
+                    focusCancel: true
+
+                });
+
+                isConfirmed = result.isConfirmed === true;
+
+            } else {
+
+                isConfirmed = window.confirm(
+                    'آیا از انتقال این محصول ' +
+                    'به زباله‌دان اطمینان دارید؟'
+                );
+
+            }
+
+            // ==================================
+            // 2. Cancel Operation
+            // ==================================
+
+            if (!isConfirmed) {
+                return;
+            }
+
+            // ==================================
+            // 3. Send AJAX Request
+            // ==================================
+
+            showBusy(true);
+
+            const response = await ajaxPost(
+
+                config.deleteUrl ||
+                '/Administrator/Product/Delete',
+
+                {
+                    id: productId
+                }
+
+            );
+
+            // ==================================
+            // 4. Handle Server Response
+            // ==================================
+
+            if (!response || response.success !== true) {
+
+                notify(
+                    'error',
+                    response?.message ||
+                    'امکان انتقال محصول به زباله‌دان وجود ندارد.'
+                );
+
+                return;
+            }
+
+            // ==================================
+            // 5. Success
+            // ==================================
+
+            notify(
+                'success',
+                response.message ||
+                'محصول با موفقیت به زباله‌دان منتقل شد.'
+            );
+
+            // ==================================
+            // 6. Synchronize Product Table
+            // ==================================
+
+            await reloadTable();
+
+            updateDeletedCount();
+
+        } catch (error) {
+
+            notify(
+                'error',
+                'امکان تأیید نتیجه عملیات وجود ندارد. ' +
+                'فهرست محصولات مجدداً بررسی می‌شود.'
+            );
+
+            // A failed HTTP response does not
+            // necessarily mean the server failed
+            // to save the operation.
+
+            await reloadTable();
+
+            updateDeletedCount();
+
+        } finally {
+
+            pending = false;
+
+            showBusy(false);
+
+        }
     }
 
-    function toggleStatus(id, element) {
-        if (pending || !element) return;
-        const nextChecked = Boolean(element.checked);
+    // ==========================================
+    // D.14.8.2-B
+    // Professional Product Status Toggle
+    // SweetAlert2 + AJAX + Server Synchronization
+    // ==========================================
+
+    async function toggleStatus(id, element) {
+
+        if (!element) {
+            return;
+        }
+
+        // ======================================
+        // 1. Validate Request
+        // ======================================
+
+        const productId = Number(id);
+
+        const requestedStatus = Boolean(element.checked);
+
+        const previousStatus = !requestedStatus;
+
+        // Restore the visual state immediately.
+        // The server has not confirmed the change.
+
+        element.checked = previousStatus;
+
+        if (
+            pending ||
+            !Number.isInteger(productId) ||
+            productId <= 0
+        ) {
+            return;
+        }
+
+        // ======================================
+        // 2. Identify Product
+        // ======================================
+
+        const productName = (
+            element.getAttribute('aria-label') || ''
+        )
+            .replace(/^تغییر وضعیت\s*/, '')
+            .trim() || 'محصول انتخاب‌شده';
+
+        const isActivating = requestedStatus;
+
+        const actionTitle = isActivating
+            ? 'فعال‌سازی محصول'
+            : 'غیرفعال‌سازی محصول';
+
+        const actionText = isActivating
+            ? 'آیا از فعال‌سازی این محصول اطمینان دارید؟'
+            : 'آیا از غیرفعال‌سازی این محصول اطمینان دارید؟';
+
+        // ======================================
+        // 3. Lock Current Operation
+        // ======================================
+
+        pending = true;
+
         element.disabled = true;
-        ajaxPost(config.toggleStatusUrl || '/Administrator/Product/ToggleStatus', { id: id })
-            .done(function (response) {
-                if (response?.success) notify('success', response.message || 'وضعیت محصول تغییر کرد.');
-                else {
-                    element.checked = !nextChecked;
-                    notify('error', response?.message || 'تغییر وضعیت ناموفق بود.');
+
+        try {
+
+            // ==================================
+            // 4. Confirmation Dialog
+            // ==================================
+
+            let isConfirmed = false;
+
+            if (
+                window.Swal &&
+                typeof window.Swal.fire === 'function'
+            ) {
+
+                const result = await window.Swal.fire({
+
+                    title: actionTitle,
+
+                    html: `
+                    <div class="text-center">
+
+                        <div class="fw-bold fs-5 mb-3">
+                            ${actionText}
+                        </div>
+
+                        <div class="text-muted fs-6">
+                            نام محصول:
+                        </div>
+
+                        <div class="fw-semibold fs-5 mt-2"
+                             id="swal-product-name">
+                        </div>
+
+                    </div>
+                `,
+
+                    icon: isActivating
+                        ? 'question'
+                        : 'warning',
+
+                    showCancelButton: true,
+
+                    confirmButtonText: isActivating
+                        ? 'بله، فعال شود'
+                        : 'بله، غیرفعال شود',
+
+                    cancelButtonText: 'انصراف',
+
+                    reverseButtons: true,
+
+                    buttonsStyling: false,
+
+                    customClass: {
+
+                        confirmButton: isActivating
+                            ? 'btn btn-success fw-bold'
+                            : 'btn btn-danger fw-bold',
+
+                        cancelButton:
+                            'btn btn-light fw-bold me-3'
+
+                    },
+
+                    allowOutsideClick: false,
+
+                    allowEscapeKey: true,
+
+                    focusCancel: true,
+
+                    didOpen: () => {
+
+                        const nameElement =
+                            document.getElementById(
+                                'swal-product-name'
+                            );
+
+                        if (nameElement) {
+                            nameElement.textContent = productName;
+                        }
+
+                    }
+
+                });
+
+                isConfirmed = result.isConfirmed === true;
+
+            } else {
+
+                // Fallback when SweetAlert2 is unavailable.
+
+                isConfirmed = window.confirm(
+                    `${actionTitle}\n\n` +
+                    `${productName}\n\n` +
+                    `${actionText}`
+                );
+
+            }
+
+            // ==================================
+            // 5. Cancel Operation
+            // ==================================
+
+            if (!isConfirmed) {
+
+                element.checked = previousStatus;
+
+                return;
+            }
+
+            // ==================================
+            // 6. Send AJAX Request
+            // ==================================
+
+            showBusy(true);
+
+            const response = await ajaxPost(
+
+                config.toggleStatusUrl ||
+                '/Administrator/Product/ToggleStatus',
+
+                {
+                    id: productId
                 }
-            }).fail(function (xhr) {
-                element.checked = !nextChecked;
-                if (xhr?.status) notify('error', 'خطای ارتباط با سرور هنگام تغییر وضعیت.');
-            }).always(function () { element.disabled = false; });
+
+            );
+
+            // ==================================
+            // 7. Handle Server Response
+            // ==================================
+
+            if (!response || response.success !== true) {
+
+                element.checked = previousStatus;
+
+                notify(
+                    'error',
+                    response?.message ||
+                    'تغییر وضعیت محصول انجام نشد.'
+                );
+
+                return;
+            }
+
+            // ==================================
+            // 8. Success
+            // ==================================
+
+            element.checked = requestedStatus;
+
+            notify(
+                'success',
+                response.message ||
+                'وضعیت محصول با موفقیت تغییر کرد.'
+            );
+
+            // ==================================
+            // 9. Synchronize Product Table
+            // ==================================
+
+            // The existing reloadTable method
+            // retrieves the updated data via AJAX.
+            //
+            // No full browser refresh is required.
+
+            await reloadTable();
+
+        } catch (error) {
+
+            // ==================================
+            // 10. Handle Communication Errors
+            // ==================================
+
+            element.checked = previousStatus;
+
+            notify(
+                'error',
+                'امکان تأیید وضعیت نهایی محصول وجود ندارد. ' +
+                'فهرست محصولات مجدداً بررسی می‌شود.'
+            );
+
+            // A network failure does not always mean
+            // that the server failed to save the change.
+            //
+            // Reload the table to retrieve the latest
+            // persisted state.
+
+            await reloadTable();
+
+        } finally {
+
+            // ==================================
+            // 11. Release Operation Lock
+            // ==================================
+
+            pending = false;
+
+            element.disabled = false;
+
+            showBusy(false);
+
+        }
     }
 
     function restoreProduct(id) {

@@ -6,6 +6,8 @@ using Gbook.Web.Areas.Administrator.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using PooshakAhmadi.Domain.Entities;
 
 namespace Gbook.Web.Areas.Administrator.Controllers
 {
@@ -24,36 +26,24 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             _context = context;
         }
 
+        [HttpGet]
         [Authorize(Policy = Permissions.Products.Index)]
         public async Task<IActionResult> Index()
         {
             try
             {
-                var products = await _unitOfWork.Repository<Product>().GetAllAsync(
-                    filter: p => p.IsDeleted == false,
-                    includeProperties: "Category,SpecialOffer,Brand"
-                );
-
-                var model = products.Select(p => new ProductListViewModel
-                {
-                    Id = p.Id,
-                    Title = p.Title,
-                    CategoryName = p.Category?.Name,
-                    BrandName = p.Brand?.Title,
-                    IsDigital = p.IsDigital,
-                    ImageUrl = p.ImageUrl,
-                    Price = p.Price,
-                    Stock = p.Stock,
-                    IsActive = p.IsActive,
-                    HasSpecialOffer = p.SpecialOffer != null
-                }).ToList();
+                var model = await LoadProductListAsync();
 
                 return View(model);
             }
             catch (Exception)
             {
-                TempData["ErrorMessage"] = "در بارگذاری لیست محصولات خطایی رخ داد. لطفاً مجدداً تلاش کنید.";
-                return View(new List<ProductListViewModel>());
+                TempData["ErrorMessage"] =
+                    "در بارگذاری لیست محصولات خطایی رخ داد. " +
+                    "لطفاً مجدداً تلاش کنید.";
+
+                return View(
+                    new List<ProductListViewModel>());
             }
         }
 
@@ -61,27 +51,199 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Policy = Permissions.Products.Index)]
         public async Task<IActionResult> LoadTable()
         {
-            var products = await _unitOfWork.Repository<Product>().GetAllAsync(
-                filter: p => p.IsDeleted == false,
-                includeProperties: "Category,SpecialOffer,Brand"
-            );
+            var model = await LoadProductListAsync();
 
-            var model = products.Select(p => new ProductListViewModel
-            {
-                Id = p.Id,
-                Title = p.Title,
-                CategoryName = p.Category?.Name,
-                BrandName = p.Brand?.Title,
-                IsDigital = p.IsDigital,
-                ImageUrl = p.ImageUrl,
-                Price = p.Price,
-                Stock = p.Stock,
-                IsActive = p.IsActive,
-                HasSpecialOffer = p.SpecialOffer != null
-            }).ToList();
-
-            return PartialView("_ProductList", model);
+            return PartialView(
+                "_ProductList",
+                model);
         }
+
+        private async Task<List<ProductListViewModel>>LoadProductListAsync()
+        {
+            // ======================================
+            // 1. Load Existing Products
+            // ======================================
+
+            var products = await _unitOfWork
+                .Repository<Product>()
+                .GetAllAsync(
+                    filter: p => p.IsDeleted == false,
+                    includeProperties: "Category,SpecialOffer,Brand"
+                );
+
+
+            // ======================================
+            // 2. Prepare Product List
+            // ======================================
+
+            var model = products
+                .Select(p => new ProductListViewModel
+                {
+                    Id = p.Id,
+
+                    Title = p.Title,
+
+                    CategoryName = p.Category?.Name,
+
+                    BrandName = p.Brand?.Title,
+
+                    IsDigital = p.IsDigital,
+
+                    ImageUrl = p.ImageUrl,
+
+                    Price = p.Price,
+
+                    // Legacy stock is preserved.
+                    Stock = p.Stock,
+
+                    IsActive = p.IsActive,
+
+                    HasSpecialOffer =
+                        p.SpecialOffer != null,
+
+                    HasVariants = p.HasVariants,
+
+                    CentralStock = null,
+
+                    CentralReservedStock = null,
+
+                    CentralAvailableStock = null
+                })
+                .ToList();
+
+
+            // ======================================
+            // 3. Identify Products With Variants
+            // ======================================
+
+            var productIds = model
+                .Where(x =>
+                    !x.IsDigital &&
+                    x.HasVariants)
+                .Select(x => x.Id)
+                .ToList();
+
+
+            if (productIds.Count == 0)
+            {
+                return model;
+            }
+
+
+            // ======================================
+            // 4. Load Central Warehouse Inventory
+            // ======================================
+
+            // موجودی مرکزی را یک‌بار و به‌صورت
+            // گروهی برای تمام محصولات دریافت می‌کنیم.
+            //
+            // این گزارش مدیریتی است؛ بنابراین
+            // محصولات و SKUهای منتشرنشده نیز
+            // در گزارش موجودی فیزیکی لحاظ می‌شوند.
+            //
+            // رکوردهای حذف‌شده محاسبه نمی‌شوند.
+
+            var inventoryTotals = await _context
+                .WarehouseInventories
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(x =>
+                    !x.IsDeleted &&
+
+                    !x.Warehouse.IsDeleted &&
+
+                    !x.ProductVariant.IsDeleted &&
+
+                    !x.ProductVariant.Product.IsDeleted &&
+
+                    productIds.Contains(
+                        x.ProductVariant.ProductId))
+                .GroupBy(x =>
+                    x.ProductVariant.ProductId)
+                .Select(g => new
+                {
+                    ProductId = g.Key,
+
+                    TotalStock =
+                        g.Sum(x => (long)x.Stock),
+
+                    TotalReservedStock =
+                        g.Sum(x => (long)x.ReservedStock)
+                })
+                .ToListAsync();
+
+
+            // ======================================
+            // 5. Create Inventory Lookup
+            // ======================================
+
+            var inventoryLookup = inventoryTotals
+                .ToDictionary(
+                    x => x.ProductId,
+                    x => new
+                    {
+                        x.TotalStock,
+                        x.TotalReservedStock,
+
+                        TotalAvailableStock =
+                            x.TotalStock -
+                            x.TotalReservedStock
+                    });
+
+
+            // ======================================
+            // 6. Apply Inventory To ViewModel
+            // ======================================
+
+            foreach (var product in model)
+            {
+                if (product.IsDigital ||
+                    !product.HasVariants)
+                {
+                    continue;
+                }
+
+                if (!inventoryLookup.TryGetValue(
+                        product.Id,
+                        out var inventory))
+                {
+                    // محصول دارای تنوع است، اما هنوز
+                    // رکورد موجودی مرکزی ندارد.
+
+                    product.CentralStock = null;
+
+                    product.CentralReservedStock = null;
+
+                    product.CentralAvailableStock = null;
+
+                    continue;
+                }
+
+                // ViewModel uses int.
+                // Prevent silent overflow.
+
+                product.CentralStock = checked(
+                    (int)inventory.TotalStock);
+
+                product.CentralReservedStock = checked(
+                    (int)inventory.TotalReservedStock);
+
+                product.CentralAvailableStock = checked(
+                    (int)inventory.TotalAvailableStock);
+            }
+
+
+            // ======================================
+            // 7. Return Final Product List
+            // ======================================
+
+            return model;
+        }
+
+        // ==========================================
+        // D.14.8.1-B
+        // Product Publication Validation
+        // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -90,23 +252,243 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         {
             try
             {
-                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
-                if (product == null)
+                // ======================================
+                // 1. Load Product
+                // ======================================
+
+                var product = await _unitOfWork
+                    .Repository<Product>()
+                    .GetByIdAsync(id);
+
+                if (product == null || product.IsDeleted)
                 {
-                    return Json(new { success = false, message = "محصول مورد نظر یافت نشد." });
+                    return Json(new
+                    {
+                        success = false,
+                        message = "محصول مورد نظر یافت نشد."
+                    });
                 }
 
-                product.IsActive = !product.IsActive;
 
-                _unitOfWork.Repository<Product>().Update(product);
+                // ======================================
+                // 2. Deactivate Product
+                // ======================================
+
+                // غیرفعال‌سازی نیازی به بررسی
+                // شرایط انتشار یا موجودی ندارد.
+
+                if (product.IsActive)
+                {
+                    product.IsActive = false;
+
+                    _unitOfWork
+                        .Repository<Product>()
+                        .Update(product);
+
+                    await _unitOfWork.SaveChangesAsync();
+
+                    return Json(new
+                    {
+                        success = true,
+                        message = "محصول با موفقیت غیرفعال شد."
+                    });
+                }
+
+
+                // ======================================
+                // 3. Validate Product Information
+                // ======================================
+
+                if (string.IsNullOrWhiteSpace(product.Title))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "برای فعال‌سازی محصول، عنوان معتبر الزامی است."
+                    });
+                }
+
+                if (string.IsNullOrWhiteSpace(product.Slug))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "برای فعال‌سازی محصول، شناسه آدرس (Slug) الزامی است."
+                    });
+                }
+
+                if (product.Price <= 0)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "برای فعال‌سازی محصول، قیمت پایه باید بیشتر از صفر باشد."
+                    });
+                }
+
+                if (product.DiscountedPrice.HasValue &&
+                    (product.DiscountedPrice.Value <= 0 ||
+                     product.DiscountedPrice.Value >= product.Price))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "قیمت تخفیفی باید مثبت و کمتر از قیمت پایه محصول باشد."
+                    });
+                }
+
+
+                // ======================================
+                // 4. Validate Product Image
+                // ======================================
+
+                if (string.IsNullOrWhiteSpace(product.ImageUrl))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "برای انتشار محصول، ثبت تصویر اصلی الزامی است."
+                    });
+                }
+
+
+                // ======================================
+                // 5. Validate Category
+                // ======================================
+
+                var categoryIsValid = await _context
+                    .Set<Category>()
+                    .AsNoTracking()
+                    .AnyAsync(x =>
+                        x.Id == product.CategoryId &&
+                        x.IsActive &&
+                        !x.IsDeleted &&
+                        (
+                            !string.IsNullOrEmpty(x.Title) ||
+                            !string.IsNullOrEmpty(x.Name)
+                        ));
+
+                if (!categoryIsValid)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "دسته‌بندی محصول معتبر یا فعال نیست."
+                    });
+                }
+
+
+                // ======================================
+                // 6. Validate Brand
+                // ======================================
+
+                var brandIsValid = await _context
+                    .Set<Brand>()
+                    .AsNoTracking()
+                    .AnyAsync(x =>
+                        x.Id == product.BrandId &&
+                        x.IsActive &&
+                        !x.IsDeleted &&
+                        !string.IsNullOrEmpty(x.Title));
+
+                if (!brandIsValid)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "برند محصول معتبر یا فعال نیست."
+                    });
+                }
+
+
+                // ======================================
+                // 7. Validate Digital Product
+                // ======================================
+
+                if (product.IsDigital)
+                {
+                    if (string.IsNullOrWhiteSpace(product.FileUrl))
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = "برای فعال‌سازی محصول دانلودی، فایل محصول الزامی است."
+                        });
+                    }
+                }
+
+
+                // ======================================
+                // 8. Validate Product Variants
+                // ======================================
+
+                if (!product.IsDigital && product.HasVariants)
+                {
+                    var hasValidVariant = await _context
+                        .Set<ProductVariant>()
+                        .AsNoTracking()
+                        .AnyAsync(x =>
+                            x.ProductId == product.Id &&
+                            x.IsActive &&
+                            !x.IsDeleted &&
+                            !string.IsNullOrEmpty(x.SKU) &&
+                            x.Price > 0 &&
+                            (
+                                !x.DiscountedPrice.HasValue ||
+                                (
+                                    x.DiscountedPrice.Value > 0 &&
+                                    x.DiscountedPrice.Value < x.Price
+                                )
+                            ));
+
+                    if (!hasValidVariant)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message =
+                                "برای فعال‌سازی این محصول، حداقل یک تنوع فعال " +
+                                "با SKU و قیمت معتبر الزامی است."
+                        });
+                    }
+                }
+
+
+                // ======================================
+                // 9. Activate Product
+                // ======================================
+
+                // موجودی انبار در این مرحله
+                // تغییر یا رزرو نمی‌شود.
+
+                product.IsActive = true;
+
+                _unitOfWork
+                    .Repository<Product>()
+                    .Update(product);
+
                 await _unitOfWork.SaveChangesAsync();
 
-                string statusMessage = product.IsActive ? "محصول با موفقیت فعال شد." : "محصول با موفقیت غیرفعال شد.";
-                return Json(new { success = true, message = statusMessage });
+
+                // ======================================
+                // 10. Return Success
+                // ======================================
+
+                return Json(new
+                {
+                    success = true,
+                    message = "محصول با موفقیت فعال شد."
+                });
             }
             catch (Exception)
             {
-                return Json(new { success = false, message = "در تغییر وضعیت محصول خطایی رخ داد." });
+                return Json(new
+                {
+                    success = false,
+                    message =
+                        "در تغییر وضعیت محصول خطایی رخ داد. " +
+                        "لطفاً مجدداً تلاش کنید."
+                });
             }
         }
 
@@ -280,6 +662,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 CurrentImageUrl = product.ImageUrl,
                 Stock = product.Stock,
                 IsActive = product.IsActive,
+                IsDigital = product.IsDigital,
                 CategoryId = product.CategoryId,
                 BrandId = product.BrandId
             };
@@ -295,41 +678,125 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
         // 5. عملیات ویرایش محصول (POST)
         // ==========================================
+        // ==========================================
+        // D.14.8.1-A
+        // Edit Product Base Information (POST)
+        // Protect Central Inventory And Publication
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Products.Edit)]
         public async Task<IActionResult> Edit(ProductFormViewModel model)
         {
+            // ======================================
+            // 1. Remove Display-Only Validation
+            // ======================================
+
             ModelState.Remove("Categories");
             ModelState.Remove("ImageFile");
             ModelState.Remove("CurrentImageUrl");
 
+
+            // ======================================
+            // 2. Validate Model
+            // ======================================
+
             if (!ModelState.IsValid)
             {
                 await PopulateDropdownsAsync(model);
-                var brands = await _unitOfWork.Repository<Brand>().GetAllAsync(b => b.IsActive == true);
-                ViewBag.Brands = new SelectList(brands, "Id", "Title", model.BrandId);
+
+                var brands = await _unitOfWork
+                    .Repository<Brand>()
+                    .GetAllAsync(b => b.IsActive == true);
+
+                ViewBag.Brands = new SelectList(
+                    brands,
+                    "Id",
+                    "Title",
+                    model.BrandId
+                );
+
                 return View(model);
             }
 
-            var product = await _unitOfWork.Repository<Product>().GetAsync(
-                filter: p => p.Id == model.Id
-            );
+
+            // ======================================
+            // 3. Load Existing Product
+            // ======================================
+
+            var product = await _unitOfWork
+                .Repository<Product>()
+                .GetAsync(
+                    filter: p => p.Id == model.Id &&
+                                 !p.IsDeleted
+                );
 
             if (product == null)
+            {
                 return NotFound();
+            }
+
+
+            // ======================================
+            // 4. Update Base Information
+            // ======================================
 
             product.Title = model.Title;
+
             product.Slug = model.Slug;
+
             product.Description = model.Description;
+
             product.ShortDescription = model.ShortDescription;
+
             product.TableOfContents = model.TableOfContents;
+
             product.Price = model.Price;
+
             product.DiscountedPrice = model.DiscountedPrice;
-            product.Stock = model.Stock;
-            product.IsActive = model.IsActive;
+
             product.CategoryId = model.CategoryId;
+
             product.BrandId = model.BrandId;
+
+
+            // ======================================
+            // 5. Protect Central Inventory
+            // ======================================
+
+            // IMPORTANT:
+            //
+            // Product.Stock is a legacy property.
+            //
+            // Central inventory is managed through:
+            //
+            // WarehouseInventory
+            // CentralInventoryService
+            //
+            // Never update Product.Stock here.
+            //
+            // The existing database value is preserved.
+
+
+            // ======================================
+            // 6. Protect Publication Status
+            // ======================================
+
+            // IMPORTANT:
+            //
+            // Product activation/deactivation must
+            // be handled through ToggleStatus.
+            //
+            // Never update Product.IsActive here.
+            //
+            // The existing publication status
+            // is preserved.
+
+
+            // ======================================
+            // 7. Update Product Image
+            // ======================================
 
             if (model.ImageFile != null)
             {
@@ -337,34 +804,139 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 {
                     _fileService.DeleteFile(product.ImageUrl);
                 }
-                product.ImageUrl = await _fileService.UploadFileAsync(model.ImageFile, "products");
+
+                product.ImageUrl = await _fileService
+                    .UploadFileAsync(
+                        model.ImageFile,
+                        "products"
+                    );
             }
 
-            _unitOfWork.Repository<Product>().Update(product);
+
+            // ======================================
+            // 8. Save Product Changes
+            // ======================================
+
+            _unitOfWork
+                .Repository<Product>()
+                .Update(product);
+
             await _unitOfWork.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "ویرایش محصول انجام شد.";
+
+            // ======================================
+            // 9. Return Success
+            // ======================================
+
+            TempData["SuccessMessage"] =
+                "اطلاعات پایه محصول با موفقیت ویرایش شد.";
+
             return RedirectToAction(nameof(Index));
         }
 
         // ==========================================
-        // اصلاح: عملیات انتقال به زباله‌دان (Soft Delete)
+        // D.14.8.2-C.2
+        // Product Soft Delete - Inventory Protection
         // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Products.Delete)]
         public async Task<IActionResult> Delete(int id)
         {
-            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
-            if (product == null)
-                return Json(new { success = false, message = "محصول مورد نظر یافت نشد." });
+            try
+            {
+                // ======================================
+                // 1. Validate Product
+                // ======================================
 
-            product.IsDeleted = true;
+                var product = await _unitOfWork
+                    .Repository<Product>()
+                    .GetByIdAsync(id);
 
-            _unitOfWork.Repository<Product>().Update(product);
-            await _unitOfWork.SaveChangesAsync();
+                if (product == null || product.IsDeleted)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "محصول مورد نظر یافت نشد."
+                    });
+                }
 
-            return Json(new { success = true, message = "محصول حذف شده به زباله‌دان منتقل شد." });
+                // ======================================
+                // 2. Check Central Inventory
+                // ======================================
+
+                // بررسی موجودی تمام SKUهای محصول
+                // در تمام انبارها.
+                //
+                // IgnoreQueryFilters:
+                // جلوگیری از نادیده گرفتن رکوردهای
+                // دارای وضعیت غیرفعال یا حذف نرم.
+                //
+                // برای جلوگیری از حذف اشتباه،
+                // موجودی ثبت‌شده در هر انبار بررسی می‌شود.
+
+                var hasStockOrReservation = await _context
+                    .WarehouseInventories
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .AnyAsync(x =>
+                        x.ProductVariant.ProductId == id &&
+                        (
+                            x.Stock > 0 ||
+                            x.ReservedStock > 0
+                        ));
+
+                // ======================================
+                // 3. Prevent Unsafe Deletion
+                // ======================================
+
+                if (hasStockOrReservation)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message =
+                            "امکان حذف این محصول وجود ندارد؛ " +
+                            "حداقل یکی از تنوع‌های کالا دارای " +
+                            "موجودی یا رزرو ثبت‌شده در انبار است."
+                    });
+                }
+
+                // ======================================
+                // 4. Soft Delete Product
+                // ======================================
+
+                product.IsDeleted = true;
+
+                _unitOfWork
+                    .Repository<Product>()
+                    .Update(product);
+
+                await _unitOfWork.SaveChangesAsync();
+
+                // ======================================
+                // 5. Return Success
+                // ======================================
+
+                return Json(new
+                {
+                    success = true,
+                    message =
+                        "محصول با موفقیت به زباله‌دان منتقل شد."
+                });
+            }
+            catch (Exception)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message =
+                        "در بررسی یا حذف محصول خطایی رخ داد. " +
+                        "لطفاً مجدداً تلاش کنید."
+                });
+            }
         }
 
         // ==========================================
@@ -483,7 +1055,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     return Json(new { success = false, message = "محصول مورد نظر یافت نشد." });
 
                 product.IsDeleted = false;
-                product.IsActive = true;
+                product.IsActive = false;
 
                 _unitOfWork.Repository<Product>().Update(product);
                 await _unitOfWork.SaveChangesAsync();
@@ -499,38 +1071,51 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
         // اصلاح: پیدا کردن رکورد برای حذف فیزیکی (تغییر مهم)
         // ==========================================
+        // ==========================================
+        // D.14.8.2-D.1
+        // Hard Delete Protection
+        // Demo Phase - Server-Side Restriction
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Products.HardDelete)]
-        public async Task<IActionResult> HardDelete(int id)
+        public IActionResult HardDelete(int id)
         {
-            try
+            // ======================================
+            // 1. Validate Product ID
+            // ======================================
+
+            if (id <= 0)
             {
-                // پیدا کردن محصولِ حذف شده برای پاک کردن دائمی آن
-                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id, ignoreQueryFilters: true);
-
-                if (product == null)
-                    return Json(new { success = false, message = "محصول مورد نظر یافت نشد." });
-
-                if (!string.IsNullOrEmpty(product.ImageUrl))
+                return Json(new
                 {
-                    _fileService.DeleteFile(product.ImageUrl);
-                }
-
-                if (product.IsDigital && !string.IsNullOrEmpty(product.FileUrl))
-                {
-                    _fileService.DeleteFile(product.FileUrl);
-                }
-
-                _unitOfWork.Repository<Product>().HardDelete(product); // تغییر به متد جدید
-                await _unitOfWork.SaveChangesAsync();
-
-                return Json(new { success = true, message = "محصول برای همیشه حذف شد." });
+                    success = false,
+                    message = "شناسه محصول معتبر نیست."
+                });
             }
-            catch (Exception)
+
+            // ======================================
+            // 2. Protect Product Dependencies
+            // ======================================
+
+            // حذف دائمی محصولات در مرحله دمو
+            // غیرفعال است.
+            //
+            // دلیل:
+            // محافظت از SKUها، موجودی مرکزی،
+            // تاریخچه گردش انبار و سفارش‌ها.
+            //
+            // این محدودیت در سمت سرور اعمال
+            // می‌شود و به JavaScript وابسته نیست.
+
+            return Json(new
             {
-                return Json(new { success = false, message = "امکان حذف دائمی این محصول وجود ندارد زیرا وابستگی‌های دیگری دارد." });
-            }
+                success = false,
+                message =
+                    "حذف دائمی محصولات در نسخه فعلی غیرفعال است. " +
+                    "برای مدیریت محصولات از حذف نرم و بازیابی استفاده کنید."
+            });
         }
 
         // ==========================================
