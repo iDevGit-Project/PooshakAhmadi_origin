@@ -52,207 +52,611 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
         }
 
+        // ==========================================
+        // D.14.9-A.2.2.3
+        // Secure Product Gallery Image Upload
+        // Prevent Orphan Files
+        // ==========================================
+
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.ProductGalleries.AddImage)]
         public async Task<IActionResult> AddImage(int productId, IFormFile file)
         {
+            // ======================================
+            // 1. Validate Request
+            // ======================================
+
+            if (productId <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "شناسه محصول معتبر نیست."
+                });
+            }
+
             if (file == null || file.Length == 0)
-                return Json(new { success = false, message = "لطفاً تصویر را انتخاب کنید." });
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "لطفاً تصویر موردنظر را انتخاب کنید."
+                });
+            }
+
+            // مسیر تصویر جدید برای پاک‌سازی
+            // در صورت شکست ذخیره‌سازی
+
+            string? newImagePath = null;
 
             try
             {
-                // ۱. محاسبه حجم فایل (تبدیل بایت به کیلوبایت یا مگابایت)
-                string fileSizeStr;
-                double sizeInBytes = file.Length;
-                if (sizeInBytes >= 1048576) // بزرگتر مساوی 1 مگابایت
+                // ======================================
+                // 2. Validate Product
+                // ======================================
+
+                var product = await _unitOfWork
+                    .Repository<Product>()
+                    .GetByIdAsync(productId);
+
+                if (product == null || product.IsDeleted)
                 {
-                    fileSizeStr = Math.Round(sizeInBytes / 1048576, 2) + " MB";
+                    return Json(new
+                    {
+                        success = false,
+                        message =
+                            "محصول موردنظر یافت نشد یا حذف شده است."
+                    });
+                }
+
+                // ======================================
+                // 3. Calculate File Size
+                // ======================================
+
+                string fileSizeStr;
+
+                double sizeInBytes = file.Length;
+
+                if (sizeInBytes >= 1048576)
+                {
+                    fileSizeStr =
+                        Math.Round(sizeInBytes / 1048576, 2)
+                        + " MB";
                 }
                 else
                 {
-                    fileSizeStr = Math.Round(sizeInBytes / 1024, 2) + " KB";
+                    fileSizeStr =
+                        Math.Round(sizeInBytes / 1024, 2)
+                        + " KB";
                 }
 
-                // ۲. دریافت تصاویر فعلی محصول برای محاسبه ترتیب نمایش و تصویر اصلی
-                // نکته: متد GetAllAsync یا معادل آن را بر اساس پیاده‌سازی Repository خود تنظیم کنید
-                var existingImages = await _unitOfWork.Repository<ProductImage>()
-                    .GetAllAsync(x => x.ProductId == productId);
+                // ======================================
+                // 4. Load Active Gallery Images
+                // ======================================
 
-                // محاسبه ترتیب نمایش بعدی (اگر عکسی نیست، 1، در غیر این صورت بزرگترین عدد + 1)
-                int nextDisplayOrder = existingImages.Any() ? existingImages.Max(i => i.DisplayOrder) + 1 : 1;
+                var repository =
+                    _unitOfWork.Repository<ProductImage>();
 
-                // اگر این اولین عکسی است که آپلود می‌شود، آن را به عنوان تصویر اصلی در نظر بگیر
+                var existingImages = await repository.GetAllAsync(
+                    x => x.ProductId == productId &&
+                         !x.IsDeleted
+                );
+
+                int nextDisplayOrder =
+                    existingImages.Any()
+                        ? existingImages.Max(x => x.DisplayOrder) + 1
+                        : 1;
+
                 bool isFirstImage = !existingImages.Any();
 
-                // ۳. آپلود فایل و دریافت آدرس
-                var imageUrl = await _fileService.UploadFileAsync(file, "gallery");
+                // ======================================
+                // 5. Upload Image
+                // ======================================
 
-                // ۴. ایجاد نمونه جدید با تمام فیلدها
-                var galleryImg = new ProductImage
+                // FileService validates:
+                //
+                // - File extension
+                // - File size
+                // - Image signature
+                // - Upload destination
+                //
+                // The returned path is relative.
+
+                newImagePath = await _fileService.UploadFileAsync(
+                    file,
+                    "gallery"
+                );
+
+                // ======================================
+                // 6. Prepare Gallery Record
+                // ======================================
+
+                var galleryImage = new ProductImage
                 {
                     ProductId = productId,
-                    ImageUrl = imageUrl,
+
+                    ImageUrl = newImagePath,
+
                     ImageName = file.FileName,
-                    FileSize = fileSizeStr,           // پر کردن حجم فایل
-                    DisplayOrder = nextDisplayOrder,  // پر کردن ترتیب نمایش
-                    IsMain = isFirstImage             // تنظیم وضعیت تصویر اصلی
+
+                    FileSize = fileSizeStr,
+
+                    DisplayOrder = nextDisplayOrder,
+
+                    IsMain = isFirstImage,
+
+                    IsDeleted = false
                 };
 
-                await _unitOfWork.Repository<ProductImage>().AddAsync(galleryImg);
+                // ======================================
+                // 7. Save Database Record
+                // ======================================
+
+                await repository.AddAsync(galleryImage);
+
                 await _unitOfWork.SaveChangesAsync();
 
-                return Json(new { success = true, message = "تصویر با موفقیت آپلود شد." });
-            }
-            catch (Exception ex)
-            {
-                // پیشنهاد: ثبت لاگ خطا در اینجا (مثلاً _logger.LogError)
-                return Json(new { success = false, message = "خطایی در آپلود و ذخیره تصویر رخ داد." });
-            }
-        }
+                // ======================================
+                // 8. Return Success
+                // ======================================
 
-        [HttpPost]
-        [Authorize(Policy = Permissions.ProductGalleries.DeleteImage)]
-        public async Task<IActionResult> DeleteImage(int id)
-        {
-            try
-            {
-                var image = await _unitOfWork.Repository<ProductImage>().GetByIdAsync(id);
-                if (image == null)
+                return Json(new
                 {
-                    return Json(new { success = false, message = "تصویر یافت نشد." });
-                }
+                    success = true,
+                    message = "تصویر با موفقیت به گالری محصول اضافه شد."
+                });
+            }
+            catch (Exception)
+            {
+                // ======================================
+                // 9. Cleanup Uploaded File
+                // ======================================
 
-                // ۱. حذف فایل از هارد دیسک
-                if (!string.IsNullOrWhiteSpace(image.ImageUrl))
+                // اگر فایل جدید آپلود شده باشد،
+                // اما ثبت اطلاعات در دیتابیس شکست بخورد،
+                // فایل جدید پاک‌سازی می‌شود.
+
+                if (!string.IsNullOrWhiteSpace(newImagePath))
                 {
                     try
                     {
-                        _fileService.DeleteFile(image.ImageUrl);
+                        _fileService.DeleteFile(newImagePath);
                     }
                     catch
                     {
-                        // در صورت نیاز به لاگ، اینجا ثبت شود تا مانع پاک شدن رکورد دیتابیس نگردد
+                        // خطای پاک‌سازی نباید
+                        // خطای اصلی را پنهان کند.
                     }
                 }
 
-                // ۲. حذف کامل (Hard Delete) از دیتابیس
-                _unitOfWork.Repository<ProductImage>().HardDelete(image);
-                await _unitOfWork.SaveChangesAsync();
-
-                return Json(new { success = true, message = "تصویر با موفقیت برای همیشه حذف شد." });
-            }
-            catch (Exception ex)
-            {
-                // در محیط پروداکشن بهتر است ex.Message مستقیما به کاربر نمایش داده نشود و لاگ شود
-                return Json(new { success = false, message = "خطایی در حذف تصویر رخ داد: " + ex.Message });
+                return Json(new
+                {
+                    success = false,
+                    message =
+                        "افزودن تصویر به گالری انجام نشد. " +
+                        "لطفاً فایل انتخاب‌شده را بررسی کرده " +
+                        "و مجدداً تلاش کنید."
+                });
             }
         }
 
+        // ==========================================
+        // D.14.9-A.2.2.1
+        // Safe Product Gallery Image Deletion
+        // ==========================================
+
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = Permissions.ProductGalleries.DeleteImage)]
+        public async Task<IActionResult> DeleteImage(int id)
+        {
+            // ======================================
+            // 1. Validate Image ID
+            // ======================================
+
+            if (id <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "شناسه تصویر معتبر نیست."
+                });
+            }
+
+            // ======================================
+            // 2. Load Gallery Image
+            // ======================================
+
+            ProductImage image;
+
+            try
+            {
+                image = await _unitOfWork
+                    .Repository<ProductImage>()
+                    .GetByIdAsync(id);
+            }
+            catch (Exception)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "خطایی در دریافت اطلاعات تصویر رخ داد."
+                });
+            }
+
+            if (image == null)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "تصویر موردنظر یافت نشد."
+                });
+            }
+
+            // ==========================================
+            // D.14.9-A.2.2.5-B.1
+            // Protect Main Gallery Image
+            // ==========================================
+
+            if (image.IsDeleted)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "این تصویر قبلاً حذف شده است."
+                });
+            }
+
+            if (image.IsMain)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message =
+                        "این تصویر به‌عنوان تصویر اصلی گالری انتخاب شده است. " +
+                        "ابتدا تصویر دیگری را به‌عنوان کاور انتخاب کنید."
+                });
+            }
+
+            // ======================================
+            // 3. Preserve Physical File Path
+            // ======================================
+
+            string oldImagePath = image.ImageUrl;
+
+            // ======================================
+            // 4. Delete Database Record First
+            // ======================================
+
+            try
+            {
+                // D.14.9-A.2.2.1
+                // Logical deletion of product gallery image
+
+                image.IsDeleted = true;
+
+                _unitOfWork
+                    .Repository<ProductImage>()
+                    .Update(image);
+
+                await _unitOfWork.SaveChangesAsync();
+            }
+            catch (Exception)
+            {
+                // فایل فیزیکی در این مرحله
+                // هنوز حذف نشده است.
+                //
+                // بنابراین اگر ذخیره دیتابیس
+                // شکست بخورد، تصویر قبلی
+                // همچنان روی سرور باقی می‌ماند.
+
+                return Json(new
+                {
+                    success = false,
+                    message =
+                        "حذف تصویر از پایگاه داده انجام نشد. " +
+                        "فایل تصویر از سرور حذف نشده است."
+                });
+            }
+
+            // ======================================
+            // 6. Return Success
+            // ======================================
+
+            return Json(new
+            {
+                success = true,
+                message = "تصویر با موفقیت از گالری حذف شد."
+            });
+        }
+
+        // ==========================================
+        // D.14.9-A.2.2.2
+        // Safe Bulk Delete - Product Gallery
+        // Logical Deletion / Preserve Physical Files
+        // ==========================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.ProductGalleries.DeleteSelectedImages)]
         public async Task<IActionResult> DeleteSelectedImages([FromBody] List<int> ids)
         {
-            if (ids == null || !ids.Any())
+            // ======================================
+            // 1. Validate Request
+            // ======================================
+
+            if (ids == null || ids.Count == 0)
             {
-                return Json(new { success = false, message = "هیچ تصویری انتخاب نشده است." });
+                return Json(new
+                {
+                    success = false,
+                    message = "هیچ تصویری برای حذف انتخاب نشده است."
+                });
+            }
+
+            // حذف شناسه‌های تکراری و نامعتبر
+            var validIds = ids
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (validIds.Count == 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "شناسه تصاویر انتخاب‌شده معتبر نیست."
+                });
             }
 
             try
             {
-                // دریافت تمامی تصاویری که شناسه آن‌ها در لیست ارسالی وجود دارد
-                var imagesToDelete = await _unitOfWork.Repository<ProductImage>()
-                    .GetAllAsync(img => ids.Contains(img.Id));
+                // ======================================
+                // 2. Load Existing Gallery Images
+                // ======================================
 
-                if (imagesToDelete == null || !imagesToDelete.Any())
+                var repository =
+                    _unitOfWork.Repository<ProductImage>();
+
+                var imagesToDelete = await repository.GetAllAsync(
+                    img => validIds.Contains(img.Id) &&
+                           !img.IsDeleted
+                );
+
+                if (imagesToDelete == null ||
+                    !imagesToDelete.Any())
                 {
-                    return Json(new { success = false, message = "تصاویر درخواستی برای حذف یافت نشدند." });
+                    return Json(new
+                    {
+                        success = false,
+                        message =
+                            "هیچ تصویر فعالی برای حذف یافت نشد."
+                    });
                 }
+
+                // ==========================================
+                // D.14.9-A.2.2.5-B.1
+                // Protect Main Image During Bulk Deletion
+                // ==========================================
+
+                bool containsMainImage =
+                    imagesToDelete.Any(image => image.IsMain);
+
+                if (containsMainImage)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message =
+                            "در میان تصاویر انتخاب‌شده، تصویر اصلی گالری وجود دارد. " +
+                            "ابتدا تصویر اصلی دیگری تعیین کرده و سپس عملیات حذف گروهی را انجام دهید."
+                    });
+                }
+
+                // ======================================
+                // 3. Logical Deletion
+                // ======================================
+
+                // IMPORTANT:
+                //
+                // Do not call HardDelete.
+                // Do not delete physical image files.
+                //
+                // Gallery images must follow
+                // the project's Soft Delete policy.
+
+                int deletedCount = 0;
 
                 foreach (var image in imagesToDelete)
                 {
-                    // ۱. تلاش برای حذف فایل فیزیکی
-                    if (!string.IsNullOrWhiteSpace(image.ImageUrl))
-                    {
-                        try
-                        {
-                            _fileService.DeleteFile(image.ImageUrl);
-                        }
-                        catch
-                        {
-                            // نادیده گرفتن خطای حذف فایل فیزیکی برای ادامه فرآیند دیتابیس
-                        }
-                    }
+                    image.IsDeleted = true;
 
-                    // ۲. ثبت وضعیت حذف در کانتکست
-                    _unitOfWork.Repository<ProductImage>().HardDelete(image);
+                    repository.Update(image);
+
+                    deletedCount++;
                 }
 
-                // ۳. اعمال تغییرات در دیتابیس به صورت یکجا
+                // ======================================
+                // 4. Save Changes
+                // ======================================
+
                 await _unitOfWork.SaveChangesAsync();
 
-                // بررسی اینکه آیا همه شناسه‌های درخواستی پیدا و حذف شدند یا فقط بخشی از آن‌ها
-                if (imagesToDelete.Count() < ids.Count)
+                // ======================================
+                // 5. Return Result
+                // ======================================
+
+                int notDeletedCount =
+                    validIds.Count - deletedCount;
+
+                if (notDeletedCount > 0)
                 {
-                    return Json(new { success = true, message = "برخی تصاویر از قبل حذف شده بودند، مابقی با موفقیت حذف شدند." });
+                    return Json(new
+                    {
+                        success = true,
+                        message =
+                            $"{deletedCount} تصویر با موفقیت حذف منطقی شد. " +
+                            $"{notDeletedCount} تصویر یافت نشد یا قبلاً حذف شده بود."
+                    });
                 }
 
-                return Json(new { success = true, message = "تمامی تصاویر انتخاب شده با موفقیت حذف شدند." });
+                return Json(new
+                {
+                    success = true,
+                    message =
+                        $"{deletedCount} تصویر با موفقیت از گالری حذف شد."
+                });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return Json(new { success = false, message = "خطایی در عملیات حذف گروهی رخ داد: " + ex.Message });
+                return Json(new
+                {
+                    success = false,
+                    message =
+                        "خطایی هنگام حذف گروهی تصاویر رخ داد. " +
+                        "لطفاً مجدداً تلاش کنید."
+                });
             }
         }
 
+        // ==========================================
+        // D.14.9-A.2.2.4
+        // Product Gallery - Set Main Image
+        // Protect Soft-Deleted Images
+        // ==========================================
+
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.ProductGalleries.SetMainImage)]
         public async Task<IActionResult> SetMainImage(int id)
         {
+            // ======================================
+            // 1. Validate Image ID
+            // ======================================
+
+            if (id <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "شناسه تصویر معتبر نیست."
+                });
+            }
+
             try
             {
-                // فرض بر این است که ریپازیتوری مربوط به گالری در UnitOfWork شما با نامی مشابه ProductGalleries در دسترس است
-                var repository = _unitOfWork.Repository<ProductImage>(); // یا _unitOfWork.GetRepository<ProductGallery>()
+                // ======================================
+                // 2. Load Target Image
+                // ======================================
 
-                // ۱. پیدا کردن تصویر مورد نظر
-                var targetImage = await repository.GetByIdAsync(id);
+                var repository =
+                    _unitOfWork.Repository<ProductImage>();
 
-                if (targetImage == null)
+                var targetImage =
+                    await repository.GetByIdAsync(id);
+
+                if (targetImage == null ||
+                    targetImage.IsDeleted)
                 {
-                    return Json(new { success = false, message = "تصویر مورد نظر یافت نشد." });
+                    return Json(new
+                    {
+                        success = false,
+                        message =
+                            "تصویر موردنظر یافت نشد یا قبلاً حذف شده است."
+                    });
                 }
 
-                if (targetImage.IsMain)
+                // ======================================
+                // 3. Validate Parent Product
+                // ======================================
+
+                var product = await _unitOfWork
+                    .Repository<Product>()
+                    .GetByIdAsync(targetImage.ProductId);
+
+                if (product == null || product.IsDeleted)
                 {
-                    return Json(new { success = true, message = "این تصویر از قبل به عنوان کاور تنظیم شده است." });
+                    return Json(new
+                    {
+                        success = false,
+                        message =
+                            "محصول مرتبط با این تصویر یافت نشد یا حذف شده است."
+                    });
                 }
 
-                // ۲. پیدا کردن سایر تصاویر محصول که در حال حاضر کاور هستند
-                var otherMainImages = await repository.FindAsync(
-                    predicate: x => x.ProductId == targetImage.ProductId && x.Id != id && x.IsMain == true,
-                    includeString: null, // اضافه کردن این خط برای رفع ابهام کامپایلر
-                    disableTracking: false
-                );
+                // ======================================
+                // 4. Load Current Main Images
+                // ======================================
 
-                // ۳. تغییر وضعیت سایر تصاویر
-                foreach (var img in otherMainImages)
+                var otherMainImages =
+                    await repository.GetAllAsync(
+                        x =>
+                            x.ProductId == targetImage.ProductId &&
+                            x.Id != targetImage.Id &&
+                            x.IsMain &&
+                            !x.IsDeleted
+                    );
+
+                // ======================================
+                // 5. Check Current State
+                // ======================================
+
+                if (targetImage.IsMain &&
+                    !otherMainImages.Any())
                 {
-                    img.IsMain = false;
-                    repository.Update(img); // فراخوانی متد Update که در اینترفیس شما تعریف شده است
+                    return Json(new
+                    {
+                        success = true,
+                        message =
+                            "این تصویر از قبل به‌عنوان تصویر اصلی تنظیم شده است."
+                    });
                 }
 
-                // ۴. تغییر وضعیت تصویر انتخابی به کاور
+                // ======================================
+                // 6. Remove Previous Main Status
+                // ======================================
+
+                foreach (var image in otherMainImages)
+                {
+                    image.IsMain = false;
+
+                    repository.Update(image);
+                }
+
+                // ======================================
+                // 7. Set New Main Image
+                // ======================================
+
                 targetImage.IsMain = true;
+
                 repository.Update(targetImage);
 
-                // ۵. ذخیره تغییرات
-                await _unitOfWork.SaveChangesAsync(); // یا SaveChangesAsync() بر اساس نامگذاری UnitOfWork شما
+                // ======================================
+                // 8. Save Changes
+                // ======================================
 
-                return Json(new { success = true, message = "تصویر با موفقیت به عنوان کاور محصول تنظیم شد." });
+                await _unitOfWork.SaveChangesAsync();
+
+                // ======================================
+                // 9. Return Success
+                // ======================================
+
+                return Json(new
+                {
+                    success = true,
+                    message =
+                        "تصویر با موفقیت به‌عنوان تصویر اصلی گالری تنظیم شد."
+                });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // _logger.LogError(ex, "Error in SetMainImage");
-                return Json(new { success = false, message = "خطایی در ثبت اطلاعات رخ داد." });
+                return Json(new
+                {
+                    success = false,
+                    message =
+                        "خطایی هنگام تعیین تصویر اصلی گالری رخ داد."
+                });
             }
         }
 

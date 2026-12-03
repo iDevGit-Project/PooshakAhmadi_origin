@@ -45,84 +45,279 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             return View(model);
         }
 
+        // ==========================================
+        // D.14.9-A.2.1
+        // Secure Site Settings Image Replacement
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateSettings(SiteSettingViewModel model)
         {
+            // ======================================
+            // 1. Track Uploaded And Previous Files
+            // ======================================
+
+            // فایل‌های جدیدی که طی این درخواست
+            // با موفقیت روی سرور ذخیره شده‌اند.
+            var newUploadedFiles = new List<string>();
+
+            // مسیر تصاویر قبلی که فقط پس از
+            // ذخیره موفق دیتابیس باید حذف شوند.
+            var oldFilesToDelete = new List<string>();
+
             try
             {
-                var repository = _unitOfWork.Repository<SiteSetting>();
-                var settingsList = await repository.GetAllAsync();
-                var settingEntity = settingsList.FirstOrDefault();
+                // ======================================
+                // 2. Load Existing Settings
+                // ======================================
+
+                var repository =
+                    _unitOfWork.Repository<SiteSetting>();
+
+                var settingsList =
+                    await repository.GetAllAsync();
+
+                var settingEntity =
+                    settingsList.FirstOrDefault();
 
                 bool isNewRecord = false;
 
                 if (settingEntity == null)
                 {
                     settingEntity = new SiteSetting();
+
                     isNewRecord = true;
                 }
 
-                // بروزرسانی فیلدهای متنی
-                settingEntity.SupportPhoneNumber = model.SupportPhoneNumber;
-                settingEntity.DeveloperName = model.DeveloperName;
-                settingEntity.StoreVersion = model.StoreVersion;
+                // ======================================
+                // 3. Update Text Information
+                // ======================================
 
-                // مدیریت آپلود لوگو
-                if (model.StoreLogo != null && model.StoreLogo.Length > 0)
+                settingEntity.SupportPhoneNumber =
+                    model.SupportPhoneNumber;
+
+                settingEntity.DeveloperName =
+                    model.DeveloperName;
+
+                settingEntity.StoreVersion =
+                    model.StoreVersion;
+
+
+                // ======================================
+                // 4. Upload Store Logo
+                // ======================================
+
+                if (model.StoreLogo != null &&
+                    model.StoreLogo.Length > 0)
                 {
-                    if (!string.IsNullOrEmpty(settingEntity.StoreLogoPath))
-                        _fileService.DeleteFile(settingEntity.StoreLogoPath);
+                    string newLogoPath =
+                        await _fileService.UploadFileAsync(
+                            model.StoreLogo,
+                            SettingsFolder
+                        );
 
-                    settingEntity.StoreLogoPath = await _fileService.UploadFileAsync(model.StoreLogo, SettingsFolder);
+                    newUploadedFiles.Add(newLogoPath);
+
+                    if (!string.IsNullOrWhiteSpace(
+                            settingEntity.StoreLogoPath))
+                    {
+                        oldFilesToDelete.Add(
+                            settingEntity.StoreLogoPath
+                        );
+                    }
+
+                    settingEntity.StoreLogoPath =
+                        newLogoPath;
                 }
 
-                // مدیریت آپلود نماد الکترونیک
-                if (model.EnamadImage != null && model.EnamadImage.Length > 0)
-                {
-                    if (!string.IsNullOrEmpty(settingEntity.EnamadImagePath))
-                        _fileService.DeleteFile(settingEntity.EnamadImagePath);
 
-                    settingEntity.EnamadImagePath = await _fileService.UploadFileAsync(model.EnamadImage, SettingsFolder);
+                // ======================================
+                // 5. Upload Enamad Image
+                // ======================================
+
+                if (model.EnamadImage != null &&
+                    model.EnamadImage.Length > 0)
+                {
+                    string newEnamadPath =
+                        await _fileService.UploadFileAsync(
+                            model.EnamadImage,
+                            SettingsFolder
+                        );
+
+                    newUploadedFiles.Add(newEnamadPath);
+
+                    if (!string.IsNullOrWhiteSpace(
+                            settingEntity.EnamadImagePath))
+                    {
+                        oldFilesToDelete.Add(
+                            settingEntity.EnamadImagePath
+                        );
+                    }
+
+                    settingEntity.EnamadImagePath =
+                        newEnamadPath;
                 }
 
-                // مدیریت آپلود ساماندهی
-                if (model.SamandehiImage != null && model.SamandehiImage.Length > 0)
-                {
-                    if (!string.IsNullOrEmpty(settingEntity.SamandehiImagePath))
-                        _fileService.DeleteFile(settingEntity.SamandehiImagePath);
 
-                    settingEntity.SamandehiImagePath = await _fileService.UploadFileAsync(model.SamandehiImage, SettingsFolder);
+                // ======================================
+                // 6. Upload Samandehi Image
+                // ======================================
+
+                if (model.SamandehiImage != null &&
+                    model.SamandehiImage.Length > 0)
+                {
+                    string newSamandehiPath =
+                        await _fileService.UploadFileAsync(
+                            model.SamandehiImage,
+                            SettingsFolder
+                        );
+
+                    newUploadedFiles.Add(
+                        newSamandehiPath
+                    );
+
+                    if (!string.IsNullOrWhiteSpace(
+                            settingEntity.SamandehiImagePath))
+                    {
+                        oldFilesToDelete.Add(
+                            settingEntity.SamandehiImagePath
+                        );
+                    }
+
+                    settingEntity.SamandehiImagePath =
+                        newSamandehiPath;
                 }
 
-                // مدیریت آپلود جشنواره
-                if (model.FestivalImage != null && model.FestivalImage.Length > 0)
-                {
-                    if (!string.IsNullOrEmpty(settingEntity.FestivalImagePath))
-                        _fileService.DeleteFile(settingEntity.FestivalImagePath);
 
-                    settingEntity.FestivalImagePath = await _fileService.UploadFileAsync(model.FestivalImage, SettingsFolder);
+                // ======================================
+                // 7. Upload Festival Image
+                // ======================================
+
+                if (model.FestivalImage != null &&
+                    model.FestivalImage.Length > 0)
+                {
+                    string newFestivalPath =
+                        await _fileService.UploadFileAsync(
+                            model.FestivalImage,
+                            SettingsFolder
+                        );
+
+                    newUploadedFiles.Add(
+                        newFestivalPath
+                    );
+
+                    if (!string.IsNullOrWhiteSpace(
+                            settingEntity.FestivalImagePath))
+                    {
+                        oldFilesToDelete.Add(
+                            settingEntity.FestivalImagePath
+                        );
+                    }
+
+                    settingEntity.FestivalImagePath =
+                        newFestivalPath;
                 }
 
-                // ذخیره در دیتابیس
+
+                // ======================================
+                // 8. Save Settings To Database
+                // ======================================
+
                 if (isNewRecord)
                 {
-                    await repository.AddAsync(settingEntity);
+                    await repository.AddAsync(
+                        settingEntity
+                    );
                 }
                 else
                 {
-                    repository.Update(settingEntity);
+                    repository.Update(
+                        settingEntity
+                    );
                 }
 
                 await _unitOfWork.SaveChangesAsync();
-
-                return Json(new { success = true, message = "تنظیمات سایت با موفقیت بروزرسانی شد." });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // لاگ کردن خطای ex در اینجا پیشنهاد می‌شود
-                return Json(new { success = false, message = "خطایی در پردازش اطلاعات رخ داد: " + ex.Message });
+                // ======================================
+                // 9. Rollback Newly Uploaded Files
+                // ======================================
+
+                // اگر آپلود یکی از تصاویر یا ذخیره
+                // دیتابیس شکست بخورد، فایل‌های جدید
+                // این درخواست پاک‌سازی می‌شوند.
+                //
+                // تصاویر قبلی دست‌نخورده باقی می‌مانند.
+
+                foreach (string newFilePath in newUploadedFiles)
+                {
+                    try
+                    {
+                        _fileService.DeleteFile(
+                            newFilePath
+                        );
+                    }
+                    catch
+                    {
+                        // خطای پاک‌سازی نباید خطای
+                        // اصلی عملیات را پنهان کند.
+                    }
+                }
+
+                return Json(new
+                {
+                    success = false,
+
+                    message =
+                        "بروزرسانی تنظیمات سایت انجام نشد. " +
+                        "تصاویر قبلی حفظ شده‌اند. " +
+                        "لطفاً اطلاعات و فایل‌های انتخاب‌شده را بررسی کنید."
+                });
             }
+
+
+            // ======================================
+            // 10. Delete Previous Images
+            // ======================================
+
+            // این بخش فقط پس از موفقیت
+            // SaveChangesAsync اجرا می‌شود.
+
+            foreach (string oldFilePath in
+                     oldFilesToDelete.Distinct())
+            {
+                try
+                {
+                    _fileService.DeleteFile(
+                        oldFilePath
+                    );
+                }
+                catch
+                {
+                    // دیتابیس با موفقیت ذخیره شده است.
+                    //
+                    // شکست حذف تصویر قدیمی نباید
+                    // باعث ناموفق اعلام شدن ذخیره شود.
+                    //
+                    // فایل قدیمی ممکن است باقی بماند
+                    // و بعداً نیازمند پاک‌سازی باشد.
+                }
+            }
+
+
+            // ======================================
+            // 11. Return Success
+            // ======================================
+
+            return Json(new
+            {
+                success = true,
+
+                message =
+                    "تنظیمات سایت با موفقیت بروزرسانی شد."
+            });
         }
     }
 }

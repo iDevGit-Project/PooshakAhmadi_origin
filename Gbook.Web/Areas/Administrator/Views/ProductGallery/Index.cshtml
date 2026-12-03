@@ -92,9 +92,28 @@
                                     foreach (var item in Model.GalleryImages)
                                     {
                                         <tr>
-                                            <td>
+@*                                             <td>
                                                 <div class="form-check form-check-sm form-check-custom form-check-solid">
                                                     <input class="form-check-input row-checkbox" type="checkbox" value="@item.Id" />
+                                                </div>
+                                            </td> *@
+                                            <td>
+                                                <div class="form-check form-check-sm form-check-custom form-check-solid">
+
+                                                    @if (!item.IsMain)
+                                                    {
+                                                        <input class="form-check-input row-checkbox"
+                                                               type="checkbox"
+                                                               value="@item.Id" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="ki-outline ki-lock fs-2 text-warning"
+                                                           data-bs-toggle="tooltip"
+                                                           title="تصویر اصلی گالری قابل حذف نیست. ابتدا کاور دیگری انتخاب کنید.">
+                                                        </i>
+                                                    }
+
                                                 </div>
                                             </td>
                                             <td>
@@ -136,9 +155,30 @@
                                                         <div class="menu-item px-3">
                                                             <a href="@item.ImageUrl" download class="menu-link px-3">دانلود تصویر</a>
                                                         </div>
-                                                        <div class="menu-item px-3">
+@*                                                         <div class="menu-item px-3">
                                                             <a href="javascript:void(0)" class="menu-link px-3" data-kt-filemanager-table-filter="delete_row" data-id="@item.Id">حذف فایل</a>
-                                                        </div>
+                                                        </div> *@
+                                                        @if (!item.IsMain)
+                                                        {
+                                                            <div class="menu-item px-3">
+                                                                <a href="javascript:void(0)"
+                                                                   class="menu-link px-3"
+                                                                   data-kt-filemanager-table-filter="delete_row"
+                                                                   data-id="@item.Id">
+                                                                    حذف فایل
+                                                                </a>
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="menu-item px-3">
+                                                                <span class="menu-link px-3 text-muted"
+                                                                      title="برای حذف این تصویر، ابتدا تصویر دیگری را به‌عنوان کاور انتخاب کنید.">
+                                                                    <i class="ki-outline ki-lock fs-6 me-2"></i>
+                                                                    تصویر اصلی
+                                                                </span>
+                                                            </div>
+                                                        }
                                                     </div>
                                                 </div>
                                             </td>
@@ -178,6 +218,7 @@
         <div class="modal-content">
             <!--begin::Form-->
             <form class="form" action="none" id="kt_modal_upload_form">
+                @Html.AntiForgeryToken()
                 <!--begin::Modal header-->
                 <div class="modal-header">
                     <!--begin::Modal title-->
@@ -259,6 +300,24 @@
     <script src="~/admin/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script>
         "use strict";
+         // ==========================================
+        // D.14.9-A.2.2.5-A
+        // Product Gallery - Anti-Forgery Token
+        // ==========================================
+        function getGalleryAntiForgeryToken() {
+
+            return document.querySelector(
+                '#kt_modal_upload_form input[name="__RequestVerificationToken"]'
+            )?.value || '';
+
+        }
+        function getGallerySecurityHeaders() {
+
+            return {
+                RequestVerificationToken: getGalleryAntiForgeryToken()
+            };
+
+        }
 
         var KTAppFileManager = function () {
             var table;
@@ -363,6 +422,7 @@
                                 $.ajax({
                                     url: '@Url.Action("DeleteSelectedImages", "ProductGallery", new { area = "Administrator" })',
                                     type: 'POST',
+                                    headers: getGallerySecurityHeaders(),
                                     contentType: 'application/json',
                                     data: JSON.stringify(selectedIds),
                                     success: function (response) {
@@ -382,6 +442,14 @@
 
             // متصل کردن جاوااسکریپت به حالت Queue در HTML شما
             var initDropzone = function () {
+
+                 // ==========================================
+                // D.14.9-A.2.2.5-B.2
+                // Dropzone Upload Result Tracking
+                // ==========================================
+
+                let successfulUploads = 0;
+                let failedUploads = 0;
                 const id = "#kt_modal_upload_dropzone";
                 const dropzone = document.querySelector(id);
 
@@ -403,9 +471,7 @@
                     autoQueue: false, // آپلود خودکار انجام نشود تا دکمه آپلود زده شود
                     previewsContainer: id + " .dropzone-items",
                     clickable: id + " .dropzone-select",
-                    headers: {
-                        "RequestVerificationToken": $('input:hidden[name="__RequestVerificationToken"]').val()
-                    }
+                    headers: getGallerySecurityHeaders()
                 });
 
                 myDropzone.on("addedfile", function (file) {
@@ -446,17 +512,129 @@
                     }, 300);
                 });
 
-                myDropzone.on("success", function(file, response) {
-                    if (!response.success) {
-                        toastr.error(response.message || "خطا در آپلود");
+                // ==========================================
+                // Track Successful And Rejected Uploads
+                // ==========================================
+
+                myDropzone.on("success", function (file, response) {
+
+                    if (response && response.success === true) {
+
+                        successfulUploads++;
+
+                    } else {
+
+                        failedUploads++;
+
+                        const errorMessage =
+                            response?.message ||
+                            "آپلود تصویر توسط سرور تأیید نشد.";
+
+                        // نمایش خطای اختصاصی در پیش‌نمایش فایل
+                        if (file.previewElement) {
+
+                            const errorElement =
+                                file.previewElement.querySelector(
+                                    '[data-dz-errormessage]'
+                                );
+
+                            if (errorElement) {
+                                errorElement.textContent = errorMessage;
+                            }
+                        }
+
                     }
+
                 });
 
-                myDropzone.on("queuecomplete", function() {
-                    toastr.success("عملیات آپلود با موفقیت به پایان رسید.");
-                    setTimeout(function () {
-                        location.reload();
-                    }, 1500);
+                // ==========================================
+                // Track Dropzone / HTTP Upload Errors
+                // ==========================================
+
+                myDropzone.on("error", function (file, errorMessage) {
+
+                    failedUploads++;
+
+                    const message =
+                        typeof errorMessage === "string"
+                            ? errorMessage
+                            : "خطای ارتباط با سرور هنگام آپلود تصویر.";
+
+                    if (file.previewElement) {
+
+                        const errorElement =
+                            file.previewElement.querySelector(
+                                '[data-dz-errormessage]'
+                            );
+
+                        if (errorElement) {
+                            errorElement.textContent = message;
+                        }
+                    }
+
+                });
+
+                // ==========================================
+                // D.14.9-A.2.2.5-B.2
+                // Accurate Upload Queue Result
+                // ==========================================
+
+                myDropzone.on("queuecomplete", function () {
+
+                    const successCount = successfulUploads;
+                    const failureCount = failedUploads;
+
+                    // Reset counters for the next upload batch.
+                    successfulUploads = 0;
+                    failedUploads = 0;
+
+                    // No completed upload operation.
+                    if (successCount === 0 && failureCount === 0) {
+                        return;
+                    }
+
+                    // ======================================
+                    // All Uploads Successful
+                    // ======================================
+
+                    if (successCount > 0 && failureCount === 0) {
+
+                        toastr.success(
+                            `${successCount} تصویر با موفقیت به گالری اضافه شد.`
+                        );
+
+                        setTimeout(function () {
+                            location.reload();
+                        }, 1500);
+
+                        return;
+                    }
+
+                    // ======================================
+                    // All Uploads Failed
+                    // ======================================
+
+                    if (successCount === 0 && failureCount > 0) {
+
+                        toastr.error(
+                            `آپلود ${failureCount} تصویر ناموفق بود. لطفاً خطاهای فایل‌ها را بررسی کنید.`
+                        );
+
+                        return;
+                    }
+
+                    // ======================================
+                    // Partial Upload Success
+                    // ======================================
+
+                    toastr.warning(
+                        `${successCount} تصویر با موفقیت ثبت شد، اما آپلود ${failureCount} تصویر ناموفق بود.`
+                    );
+
+                    // در حالت موفقیت جزئی صفحه را خودکار
+                    // بازآوری نمی‌کنیم تا مدیر بتواند
+                    // خطاهای فایل‌های ناموفق را مشاهده کند.
+
                 });
 
                 // دکمه آپلود همه
@@ -505,6 +683,7 @@
                     $.ajax({
                         url: '@Url.Action("DeleteImage", "ProductGallery", new { area = "Administrator" })',
                         type: 'POST',
+                        headers: getGallerySecurityHeaders(),
                         data: { id: id },
                         success: function (response) {
                             if (response.success || response.status === "Success") {
@@ -530,6 +709,7 @@
             $.ajax({
                 url: '@Url.Action("SetMainImage", "ProductGallery", new { area = "Administrator" })', // مطمئن شوید نام اکشن در کنترلر همین است
                 type: 'POST',
+                headers: getGallerySecurityHeaders(),
                 data: { id: id },
                 success: function (response) {
                     toastr.clear(loadingMessage); // پاک کردن پیام لودینگ

@@ -27,7 +27,8 @@
                     </div>
                     <!--begin:Form-->
                     <form asp-action="Edit" method="post" enctype="multipart/form-data" id="productForm">
-                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div asp-validation-summary="ModelOnly" class="visually-hidden" aria-live="polite">
+                        </div>
 
                         <!-- فیلدهای مخفی برای ویرایش -->
                         <input type="hidden" asp-for="Id" />
@@ -313,6 +314,40 @@
     <script src="~/admin/lib/ckeditor/lang/fa.min.js"></script>
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    @{
+        var editErrorMessage = ViewData.ModelState.Values
+            .SelectMany(x => x.Errors)
+            .Select(x => x.ErrorMessage)
+            .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+    }
+
+    @if (!string.IsNullOrWhiteSpace(editErrorMessage))
+    {
+        <script>
+            $(document).ready(function () {
+
+                if (window.toastr) {
+
+                    toastr.error(
+                        @Json.Serialize(editErrorMessage),
+                        undefined,
+                        {
+                            closeButton: true,
+                            newestOnTop: true,
+                            progressBar: true,
+                            positionClass: 'toast-top-center',
+                            preventDuplicates: true,
+                            timeOut: 5000,
+                            extendedTimeOut: 2000,
+                            rtl: true
+                        }
+                    );
+
+                }
+
+            });
+        </script>
     }
     <style>
         .ck {
