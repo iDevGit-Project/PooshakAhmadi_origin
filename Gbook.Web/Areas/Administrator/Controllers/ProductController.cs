@@ -697,6 +697,134 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             ModelState.Remove("ImageFile");
             ModelState.Remove("CurrentImageUrl");
 
+            // ==========================================
+            // D.14.8.3-C.1
+            // Product Edit - Base Information Validation
+            // ==========================================
+
+            // ------------------------------------------
+            // 1. Product Title
+            // ------------------------------------------
+
+            if (string.IsNullOrWhiteSpace(model.Title) ||
+                model.Title.Trim().Length > 300)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Title),
+                    "عنوان محصول الزامی است و نباید بیشتر از ۳۰۰ کاراکتر باشد."
+                );
+            }
+
+
+            // ------------------------------------------
+            // 2. Product Slug
+            // ------------------------------------------
+
+            string slug = (model.Slug ?? string.Empty)
+                .Trim()
+                .ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(slug) ||
+                slug.Length > 300)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Slug),
+                    "شناسه آدرس محصول الزامی است و نباید بیشتر از ۳۰۰ کاراکتر باشد."
+                );
+            }
+            else
+            {
+                // بررسی یکتایی Slug در تمامی محصولات،
+                // به‌جز محصولی که در حال ویرایش آن هستیم.
+
+                bool slugExists = await _context
+                    .Set<Product>()
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .AnyAsync(x =>
+                        x.Id != model.Id &&
+                        x.Slug == slug);
+
+                if (slugExists)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.Slug),
+                        "این شناسه آدرس قبلاً برای محصول دیگری ثبت شده است."
+                    );
+                }
+            }
+
+
+            // ------------------------------------------
+            // 3. Base Price
+            // ------------------------------------------
+
+            if (model.Price <= 0)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Price),
+                    "قیمت پایه محصول باید بیشتر از صفر باشد."
+                );
+            }
+
+
+            // ------------------------------------------
+            // 4. Discounted Price
+            // ------------------------------------------
+
+            if (model.DiscountedPrice.HasValue)
+            {
+                if (model.DiscountedPrice.Value <= 0 ||
+                    model.DiscountedPrice.Value >= model.Price)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.DiscountedPrice),
+                        "قیمت تخفیفی باید مثبت و کمتر از قیمت پایه محصول باشد."
+                    );
+                }
+            }
+
+
+            // ------------------------------------------
+            // 5. Category Validation
+            // ------------------------------------------
+
+            bool categoryIsValid = await _context
+                .Set<Category>()
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.Id == model.CategoryId &&
+                    x.IsActive &&
+                    !x.IsDeleted);
+
+            if (!categoryIsValid)
+            {
+                ModelState.AddModelError(
+                    nameof(model.CategoryId),
+                    "دسته‌بندی انتخاب‌شده معتبر یا فعال نیست."
+                );
+            }
+
+
+            // ------------------------------------------
+            // 6. Brand Validation
+            // ------------------------------------------
+
+            bool brandIsValid = await _context
+                .Set<Brand>()
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.Id == model.BrandId &&
+                    x.IsActive &&
+                    !x.IsDeleted);
+
+            if (!brandIsValid)
+            {
+                ModelState.AddModelError(
+                    nameof(model.BrandId),
+                    "برند انتخاب‌شده معتبر یا فعال نیست."
+                );
+            }
 
             // ======================================
             // 2. Validate Model
@@ -744,7 +872,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
             product.Title = model.Title;
 
-            product.Slug = model.Slug;
+            product.Slug = slug;
 
             product.Description = model.Description;
 
@@ -765,67 +893,145 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             // 5. Protect Central Inventory
             // ======================================
 
-            // IMPORTANT:
-            //
-            // Product.Stock is a legacy property.
-            //
-            // Central inventory is managed through:
-            //
-            // WarehouseInventory
-            // CentralInventoryService
-            //
-            // Never update Product.Stock here.
-            //
-            // The existing database value is preserved.
-
+            // ==========================================
+            // D.14.8.3-C.2
+            // Safe Product Image Replacement
+            // ==========================================
 
             // ======================================
-            // 6. Protect Publication Status
+            // 7. Prepare Image Replacement
             // ======================================
 
-            // IMPORTANT:
-            //
-            // Product activation/deactivation must
-            // be handled through ToggleStatus.
-            //
-            // Never update Product.IsActive here.
-            //
-            // The existing publication status
-            // is preserved.
+            // مسیر تصویر فعلی محصول در دیتابیس
+            string? oldImagePath = product.ImageUrl;
 
+            // مسیر تصویر جدید، در صورت بارگذاری موفق
+            string? newImagePath = null;
 
-            // ======================================
-            // 7. Update Product Image
-            // ======================================
-
-            if (model.ImageFile != null)
+            try
             {
-                if (!string.IsNullOrEmpty(product.ImageUrl))
-                {
-                    _fileService.DeleteFile(product.ImageUrl);
-                }
+                // ======================================
+                // 8. Upload New Image
+                // ======================================
 
-                product.ImageUrl = await _fileService
-                    .UploadFileAsync(
+                if (model.ImageFile != null)
+                {
+                    // FileService:
+                    // - Validates file extension
+                    // - Validates file size
+                    // - Uploads the file
+                    // - Returns its relative path
+
+                    newImagePath = await _fileService.UploadFileAsync(
                         model.ImageFile,
                         "products"
                     );
+
+                    // فقط بعد از بارگذاری موفق،
+                    // مسیر تصویر جدید به Entity اختصاص داده می‌شود.
+
+                    product.ImageUrl = newImagePath;
+                }
+
+                // ======================================
+                // 9. Save Product Changes
+                // ======================================
+
+                _unitOfWork
+                    .Repository<Product>()
+                    .Update(product);
+
+                await _unitOfWork.SaveChangesAsync();
+            }
+            catch (Exception)
+            {
+                // ======================================
+                // 10. Rollback Uploaded Image
+                // ======================================
+
+                // اگر تصویر جدید با موفقیت بارگذاری شده،
+                // اما ذخیره اطلاعات شکست خورده باشد،
+                // فایل جدید حذف می‌شود.
+
+                if (!string.IsNullOrWhiteSpace(newImagePath))
+                {
+                    try
+                    {
+                        _fileService.DeleteFile(newImagePath);
+                    }
+                    catch
+                    {
+                        // خطای حذف فایل موقت نباید
+                        // خطای اصلی را پنهان کند.
+                    }
+                }
+
+                // بازیابی مسیر تصویر قبلی در Entity
+                product.ImageUrl = oldImagePath;
+
+                // حفظ اطلاعات لازم برای نمایش مجدد فرم
+                model.CurrentImageUrl = oldImagePath;
+
+                // نوع محصول باید از اطلاعات واقعی
+                // دیتابیس گرفته شود، نه درخواست کاربر.
+                model.IsDigital = product.IsDigital;
+
+                ModelState.AddModelError(
+                    string.Empty,
+                    "ذخیره اطلاعات محصول انجام نشد. تصویر قبلی حفظ شده است. لطفاً مجدداً تلاش کنید."
+                );
+
+                await PopulateDropdownsAsync(model);
+
+                var brands = await _unitOfWork
+                    .Repository<Brand>()
+                    .GetAllAsync(b => b.IsActive == true);
+
+                ViewBag.Brands = new SelectList(
+                    brands,
+                    "Id",
+                    "Title",
+                    model.BrandId
+                );
+
+                return View(model);
             }
 
 
             // ======================================
-            // 8. Save Product Changes
+            // 11. Delete Previous Image
             // ======================================
 
-            _unitOfWork
-                .Repository<Product>()
-                .Update(product);
+            // حذف تصویر قبلی فقط پس از موفقیت
+            // SaveChangesAsync انجام می‌شود.
 
-            await _unitOfWork.SaveChangesAsync();
+            if (!string.IsNullOrWhiteSpace(newImagePath) &&
+                !string.IsNullOrWhiteSpace(oldImagePath) &&
+                !string.Equals(
+                    newImagePath,
+                    oldImagePath,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    _fileService.DeleteFile(oldImagePath);
+                }
+                catch
+                {
+                    // اطلاعات محصول قبلاً در دیتابیس
+                    // ذخیره شده است.
+                    //
+                    // خطای حذف تصویر قبلی نباید
+                    // باعث نمایش شکست عملیات ذخیره شود.
+                    //
+                    // فایل قدیمی ممکن است باقی بماند
+                    // و بعداً نیازمند پاک‌سازی باشد.
+                }
+            }
 
 
             // ======================================
-            // 9. Return Success
+            // 12. Return Success
             // ======================================
 
             TempData["SuccessMessage"] =

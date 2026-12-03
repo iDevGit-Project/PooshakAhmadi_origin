@@ -275,7 +275,7 @@
                                         </div>
 
                                         <!-- آپلود فایل دیجیتال (مخفی به صورت پیشفرض) -->
-                                        <div class="row mb-5" id="digitalFileSection" style="display: none;">
+@*                                         <div class="row mb-5" id="digitalFileSection" style="display: none;">
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text text-primary fw-bold bg-light-primary" id="inputGroup-sizing-sm">ویرایش فایل دانلودی</span>
@@ -289,7 +289,7 @@
                                                     در صورت عدم انتخاب فایل جدید، فایل دانلودی قبلی حفظ خواهد شد.
                                                 </div>
                                             </div>
-                                        </div>
+                                        </div> *@
 
                                     </div>
                                 </div>
@@ -389,13 +389,13 @@
         // Digital Product Section - Initial State
         // ==========================================
 
-        const isDigitalProduct = @Json.Serialize(Model.IsDigital);
+        // const isDigitalProduct = @Json.Serialize(Model.IsDigital);
 
-        if (isDigitalProduct) {
-            $('#digitalFileSection').show();
-        } else {
-            $('#digitalFileSection').hide();
-        }
+        // if (isDigitalProduct) {
+        //     $('#digitalFileSection').show();
+        // } else {
+        //     $('#digitalFileSection').hide();
+        // }
 
         // Initial state
         toggleDigitalSection();
@@ -416,15 +416,15 @@
             });
 
             // مدیریت دکمه فایل دیجیتال
-            $('#customProductFileBtn, #customProductFileDisplay').on('click', function() { $('#realProductFileInput').click(); });
-            $('#realProductFileInput').on('change', function() {
-                var fileName = $(this).val().split('\\').pop();
-                if (fileName) {
-                    $('#customProductFileDisplay').val(fileName).removeClass('text-muted').addClass('text-dark');
-                } else {
-                    $('#customProductFileDisplay').val('').attr('placeholder', 'برای جایگزینی فایل، کلیک کنید').removeClass('text-dark').addClass('text-muted');
-                }
-            });
+            // $('#customProductFileBtn, #customProductFileDisplay').on('click', function() { $('#realProductFileInput').click(); });
+            // $('#realProductFileInput').on('change', function() {
+            //     var fileName = $(this).val().split('\\').pop();
+            //     if (fileName) {
+            //         $('#customProductFileDisplay').val(fileName).removeClass('text-muted').addClass('text-dark');
+            //     } else {
+            //         $('#customProductFileDisplay').val('').attr('placeholder', 'برای جایگزینی فایل، کلیک کنید').removeClass('text-dark').addClass('text-muted');
+            //     }
+            // });
         });
     </script>
 }
