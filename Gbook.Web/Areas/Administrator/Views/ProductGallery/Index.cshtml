@@ -92,7 +92,7 @@
                                     foreach (var item in Model.GalleryImages)
                                     {
                                         <tr>
-@*                                             <td>
+                                            @*                                             <td>
                                                 <div class="form-check form-check-sm form-check-custom form-check-solid">
                                                     <input class="form-check-input row-checkbox" type="checkbox" value="@item.Id" />
                                                 </div>
@@ -155,7 +155,7 @@
                                                         <div class="menu-item px-3">
                                                             <a href="@item.ImageUrl" download class="menu-link px-3">دانلود تصویر</a>
                                                         </div>
-@*                                                         <div class="menu-item px-3">
+                                                        @*                                                         <div class="menu-item px-3">
                                                             <a href="javascript:void(0)" class="menu-link px-3" data-kt-filemanager-table-filter="delete_row" data-id="@item.Id">حذف فایل</a>
                                                         </div> *@
                                                         @if (!item.IsMain)
@@ -184,11 +184,11 @@
                                             </td>
                                         </tr>
                                     }
-                                }      
+                                }
                             </tbody>
                         </table>
                     </div>
-@*                     <div class="row w-100">
+                    @*                     <div class="row w-100">
                         <div class="col-sm-12 col-md-12 col-lg-12 text-start">
                             <h3 class="card-title align-items-start flex-column">
                                 <span class="text-dark mt-1 fw-bold fs-7">
@@ -210,7 +210,6 @@
     <!--end::row-->
 </div>
 <!--end::content container-->
-
 <!--begin::Modal - Upload File-->
 <div class="modal fade" id="kt_modal_upload" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog mw-650px">
@@ -294,7 +293,6 @@
     </div>
 </div>
 <!--end::Modal - Upload File-->
-
 @section AdminProductGalleryScripts {
     <script src="~/Admin/assets/plugins/custom/datatables/datatables.bundle.js"></script>
     <script src="~/admin/lib/sweetalert2/sweetalert2.all.min.js"></script>
@@ -317,6 +315,91 @@
                 RequestVerificationToken: getGalleryAntiForgeryToken()
             };
 
+        }
+
+        // ==========================================
+        // D.14.9-A.2.2.5-C.2.1
+        // Central Gallery AJAX Error Handler
+        // ==========================================
+
+        function handleGalleryAjaxError(xhr) {
+
+            const status = xhr?.status || 0;
+
+            switch (status) {
+
+                case 400:
+
+                    toastr.error(
+                        "درخواست ارسال‌شده نامعتبر است یا اعتبار توکن امنیتی پایان یافته است. لطفاً صفحه را بازآوری کنید."
+                    );
+
+                    break;
+
+                case 401:
+
+                    toastr.error(
+                        "نشست کاربری شما معتبر نیست. لطفاً مجدداً وارد سامانه شوید."
+                    );
+
+                    break;
+
+                case 403:
+
+                    toastr.error(
+                        "شما مجوز لازم برای انجام این عملیات را ندارید."
+                    );
+
+                    break;
+
+                case 404:
+
+                    toastr.error(
+                        "اطلاعات یا مسیر موردنظر در سامانه یافت نشد."
+                    );
+
+                    break;
+
+                case 409:
+
+                    toastr.warning(
+                        "اطلاعات موردنظر تغییر کرده است. لطفاً صفحه را بازآوری کنید."
+                    );
+
+                    break;
+
+                case 413:
+
+                    toastr.error(
+                        "حجم فایل ارسالی بیشتر از محدوده مجاز سرور است."
+                    );
+
+                    break;
+
+                case 500:
+
+                    toastr.error(
+                        "خطایی در پردازش اطلاعات توسط سرور رخ داد."
+                    );
+
+                    break;
+
+                case 0:
+
+                    toastr.error(
+                        "ارتباط با سرور برقرار نشد یا درخواست متوقف شد. لطفاً مجدداً تلاش کنید."
+                    );
+
+                    break;
+
+                default:
+
+                    toastr.error(
+                        "عملیات موردنظر انجام نشد. لطفاً مجدداً تلاش کنید."
+                    );
+
+                    break;
+            }
         }
 
         var KTAppFileManager = function () {
@@ -418,21 +501,44 @@
                                 cancelButton: "btn fw-bold btn-active-light-primary"
                             }
                         }).then(function (result) {
-                            if (result.value) {
-                                $.ajax({
+                            if (result.isConfirmed) {
+                                 $.ajax({
                                     url: '@Url.Action("DeleteSelectedImages", "ProductGallery", new { area = "Administrator" })',
                                     type: 'POST',
                                     headers: getGallerySecurityHeaders(),
                                     contentType: 'application/json',
+                                    dataType: 'json',
                                     data: JSON.stringify(selectedIds),
                                     success: function (response) {
-                                        if (response.success) {
-                                            toastr.success(response.message);
-                                            setTimeout(function () { location.reload(); }, 1000);
+                                        if (response?.success === true) {
+
+                                            toastr.success(
+                                                response.message ||
+                                                "تصاویر انتخاب‌شده با موفقیت حذف شدند."
+                                            );
+
+                                            setTimeout(function () {
+
+                                                location.reload();
+
+                                            }, 1000);
+
                                         } else {
-                                            toastr.error(response.message || "خطایی در حذف رخ داد.");
+
+                                            toastr.error(
+                                                response?.message ||
+                                                "حذف تصاویر انتخاب‌شده انجام نشد."
+                                            );
+
                                         }
+                                    },
+
+                                    error: function (xhr) {
+
+                                        handleGalleryAjaxError(xhr);
+
                                     }
+
                                 });
                             }
                         });
@@ -465,7 +571,10 @@
 
                 var myDropzone = new Dropzone(id, {
                     url: "@Url.Action("AddImage", "ProductGallery", new { Area = "Administrator" })",
-                    parallelUploads: 20,
+                    // D.14.9-A.2.2.5-C.2.5
+                    // Sequential Gallery Uploads
+
+                    parallelUploads: 1,
                     previewTemplate: previewTemplate,
                     maxFilesize: 1, // محدودیت حجم بر اساس متن شما در HTML
                     autoQueue: false, // آپلود خودکار انجام نشود تا دکمه آپلود زده شود
@@ -684,52 +793,200 @@
                         url: '@Url.Action("DeleteImage", "ProductGallery", new { area = "Administrator" })',
                         type: 'POST',
                         headers: getGallerySecurityHeaders(),
-                        data: { id: id },
+                        dataType: 'json',
+                        data: {
+                            id: id
+                        },
+
                         success: function (response) {
-                            if (response.success || response.status === "Success") {
-                                toastr.success(response.message);
-                                setTimeout(function () { location.reload(); }, 1000);
+
+                            if (response?.success === true) {
+
+                                toastr.success(
+                                    response.message ||
+                                    "تصویر با موفقیت از گالری حذف شد."
+                                );
+
+                                setTimeout(function () {
+
+                                    location.reload();
+
+                                }, 1000);
+
                             } else {
-                                toastr.error(response.message || "خطا در حذف تصویر.");
+
+                                toastr.error(
+                                    response?.message ||
+                                    "حذف تصویر انجام نشد."
+                                );
+
                             }
+                        },
+
+                        error: function (xhr) {
+
+                            handleGalleryAjaxError(xhr);
+
                         }
+
                     });
                 }
             });
         });
 
         // تابع تنظیم تصویر به عنوان کاور (تصویر اصلی)
-        function setMainImage(id) {
-            // می‌توانید قبل از اجرا، یک تاییدیه هم بگیرید (اختیاری)
-            // اما برای تغییر کاور معمولاً اجرای مستقیم کاربرپسندتر است
+        // ==========================================
+        // D.14.9-A.2.2.5-C.2.4
+        // Set Main Gallery Image
+        // Standard AJAX Response Handling
+        // ==========================================
 
-            // نمایش حالت لودینگ
-            const loadingMessage = toastr.info("در حال اعمال تغییرات...", "", {timeOut: 0, extendedTimeOut: 0});
+        let galleryMainImagePending = false;
+
+        function setMainImage(id) {
+
+            // ======================================
+            // 1. Validate Image ID
+            // ======================================
+
+            id = Number(id);
+
+            if (!Number.isInteger(id) || id <= 0) {
+
+                toastr.error("شناسه تصویر معتبر نیست.");
+
+                return;
+            }
+
+            // ======================================
+            // 2. Prevent Duplicate Requests
+            // ======================================
+
+            if (galleryMainImagePending) {
+
+                return;
+            }
+
+            galleryMainImagePending = true;
+
+            let reloadScheduled = false;
+
+            // ======================================
+            // 3. Display Loading Notification
+            // ======================================
+
+            const loadingMessage = toastr.info(
+
+                "در حال تنظیم تصویر اصلی گالری...",
+
+                "",
+
+                {
+                    timeOut: 0,
+                    extendedTimeOut: 0
+                }
+
+            );
+
+            // ======================================
+            // 4. Send AJAX Request
+            // ======================================
 
             $.ajax({
-                url: '@Url.Action("SetMainImage", "ProductGallery", new { area = "Administrator" })', // مطمئن شوید نام اکشن در کنترلر همین است
-                type: 'POST',
-                headers: getGallerySecurityHeaders(),
-                data: { id: id },
-                success: function (response) {
-                    toastr.clear(loadingMessage); // پاک کردن پیام لودینگ
 
-                    if (response.success || response.status === "Success") {
-                        toastr.success(response.message || "تصویر با موفقیت به عنوان کاور تنظیم شد.");
-                        // رفرش کردن صفحه برای اعمال تغییرات در ظاهر جدول
+                url: '@Url.Action("SetMainImage", "ProductGallery", new { area = "Administrator" })',
+
+                type: 'POST',
+
+                headers: getGallerySecurityHeaders(),
+
+                dataType: 'json',
+
+                data: {
+                    id: id
+                },
+
+                success: function (response) {
+
+                    toastr.clear(loadingMessage);
+
+                    if (response?.success === true) {
+
+                        reloadScheduled = true;
+
+                        toastr.success(
+                            response.message ||
+                            "تصویر اصلی گالری با موفقیت تنظیم شد."
+                        );
+
                         setTimeout(function () {
+
                             location.reload();
+
                         }, 1000);
+
                     } else {
-                        toastr.error(response.message || "خطا در تنظیم تصویر به عنوان کاور.");
+
+                        toastr.error(
+                            response?.message ||
+                            "تنظیم تصویر اصلی گالری انجام نشد."
+                        );
+
                     }
                 },
-                error: function () {
+
+                error: function (xhr) {
+
                     toastr.clear(loadingMessage);
-                    toastr.error("خطا در برقراری ارتباط با سرور.");
+
+                    handleGalleryAjaxError(xhr);
+
+                },
+
+                complete: function () {
+
+                    if (!reloadScheduled) {
+
+                        galleryMainImagePending = false;
+
+                    }
+
                 }
+
             });
         }
+
+        // function setMainImage(id) {
+        //     // می‌توانید قبل از اجرا، یک تاییدیه هم بگیرید (اختیاری)
+        //     // اما برای تغییر کاور معمولاً اجرای مستقیم کاربرپسندتر است
+
+        //     // نمایش حالت لودینگ
+        //     const loadingMessage = toastr.info("در حال اعمال تغییرات...", "", {timeOut: 0, extendedTimeOut: 0});
+
+        //     $.ajax({
+        //         url: '@Url.Action("SetMainImage", "ProductGallery", new { area = "Administrator" })', // مطمئن شوید نام اکشن در کنترلر همین است
+        //         type: 'POST',
+        //         headers: getGallerySecurityHeaders(),
+        //         data: { id: id },
+        //         success: function (response) {
+        //             toastr.clear(loadingMessage); // پاک کردن پیام لودینگ
+
+        //             if (response.success || response.status === "Success") {
+        //                 toastr.success(response.message || "تصویر با موفقیت به عنوان کاور تنظیم شد.");
+        //                 // رفرش کردن صفحه برای اعمال تغییرات در ظاهر جدول
+        //                 setTimeout(function () {
+        //                     location.reload();
+        //                 }, 1000);
+        //             } else {
+        //                 toastr.error(response.message || "خطا در تنظیم تصویر به عنوان کاور.");
+        //             }
+        //         },
+        //         error: function () {
+        //             toastr.clear(loadingMessage);
+        //             toastr.error("خطا در برقراری ارتباط با سرور.");
+        //         }
+        //     });
+        // }
 
     </script>
 }

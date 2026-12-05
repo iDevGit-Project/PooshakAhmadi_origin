@@ -1,10 +1,16 @@
 ﻿@using Gbook.Domain.Entities
 @using PooshakAhmadi.Domain.Entities
 @model IEnumerable<Slider>
-@* فضای نام مدل خود را بالا جایگزین کنید *@
+
+@* ==========================================
+   D.14.9-A.2.3.6.6.3
+   Secure Slider Trash Partial View
+   ========================================== *@
 
 <table class="table table-rounded border table-striped table-hover table-row-bordered gy-3 gs-7" id="trashDataTable">
+
     <thead class="fw-bold bg-light-primary fs-6">
+
         <tr>
             <th class="text-center">تصویر</th>
             <th class="text-center">لینک</th>
@@ -12,55 +18,139 @@
             <th class="text-center">وضعیت</th>
             <th class="text-center">عملیات</th>
         </tr>
+
     </thead>
+
     <tbody>
         @if (Model != null && Model.Any())
         {
             foreach (var item in Model)
             {
-                <tr>
+                <tr data-slider-id="@item.Id">
+
+                    <!-- Slider Image -->
+
                     <td class="text-center">
-                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                         {
-                            <img src="@item.ImageUrl" class="lozad rounded img-thumbnail" style="max-height: 50px; object-fit: cover;" />
+                            <img src="@item.ImageUrl"
+                                 alt="تصویر اسلایدر"
+                                 loading="lazy"
+                                 class="lozad rounded img-thumbnail slider-trash-image"
+                                 style="max-height: 50px; object-fit: cover;" />
                         }
                         else
                         {
-                            <span class="badge bg-secondary">بدون تصویر</span>
+                            <span class="badge badge-light-secondary">
+                                بدون تصویر
+                            </span>
                         }
+
+            </td>
+
+
+            <!-- Slider Destination URL -->
+
+            <td class="text-center fs-6 text-ltr">
+
+                <span dir="ltr">
+
+                    @(string.IsNullOrWhiteSpace(item.LinkUrl)
+                                        ? "ندارد"
+                                        : item.LinkUrl)
+
+                </span>
+
                     </td>
-                    <td class="text-center fs-6 text-ltr">@(string.IsNullOrEmpty(item.LinkUrl) ? "ندارد" : item.LinkUrl)</td>
+
+
+                    <!-- Slider Sort Order -->
+
                     <td class="text-center fs-6">
-                        <span class="badge badge-light-info fw-bold">@item.SortOrder</span>
+
+                        <span class="badge badge-light-info fw-bold">
+                            @item.SortOrder
+                        </span>
+
                     </td>
+
+
+                    <!-- Slider Publication Status -->
+
                     <td class="text-center">
-                        @if (item.IsActive)
+
+                @if (item.IsActive)
                         {
-                            <span class="badge bg-light-success text-success">فعال</span>
+                            <span class="badge bg-light-success text-success">
+                                فعال
+                            </span>
                         }
                         else
                         {
-                            <span class="badge bg-light-danger text-danger">غیرفعال</span>
+                            <span class="badge bg-light-danger text-danger">
+                                غیرفعال
+                            </span>
                         }
+
                     </td>
+
+
+                    <!-- Slider Operations -->
+
                     <td class="text-center">
-                        <button class="btn btn-sm btn-light-success btn-restore m-1" data-id="@item.Id" title="بازیابی اسلایدر">
-                            <i class="fa fa-recycle"></i> بازیابی
+
+                        <!-- Restore Slider -->
+
+                        <button type="button"
+                                class="btn btn-sm btn-light-success btn-restore m-1"
+                                data-id="@item.Id"
+                                title="بازیابی اسلایدر">
+
+                            <i class="fa fa-recycle"></i>
+
+                            بازیابی
+
                         </button>
-                        <button class="btn btn-sm btn-light-danger btn-hard-delete m-1" data-id="@item.Id" title="حذف دائمی">
-                            <i class="fa fa-trash"></i> حذف دائمی
-                        </button>
+
+
+                        <!-- Permanent Deletion Disabled -->
+
+                        <span class="d-inline-block"
+                              title="حذف دائمی مطابق سیاست سامانه غیرفعال است">
+
+                            <button type="button"
+                                    class="btn btn-sm btn-light-danger m-1"
+                                    disabled
+                                    aria-disabled="true">
+
+                                <i class="fa fa-lock"></i>
+
+                                حذف دائمی
+
+                            </button>
+
+                        </span>
+
                     </td>
+
                 </tr>
             }
         }
         else
         {
             <tr>
-                <td colspan="5" class="text-center text-muted py-4">
+
+                <td colspan="5"
+                    class="text-center text-muted py-4">
+
                     هیچ اسلایدر حذف شده‌ای یافت نشد.
+
                 </td>
+
             </tr>
         }
+
     </tbody>
+
 </table>

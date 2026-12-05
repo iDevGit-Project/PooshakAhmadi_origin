@@ -1,79 +1,261 @@
 ﻿@model Gbook.Web.Areas.Administrator.Models.SliderFormViewModel
 
-<form id="sliderForm" enctype="multipart/form-data" class="form">
+@{
+    // ==========================================
+    // D.14.9-A.2.3.6.4.1
+    // Slider Dynamic Form Configuration
+    // ==========================================
+
+    var isCreateMode = Model.Id == 0;
+
+    var hasCurrentImage =
+        !string.IsNullOrWhiteSpace(Model.CurrentImageUrl);
+
+    var isImageRequired =
+        isCreateMode || !hasCurrentImage;
+}
+
+<form id="sliderForm" method="post" action="@Url.Action("AddOrEdit", "Slider", new { area = "Administrator" })" enctype="multipart/form-data" class="form">
+
     @Html.AntiForgeryToken()
 
-    <!-- فیلدهای مخفی -->
+
+    <!-- ======================================
+         Hidden Fields
+         ====================================== -->
+
     <input type="hidden" asp-for="Id" />
+
     <input type="hidden" asp-for="CurrentImageUrl" />
 
-    <!--begin::Heading-->
-    <div class="mb-13 text-center">
-        <h1 class="mb-3">@(Model.Id == 0 ? "افزودن اسلایدر جدید" : "ویرایش اسلایدر")</h1>
-        <div class="text-muted fw-semibold fs-5">
-            لطفاً اطلاعات مربوط به اسلایدر را با دقت وارد نمایید
-        </div>
-    </div>
-    <!--end::Heading-->
-    <!--begin::Input group: Image-->
-    <div class="d-flex flex-column mb-8 fv-row">
-        <label asp-for="ImageFile" class="d-flex align-items-center fs-6 fw-semibold mb-2">
-            <span class="required">تصویر اسلایدر</span>
-        </label>
-        <!-- استفاده از کلاس form-control-solid مترونیک -->
-        <input asp-for="ImageFile" type="file" class="form-control form-control-solid" accept="image/*" />
-        <span asp-validation-for="ImageFile" class="text-danger mt-2"></span>
 
-        <!-- نمایش زیباتر تصویر فعلی در یک باکس خط‌چین (Dashed Border) -->
-        @if (!string.IsNullOrEmpty(Model.CurrentImageUrl))
+    <!-- ======================================
+         Form Heading
+         ====================================== -->
+
+    <div class="mb-13 text-center">
+
+        <h1 class="mb-3">
+
+            @(isCreateMode
+                        ? "افزودن اسلایدر جدید"
+                        : "ویرایش اسلایدر")
+
+        </h1>
+
+        <div class="text-muted fw-semibold fs-5">
+
+            لطفاً اطلاعات مربوط به اسلایدر را با دقت وارد نمایید
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================
+         Model Validation Summary
+         ====================================== -->
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger mb-5">
+    </div>
+
+
+    <!-- ======================================
+         Slider Image
+         ====================================== -->
+
+    <div class="d-flex flex-column mb-8 fv-row">
+
+        <label asp-for="ImageFile"
+               class="d-flex align-items-center fs-6 fw-semibold mb-2">
+
+            <span class="@(isImageRequired ? "required" : "")">
+
+                تصویر اسلایدر
+
+            </span>
+
+        </label>
+
+
+        <input asp-for="ImageFile"
+               type="file"
+               class="form-control form-control-solid"
+               accept="image/*" />
+
+
+        <span asp-validation-for="ImageFile"
+              class="text-danger mt-2">
+        </span>
+
+
+        @if (hasCurrentImage)
         {
             <div class="mt-4 border border-dashed border-gray-300 rounded p-4 text-center">
-                <span class="text-muted fs-7 d-block mb-3">تصویر فعلی:</span>
-                <img src="@Model.CurrentImageUrl" alt="تصویر فعلی" class="img-thumbnail border-0" style="max-height: 120px;" />
+
+                <span class="text-muted fs-7 d-block mb-3">
+
+                    تصویر فعلی:
+
+                </span>
+
+                <img src="@Model.CurrentImageUrl"
+                     alt="تصویر فعلی اسلایدر"
+                     class="img-thumbnail border-0"
+                     style="max-height: 120px;" />
+
+            </div>
+
+            <div class="text-muted fs-7 mt-3">
+
+                در صورت عدم انتخاب تصویر جدید،
+                تصویر فعلی حفظ خواهد شد.
+
             </div>
         }
-    </div>
-    <!--end::Input group-->
-    <!--begin::Input group: Link-->
-    <div class="d-flex flex-column mb-8 fv-row">
-        <label asp-for="LinkUrl" class="d-flex align-items-center FEN fs-6 fw-semibold mb-2">
-            URL Address
-        </label>
-        <input asp-for="LinkUrl" class="form-control FEN form-control-solid" placeholder="https://example.com" dir="ltr" />
-        <span asp-validation-for="LinkUrl" class="text-danger mt-2"></span>
-    </div>
-    <!--end::Input group-->
-    <!--begin::Input group: Sort Order-->
-    <div class="d-flex flex-column mb-8 fv-row">
-        <label asp-for="SortOrder" class="d-flex align-items-center fs-6 fw-semibold mb-2">
-            <span class="required">ترتیب نمایش</span>
-        </label>
-        <input asp-for="SortOrder" class="form-control form-control-solid" type="number" />
-        <span asp-validation-for="SortOrder" class="text-danger mt-2"></span>
-    </div>
-    <!--end::Input group-->
-    <!--begin::Input group: IsActive (به صورت Switch)-->
-    <div class="d-flex flex-stack mb-8">
-        <div class="me-5">
-            <label class="fs-6 fw-semibold">وضعیت نمایش در صفحه فروشگاه</label>
-            <div class="fs-7 fw-semibold text-muted">آیا این اسلایدر در سایت نمایش داده شود؟</div>
-        </div>
-        <label class="form-check form-switch form-check-custom form-check-solid justify-content-center">
-            <input asp-for="IsActive" class="form-check-input shadow-sm cursor-pointer custom-status-switch" type="checkbox" />
-            <span class="form-check-label fw-semibold text-muted">فعال</span>
-        </label>
-    </div>
-    <!--end::Input group-->
-    <!--begin::Actions-->
-    <div class="text-center pt-10">
-        <button type="submit" class="btn btn-sm btn-success me-3 hover-elevate-down">
-            <i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">@(Model.Id == 0 ? "ذخیره اطلاعات" : "بروزرسانی")</span>
-        </button>
-        <button type="button" class="btn btn-sm btn-light-dark" data-bs-dismiss="modal">انصراف</button>
-    </div>
-    <!--end::Actions-->
-</form>
 
-<!-- فعال‌سازی اعتبارسنجی سمت کلاینت -->
-<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
-<script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    </div>
+
+
+    <!-- ======================================
+         Slider Destination Link
+         ====================================== -->
+
+    <div class="d-flex flex-column mb-8 fv-row">
+
+        <label asp-for="LinkUrl"
+               class="d-flex align-items-center FEN fs-6 fw-semibold mb-2">
+
+            URL Address
+
+        </label>
+
+        <input asp-for="LinkUrl"
+               class="form-control FEN form-control-solid"
+               placeholder="https://example.com"
+               dir="ltr" />
+
+        <span asp-validation-for="LinkUrl"
+              class="text-danger mt-2">
+        </span>
+
+    </div>
+
+
+    <!-- ======================================
+         Slider Sort Order
+         ====================================== -->
+
+    <div class="d-flex flex-column mb-8 fv-row">
+
+        <label asp-for="SortOrder"
+               class="d-flex align-items-center fs-6 fw-semibold mb-2">
+
+            <span class="required">
+
+                ترتیب نمایش
+
+            </span>
+
+        </label>
+
+        <input asp-for="SortOrder"
+               class="form-control form-control-solid"
+               type="number" />
+
+        <span asp-validation-for="SortOrder"
+              class="text-danger mt-2">
+        </span>
+
+    </div>
+
+
+    <!-- ======================================
+         Slider Publication Status
+         ====================================== -->
+
+    <div class="d-flex flex-stack mb-8">
+
+        <div class="me-5">
+
+            <label asp-for="IsActive"
+                   class="fs-6 fw-semibold">
+
+                وضعیت نمایش در صفحه فروشگاه
+
+            </label>
+
+            <div class="fs-7 fw-semibold text-muted">
+
+                آیا این اسلایدر در سایت نمایش داده شود؟
+
+            </div>
+
+        </div>
+
+
+        <label class="form-check form-switch form-check-custom form-check-solid justify-content-center">
+
+            <input asp-for="IsActive"
+                   class="form-check-input shadow-sm cursor-pointer custom-status-switch"
+                   type="checkbox" />
+
+            <span class="form-check-label fw-semibold text-muted">
+
+                فعال
+
+            </span>
+
+        </label>
+
+    </div>
+
+    <span asp-validation-for="IsActive"
+          class="text-danger mt-2">
+    </span>
+
+
+    <!-- ======================================
+         Form Actions
+         ====================================== -->
+
+    <div class="text-center pt-10">
+
+        <button type="submit"
+                id="sliderSubmitButton"
+                class="btn btn-sm btn-success me-3 hover-elevate-down">
+
+            <span class="indicator-label">
+
+                <i class="ki-solid ki-check-circle fs-2"></i>
+
+                @(isCreateMode
+                                ? "ذخیره اطلاعات"
+                                : "بروزرسانی")
+
+            </span>
+
+            <span class="indicator-progress">
+
+                در حال پردازش...
+
+                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+
+            </span>
+
+        </button>
+
+
+        <button type="button"
+                id="sliderCancelButton"
+                class="btn btn-sm btn-light-dark"
+                data-bs-dismiss="modal">
+
+            انصراف
+
+        </button>
+
+    </div>
+
+</form>

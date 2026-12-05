@@ -68,231 +68,1075 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
         }
 
+        // ==========================================
+        // D.14.9-A.2.3.3.1
+        // Secure Slider Create And Update
+        // Safe Image Replacement
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Sliders.AddOrEdit)]
         public async Task<IActionResult> AddOrEdit(SliderFormViewModel model)
         {
-            if (!ModelState.IsValid)
-            {
-                // بازگرداندن PartialView به همراه پیام‌های خطای Validation
-                return PartialView("_AddOrEdit", model);
-            }
+            // ======================================
+            // 1. Initialize File Operation State
+            // ======================================
+
+            string? oldImageUrl = null;
+
+            string? uploadedImageUrl = null;
+
+            bool saveStarted = false;
+
+            bool databaseSaved = false;
+
 
             try
             {
-                var repository = _unitOfWork.Repository<Slider>();
-                string newImageUrl = model.CurrentImageUrl;
+                var repository =
+                    _unitOfWork.Repository<Slider>();
 
-                // بررسی و آپلود تصویر جدید
-                if (model.ImageFile != null)
-                {
-                    if (!string.IsNullOrEmpty(model.CurrentImageUrl))
-                    {
-                        _fileService.DeleteFile(model.CurrentImageUrl);
-                    }
-                    newImageUrl = await _fileService.UploadFileAsync(model.ImageFile, "sliders");
-                }
+                Slider? sliderToUpdate = null;
 
-                // افزودن اسلایدر جدید
-                if (model.Id == 0)
-                {
-                    var newSlider = new Slider
-                    {
-                        LinkUrl = model.LinkUrl,
-                        SortOrder = model.SortOrder,
-                        IsActive = model.IsActive,
-                        ImageUrl = newImageUrl
-                    };
-                    await repository.AddAsync(newSlider);
-                    await _unitOfWork.SaveChangesAsync();
 
-                    return Json(new { success = true, message = "اسلایدر جدید با موفقیت ثبت شد." });
-                }
-                // ویرایش اسلایدر موجود
-                else
+                // ======================================
+                // 2. Load Existing Slider Before Upload
+                // ======================================
+
+                if (model.Id > 0)
                 {
-                    var sliderToUpdate = await repository.GetByIdAsync(model.Id);
+                    sliderToUpdate = await repository
+                        .GetQueryable()
+                        .FirstOrDefaultAsync(s =>
+                            s.Id == model.Id &&
+                            !s.IsDeleted
+                        );
+
                     if (sliderToUpdate == null)
                     {
-                        return Json(new { success = false, message = "اسلایدر مورد نظر یافت نشد." });
+                        return Json(new
+                        {
+                            success = false,
+                            message =
+                                "اسلایدر موردنظر یافت نشد یا به زباله‌دان منتقل شده است."
+                        });
                     }
 
-                    sliderToUpdate.LinkUrl = model.LinkUrl;
-                    sliderToUpdate.SortOrder = model.SortOrder;
-                    sliderToUpdate.IsActive = model.IsActive;
-                    sliderToUpdate.ImageUrl = newImageUrl;
+                    // Read the trusted image path
+                    // directly from the database.
+
+                    oldImageUrl = sliderToUpdate.ImageUrl;
+                }
+
+
+                // ======================================
+                // 3. Protect Current Image Path
+                // ======================================
+
+                // IMPORTANT:
+                //
+                // Never trust CurrentImageUrl received
+                // from the submitted form.
+                //
+                // Restore its value from the database.
+
+                model.CurrentImageUrl = oldImageUrl;
+
+                ModelState.Remove(
+                    nameof(model.CurrentImageUrl)
+                );
+
+
+                // ======================================
+                // 4. Validate Model
+                // ======================================
+
+                if (!ModelState.IsValid)
+                {
+                    return PartialView(
+                        "_AddOrEdit",
+                        model
+                    );
+                }
+
+
+                // ======================================
+                // 5. Validate Required Image
+                // ======================================
+
+                if (model.ImageFile == null &&
+                    string.IsNullOrWhiteSpace(oldImageUrl))
+                {
+                    ModelState.AddModelError(
+
+                        nameof(model.ImageFile),
+
+                        "لطفاً تصویر معتبر اسلایدر را انتخاب کنید."
+
+                    );
+
+                    return PartialView(
+                        "_AddOrEdit",
+                        model
+                    );
+                }
+
+
+                // ======================================
+                // 6. Upload New Image
+                // ======================================
+
+                if (model.ImageFile != null)
+                {
+                    try
+                    {
+                        uploadedImageUrl = await _fileService
+                            .UploadFileAsync(
+
+                                model.ImageFile,
+
+                                "sliders"
+
+                            );
+                    }
+                    catch (ArgumentException)
+                    {
+                        ModelState.AddModelError(
+
+                            nameof(model.ImageFile),
+
+                            "فایل تصویر انتخاب‌شده نامعتبر است."
+
+                        );
+
+                        return PartialView(
+                            "_AddOrEdit",
+                            model
+                        );
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        ModelState.AddModelError(
+
+                            nameof(model.ImageFile),
+
+                            "بارگذاری تصویر انجام نشد. فرمت و حجم فایل را بررسی کنید."
+
+                        );
+
+                        return PartialView(
+                            "_AddOrEdit",
+                            model
+                        );
+                    }
+
+                    if (string.IsNullOrWhiteSpace(uploadedImageUrl))
+                    {
+                        ModelState.AddModelError(
+
+                            nameof(model.ImageFile),
+
+                            "مسیر تصویر بارگذاری‌شده معتبر نیست."
+
+                        );
+
+                        return PartialView(
+                            "_AddOrEdit",
+                            model
+                        );
+                    }
+                }
+
+
+                // ======================================
+                // 7. Determine Final Image Path
+                // ======================================
+
+                string? finalImageUrl =
+                    uploadedImageUrl ?? oldImageUrl;
+
+                if (string.IsNullOrWhiteSpace(finalImageUrl))
+                {
+                    ModelState.AddModelError(
+
+                        nameof(model.ImageFile),
+
+                        "تصویر اسلایدر مشخص نشده است."
+
+                    );
+
+                    return PartialView(
+                        "_AddOrEdit",
+                        model
+                    );
+                }
+
+
+                // ======================================
+                // 8. Normalize Destination URL
+                // ======================================
+
+                string? normalizedLinkUrl =
+                    string.IsNullOrWhiteSpace(model.LinkUrl)
+
+                        ? null
+
+                        : model.LinkUrl.Trim();
+
+
+                // ======================================
+                // 9. Create Or Update Slider
+                // ======================================
+
+                bool isNewRecord = model.Id == 0;
+
+
+                if (isNewRecord)
+                {
+                    // ----------------------------------
+                    // Create New Slider
+                    // ----------------------------------
+
+                    var newSlider = new Slider
+                    {
+                        LinkUrl = normalizedLinkUrl,
+
+                        SortOrder = model.SortOrder,
+
+                        IsActive = model.IsActive,
+
+                        IsDeleted = false,
+
+                        ImageUrl = finalImageUrl
+                    };
+
+                    await repository.AddAsync(newSlider);
+                }
+                else
+                {
+                    // ----------------------------------
+                    // Update Existing Slider
+                    // ----------------------------------
+
+                    if (sliderToUpdate == null)
+                    {
+                        throw new InvalidOperationException(
+                            "Slider entity was not loaded."
+                        );
+                    }
+
+                    sliderToUpdate.LinkUrl =
+                        normalizedLinkUrl;
+
+                    sliderToUpdate.SortOrder =
+                        model.SortOrder;
+
+                    sliderToUpdate.IsActive =
+                        model.IsActive;
+
+                    sliderToUpdate.ImageUrl =
+                        finalImageUrl;
 
                     repository.Update(sliderToUpdate);
-                    await _unitOfWork.SaveChangesAsync();
-
-                    return Json(new { success = true, message = "اسلایدر با موفقیت ویرایش شد." });
                 }
+
+
+                // ======================================
+                // 10. Save Database Changes
+                // ======================================
+
+                saveStarted = true;
+
+                await _unitOfWork.SaveChangesAsync();
+
+                databaseSaved = true;
+
+
+                // ======================================
+                // 11. Safe Old Image Cleanup
+                // ======================================
+
+                // Delete the previous image only after
+                // successful database persistence.
+
+                if (!isNewRecord &&
+                    !string.IsNullOrWhiteSpace(uploadedImageUrl) &&
+                    !string.IsNullOrWhiteSpace(oldImageUrl) &&
+                    !string.Equals(
+                        oldImageUrl,
+                        uploadedImageUrl,
+                        StringComparison.OrdinalIgnoreCase
+                    ) &&
+                    oldImageUrl.StartsWith(
+                        "/uploads/sliders/",
+                        StringComparison.OrdinalIgnoreCase
+                    ))
+                {
+                    try
+                    {
+                        // Check all slider records,
+                        // including logically deleted records.
+
+                        bool oldImageStillReferenced =
+                            await repository
+                                .GetQueryable()
+                                .IgnoreQueryFilters()
+                                .AsNoTracking()
+                                .AnyAsync(s =>
+                                    s.ImageUrl == oldImageUrl
+                                );
+
+                        if (!oldImageStillReferenced)
+                        {
+                            _fileService.DeleteFile(oldImageUrl);
+                        }
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        // Database changes have already
+                        // been saved successfully.
+                        //
+                        // Cleanup failure must not change
+                        // the operation result to failure.
+
+                        System.Diagnostics.Trace.TraceError(
+
+                            "Slider old image cleanup failed: {0}",
+
+                            cleanupException
+
+                        );
+                    }
+                }
+
+
+                // ======================================
+                // 12. Return Success
+                // ======================================
+
+                return Json(new
+                {
+                    success = true,
+
+                    message = isNewRecord
+
+                        ? "اسلایدر جدید با موفقیت ثبت شد."
+
+                        : "اسلایدر با موفقیت ویرایش شد."
+                });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return Json(new { success = false, message = "خطایی در هنگام ذخیره‌سازی رخ داد. لطفاً مجدداً تلاش کنید." });
+                // ======================================
+                // 13. Safe New Image Cleanup
+                // ======================================
+
+                // Cleanup is permitted only when
+                // database saving has not started.
+                //
+                // If SaveChangesAsync throws after
+                // starting, the commit outcome may
+                // be uncertain.
+                //
+                // Preserve the uploaded image in
+                // that situation.
+
+                if (!saveStarted &&
+                    !databaseSaved &&
+                    !string.IsNullOrWhiteSpace(uploadedImageUrl))
+                {
+                    try
+                    {
+                        _fileService.DeleteFile(
+                            uploadedImageUrl
+                        );
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        System.Diagnostics.Trace.TraceError(
+
+                            "Slider new image cleanup failed: {0}",
+
+                            cleanupException
+
+                        );
+                    }
+                }
+
+
+                // ======================================
+                // 14. Record Internal Error
+                // ======================================
+
+                System.Diagnostics.Trace.TraceError(
+
+                    "Slider AddOrEdit failed: {0}",
+
+                    ex
+
+                );
+
+
+                // ======================================
+                // 15. Return Safe Error Response
+                // ======================================
+
+                if (saveStarted && !databaseSaved)
+                {
+                    return Json(new
+                    {
+                        success = false,
+
+                        message =
+                            "نتیجه ذخیره اطلاعات اسلایدر تأیید نشد. " +
+                            "تصاویر موجود حفظ شده‌اند. " +
+                            "لطفاً قبل از تلاش مجدد، وضعیت اسلایدر را بررسی کنید."
+                    });
+                }
+
+                return Json(new
+                {
+                    success = false,
+
+                    message =
+                        "خطایی هنگام ثبت اطلاعات اسلایدر رخ داد. " +
+                        "لطفاً مجدداً تلاش کنید."
+                });
             }
         }
+
+        // ==========================================
+        // D.14.9-A.2.3.6.6.1
+        // Secure Slider Data And Trash Count
+        // ==========================================
 
         [HttpPost]
         [Authorize(Policy = Permissions.Sliders.View)]
         public async Task<IActionResult> LoadData()
         {
-            var sliders = await _unitOfWork.Repository<Slider>().GetAllAsync();
+            var repository =
+                _unitOfWork.Repository<Slider>();
 
-            // فقط نمایش رکوردهایی که در زباله‌دان نیستند
-            var data = sliders.Where(s => !s.IsDeleted).OrderBy(s => s.SortOrder).Select(s => new
+            // ======================================
+            // 1. Load Available Slider Records
+            // ======================================
+
+            var data = await repository
+                .GetQueryable()
+                .AsNoTracking()
+                .Where(s => !s.IsDeleted)
+                .OrderBy(s => s.SortOrder)
+                .ThenBy(s => s.Id)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.ImageUrl,
+                    s.LinkUrl,
+                    s.SortOrder,
+                    s.IsActive
+                })
+                .ToListAsync();
+
+
+            // ======================================
+            // 2. Retrieve Actual Trash Count
+            // ======================================
+
+            int trashCount = await repository
+                .GetQueryable()
+                .IgnoreQueryFilters()
+                .CountAsync(s => s.IsDeleted);
+
+
+            // ======================================
+            // 3. Return Standard JSON Response
+            // ======================================
+
+            return Json(new
             {
-                s.Id,
-                s.ImageUrl,
-                s.LinkUrl,
-                s.SortOrder,
-                s.IsActive
+                data,
+                trashCount
             });
-
-            return Json(new { data = data });
         }
+
+        // ==========================================
+        // D.14.9-A.2.3.4.1
+        // Secure Slider Publication Status
+        // ==========================================
 
         [HttpPost]
         [Authorize(Policy = Permissions.Sliders.AddOrEdit)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
+            // ======================================
+            // 1. Validate Slider Identifier
+            // ======================================
+
+            if (id <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "شناسه اسلایدر معتبر نیست."
+                });
+            }
+
             try
             {
-                var repository = _unitOfWork.Repository<Slider>();
-                var slider = await repository.GetByIdAsync(id);
+                // ======================================
+                // 2. Load Existing Slider
+                // ======================================
+
+                var repository =
+                    _unitOfWork.Repository<Slider>();
+
+                var slider = await repository
+                    .GetQueryable()
+                    .IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(s =>
+                        s.Id == id
+                    );
 
                 if (slider == null)
                 {
-                    return Json(new { success = false, message = "اسلایدر مورد نظر یافت نشد." });
+                    return Json(new
+                    {
+                        success = false,
+                        message = "اسلایدر موردنظر یافت نشد."
+                    });
                 }
 
-                // تغییر وضعیت فعال/غیرفعال
-                slider.IsActive = !slider.IsActive;
+
+                // ======================================
+                // 3. Protect Deleted Sliders
+                // ======================================
+
+                if (slider.IsDeleted)
+                {
+                    return Json(new
+                    {
+                        success = false,
+
+                        message =
+                            "این اسلایدر در زباله‌دان قرار دارد. " +
+                            "ابتدا آن را بازیابی کنید."
+                    });
+                }
+
+
+                // ======================================
+                // 4. Determine New Publication Status
+                // ======================================
+
+                bool newStatus = !slider.IsActive;
+
+
+                // ======================================
+                // 5. Validate Before Activation
+                // ======================================
+
+                if (newStatus)
+                {
+                    // ----------------------------------
+                    // 5.1. Validate Slider Image
+                    // ----------------------------------
+
+                    if (string.IsNullOrWhiteSpace(
+                        slider.ImageUrl))
+                    {
+                        return Json(new
+                        {
+                            success = false,
+
+                            message =
+                                "امکان فعال‌سازی اسلایدر وجود ندارد؛ " +
+                                "تصویر معتبری برای آن ثبت نشده است."
+                        });
+                    }
+
+
+                    // ----------------------------------
+                    // 5.2. Validate Display Order
+                    // ----------------------------------
+
+                    if (slider.SortOrder <= 0)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+
+                            message =
+                                "امکان فعال‌سازی اسلایدر وجود ندارد؛ " +
+                                "ترتیب نمایش آن معتبر نیست."
+                        });
+                    }
+
+
+                    // ----------------------------------
+                    // 5.3. Validate Destination URL
+                    // ----------------------------------
+
+                    if (!string.IsNullOrWhiteSpace(
+                        slider.LinkUrl))
+                    {
+                        bool isValidUrl = Uri.TryCreate(
+
+                            slider.LinkUrl.Trim(),
+
+                            UriKind.Absolute,
+
+                            out var destinationUri
+
+                        );
+
+                        if (!isValidUrl ||
+                            destinationUri == null ||
+                            (
+                                destinationUri.Scheme !=
+                                    Uri.UriSchemeHttp &&
+
+                                destinationUri.Scheme !=
+                                    Uri.UriSchemeHttps
+                            ))
+                        {
+                            return Json(new
+                            {
+                                success = false,
+
+                                message =
+                                    "امکان فعال‌سازی اسلایدر وجود ندارد؛ " +
+                                    "لینک مقصد آن معتبر نیست."
+                            });
+                        }
+                    }
+                }
+
+
+                // ======================================
+                // 6. Update Publication Status
+                // ======================================
+
+                slider.IsActive = newStatus;
 
                 repository.Update(slider);
+
+
+                // ======================================
+                // 7. Save Database Changes
+                // ======================================
+
                 await _unitOfWork.SaveChangesAsync();
 
-                string statusMessage = slider.IsActive ? "اسلایدر با موفقیت فعال شد." : "اسلایدر با موفقیت غیرفعال شد.";
-                return Json(new { success = true, message = statusMessage });
+
+                // ======================================
+                // 8. Return Standard JSON Response
+                // ======================================
+
+                return Json(new
+                {
+                    success = true,
+
+                    isActive = slider.IsActive,
+
+                    message = slider.IsActive
+
+                        ? "اسلایدر با موفقیت فعال شد."
+
+                        : "اسلایدر با موفقیت غیرفعال شد."
+                });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return Json(new { success = false, message = "خطایی در تغییر وضعیت اسلایدر رخ داد." });
+                // ======================================
+                // 9. Record Internal Error
+                // ======================================
+
+                System.Diagnostics.Trace.TraceError(
+
+                    "Slider ToggleStatus failed. SliderId: {0}. Error: {1}",
+
+                    id,
+
+                    ex
+
+                );
+
+                return Json(new
+                {
+                    success = false,
+
+                    message =
+                        "خطایی هنگام تغییر وضعیت اسلایدر رخ داد. " +
+                        "لطفاً وضعیت فعلی اسلایدر را بررسی کنید."
+                });
             }
         }
+
+        // ==========================================
+        // D.14.9-A.2.3.4.2
+        // Secure Slider Soft Delete
+        // Preserve Physical Image
+        // ==========================================
 
         [HttpPost]
         [Authorize(Policy = Permissions.Sliders.Delete)]
         public async Task<IActionResult> Delete(int id)
         {
+            // ======================================
+            // 1. Validate Slider Identifier
+            // ======================================
+
+            if (id <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "شناسه اسلایدر معتبر نیست."
+                });
+            }
+
             try
             {
-                var repository = _unitOfWork.Repository<Slider>();
-                var slider = await repository.GetByIdAsync(id);
+                // ======================================
+                // 2. Load Existing Slider
+                // ======================================
+
+                var repository =
+                    _unitOfWork.Repository<Slider>();
+
+                var slider = await repository
+                    .GetQueryable()
+                    .IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(s =>
+                        s.Id == id
+                    );
 
                 if (slider == null)
                 {
-                    return Json(new { success = false, message = "اسلایدر مورد نظر یافت نشد." });
+                    return Json(new
+                    {
+                        success = false,
+                        message = "اسلایدر موردنظر یافت نشد."
+                    });
                 }
 
-                // انتقال به زباله‌دان (Soft Delete)
+
+                // ======================================
+                // 3. Prevent Duplicate Soft Delete
+                // ======================================
+
+                if (slider.IsDeleted)
+                {
+                    return Json(new
+                    {
+                        success = false,
+
+                        message =
+                            "این اسلایدر قبلاً به زباله‌دان منتقل شده است."
+                    });
+                }
+
+
+                // ======================================
+                // 4. Apply Soft Delete Policy
+                // ======================================
+
+                // IMPORTANT:
+                //
+                // Never delete the physical image here.
+                //
+                // Preserve ImageUrl for future restoration.
+                //
+                // Do not call FileService.DeleteFile.
+                //
+                // Do not perform HardDelete.
+
                 slider.IsDeleted = true;
-                slider.IsActive = false; // غیرفعال کردن هنگام انتقال به زباله‌دان
+
+                slider.IsActive = false;
+
+
+                // ======================================
+                // 5. Update Slider Entity
+                // ======================================
 
                 repository.Update(slider);
+
+
+                // ======================================
+                // 6. Save Database Changes
+                // ======================================
+
                 await _unitOfWork.SaveChangesAsync();
 
-                return Json(new { success = true, message = "اسلایدر به زباله‌دان منتقل شد." });
+
+                // ======================================
+                // 7. Return Success
+                // ======================================
+
+                return Json(new
+                {
+                    success = true,
+
+                    message =
+                        "اسلایدر با موفقیت به زباله‌دان منتقل شد."
+                });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return Json(new { success = false, message = "خطایی در زمان انتقال به زباله‌دان رخ داد." });
+                // ======================================
+                // 8. Record Internal Error
+                // ======================================
+
+                System.Diagnostics.Trace.TraceError(
+
+                    "Slider Soft Delete failed. SliderId: {0}. Error: {1}",
+
+                    id,
+
+                    ex
+
+                );
+
+                return Json(new
+                {
+                    success = false,
+
+                    message =
+                        "خطایی هنگام انتقال اسلایدر به زباله‌دان رخ داد. " +
+                        "لطفاً وضعیت فعلی اسلایدر را بررسی کنید."
+                });
             }
         }
 
         #region Trash / Recycle Bin
 
+        // ==========================================
+        // D.14.9-A.2.3.6.6.2
+        // Secure Slider Trash Data Loading
+        // ==========================================
+
         [HttpGet]
+        [ResponseCache(
+            Duration = 0,
+            Location = ResponseCacheLocation.None,
+            NoStore = true
+        )]
         [Authorize(Policy = Permissions.Sliders.View)]
         public async Task<IActionResult> LoadTrashModal()
         {
-            var data = await _unitOfWork.Repository<Slider>()
+            var data = await _unitOfWork
+                .Repository<Slider>()
                 .GetQueryable()
                 .IgnoreQueryFilters()
+                .AsNoTracking()
                 .Where(s => s.IsDeleted)
                 .OrderBy(s => s.SortOrder)
+                .ThenBy(s => s.Id)
                 .ToListAsync();
 
-            return PartialView("_TrashSliderList", data);
+            return PartialView(
+                "_TrashSliderList",
+                data
+            );
         }
+
+        // ==========================================
+        // D.14.9-A.2.3.5.1
+        // Secure Slider Restoration
+        // Restore Without Automatic Publication
+        // ==========================================
 
         [HttpPost]
         [Authorize(Policy = Permissions.Sliders.Restore)]
         public async Task<IActionResult> Restore(int id)
         {
+            // ======================================
+            // 1. Validate Slider Identifier
+            // ======================================
+
+            if (id <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "شناسه اسلایدر معتبر نیست."
+                });
+            }
+
             try
             {
-                var slider = await _unitOfWork.Repository<Slider>()
+                // ======================================
+                // 2. Load Slider Including Deleted Records
+                // ======================================
+
+                var repository =
+                    _unitOfWork.Repository<Slider>();
+
+                var slider = await repository
                     .GetQueryable()
                     .IgnoreQueryFilters()
-                    .FirstOrDefaultAsync(s => s.Id == id);
+                    .FirstOrDefaultAsync(s =>
+                        s.Id == id
+                    );
 
                 if (slider == null)
                 {
-                    return Json(new { success = false, message = "اسلایدر مورد نظر یافت نشد." });
+                    return Json(new
+                    {
+                        success = false,
+                        message = "اسلایدر موردنظر یافت نشد."
+                    });
                 }
 
-                // خروج از زباله‌دان
+
+                // ======================================
+                // 3. Validate Soft Delete Status
+                // ======================================
+
+                if (!slider.IsDeleted)
+                {
+                    return Json(new
+                    {
+                        success = false,
+
+                        message =
+                            "این اسلایدر در زباله‌دان قرار ندارد " +
+                            "و نیازی به بازیابی آن نیست."
+                    });
+                }
+
+
+                // ======================================
+                // 4. Apply Restoration Policy
+                // ======================================
+
+                // IMPORTANT:
+                //
+                // Restoring a slider must not publish
+                // it automatically.
+                //
+                // Preserve the physical image and
+                // all existing slider information.
+
                 slider.IsDeleted = false;
 
-                // فعال‌سازی خودکار (نام این پراپرتی را با مدل خود تطبیق دهید، مثلا IsActive یا Status)
-                slider.IsActive = true;
+                slider.IsActive = false;
 
-                _unitOfWork.Repository<Slider>().Update(slider);
+
+                // ======================================
+                // 5. Update Slider Entity
+                // ======================================
+
+                repository.Update(slider);
+
+
+                // ======================================
+                // 6. Save Database Changes
+                // ======================================
+
                 await _unitOfWork.SaveChangesAsync();
 
-                return Json(new { success = true, message = "اسلایدر با موفقیت بازیابی و فعال شد." });
+
+                // ======================================
+                // 7. Return Standard JSON Response
+                // ======================================
+
+                return Json(new
+                {
+                    success = true,
+
+                    isActive = slider.IsActive,
+
+                    message =
+                        "اسلایدر با موفقیت بازیابی شد " +
+                        "و در وضعیت غیرفعال قرار گرفت."
+                });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return Json(new { success = false, message = "خطایی در بازیابی اطلاعات رخ داد." });
+                // ======================================
+                // 8. Record Internal Error
+                // ======================================
+
+                System.Diagnostics.Trace.TraceError(
+
+                    "Slider Restore failed. SliderId: {0}. Error: {1}",
+
+                    id,
+
+                    ex
+
+                );
+
+                return Json(new
+                {
+                    success = false,
+
+                    message =
+                        "خطایی هنگام بازیابی اسلایدر رخ داد. " +
+                        "لطفاً وضعیت فعلی اسلایدر را بررسی کنید."
+                });
             }
         }
 
+        // ==========================================
+        // D.14.9-A.2.3.5.2
+        // Protected Slider Hard Delete Endpoint
+        // Permanent Deletion Disabled
+        // ==========================================
+
         [HttpPost]
         [Authorize(Policy = Permissions.Sliders.Delete)]
-        public async Task<IActionResult> HardDelete(int id)
+        public IActionResult HardDelete(int id)
         {
-            try
+            // ======================================
+            // 1. Validate Slider Identifier
+            // ======================================
+
+            if (id <= 0)
             {
-                var repository = _unitOfWork.Repository<Slider>();
-
-                // استفاده از IgnoreQueryFilters برای پیدا کردن رکوردی که IsDeleted = true است
-                var slider = await repository.GetQueryable()
-                    .IgnoreQueryFilters()
-                    .FirstOrDefaultAsync(s => s.Id == id);
-
-                if (slider == null)
-                    return Json(new { success = false, message = "اسلایدر مورد نظر یافت نشد." });
-
-                // حذف فیزیکی فایل تصویر
-                if (!string.IsNullOrWhiteSpace(slider.ImageUrl))
+                return Json(new
                 {
-                    _fileService.DeleteFile(slider.ImageUrl);
-                }
-
-                // حذف فیزیکی از دیتابیس
-                repository.Delete(slider);
-                await _unitOfWork.SaveChangesAsync(); // یا CompleteAsync بستگی به پیاده‌سازی شما دارد
-
-                return Json(new { success = true, message = "اسلایدر برای همیشه حذف شد." });
+                    success = false,
+                    message = "شناسه اسلایدر معتبر نیست."
+                });
             }
-            catch (Exception)
+
+
+            // ======================================
+            // 2. Enforce Global Soft Delete Policy
+            // ======================================
+
+            // IMPORTANT:
+            //
+            // Permanent deletion is disabled.
+            //
+            // Do not call Repository.Delete().
+            //
+            // Do not call Repository.HardDelete().
+            //
+            // Do not call FileService.DeleteFile().
+            //
+            // Do not modify the database.
+            //
+            // Preserve all existing slider records
+            // and their physical images.
+
+
+            // ======================================
+            // 3. Return Protected JSON Response
+            // ======================================
+
+            return Json(new
             {
-                return Json(new { success = false, message = "خطایی در حذف دائمی اسلایدر رخ داد." });
-            }
+                success = false,
+
+                message =
+                    "حذف دائمی اسلایدرها در حال حاضر غیرفعال است. " +
+                    "اطلاعات اسلایدر و تصویر آن در زباله‌دان حفظ می‌شود."
+            });
         }
 
         #endregion
