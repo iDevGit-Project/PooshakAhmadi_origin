@@ -1,160 +1,237 @@
-﻿@model Gbook.Web.Areas.Administrator.Models.BrandViewModel
+﻿@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
 
-<!-- اضافه شدن onsubmit به تگ فرم -->
-<form asp-action="AddOrEdit" asp-controller="Brand" asp-area="Administrator" autocomplete="off" onsubmit="return jQueryAjaxPost(event, this);">
-    <input type="hidden" asp-for="Id" />
+@inject IAuthorizationService BrandAuthorizationService
+
+@model Gbook.Web.Areas.Administrator.Models.BrandViewModel
+
+@{
+    var isCreateMode = Model.Id == 0;
+
+    var canToggleStatus = isCreateMode ||
+        (await BrandAuthorizationService.AuthorizeAsync(
+            User,
+             Permissions.Brands.ToggleStatus)).Succeeded;
+}
+
+<!-- ==========================================
+     D.14.9-B.1.3.3
+     Secure Brand Dynamic Form
+     ========================================== -->
+
+<form id="brandForm"
+      asp-action="AddOrEdit"
+      asp-controller="Brand"
+      asp-area="Administrator"
+      asp-antiforgery="false"
+      method="post"
+      autocomplete="off"
+      onsubmit="return jQueryAjaxPost(event, this);">
+
     @Html.AntiForgeryToken()
-    <!--begin::Heading-->
+
+    <input type="hidden" asp-for="Id" />
+
+
+    <!-- ======================================
+         Heading
+         ====================================== -->
+
     <div class="mb-13 text-center">
-        <!--begin::Title-->
-        <h1 class="mb-3">@(Model.Id == 0 ? "ایجاد برند / انتشارات جدید" : "ویرایش برند / انتشارات")</h1>
-        <!--end::Title-->
-        <!--begin::توضیحات-->
+
+        <h1 class="mb-3">
+
+            @(isCreateMode
+                        ? "ایجاد برند جدید"
+                        : "ویرایش اطلاعات برند")
+
+        </h1>
+
         <div class="text-muted fw-semibold fs-5">
+
             لطفاً اطلاعات برند را با دقت وارد نمایید.
+
         </div>
-        <!--end::توضیحات-->
+
     </div>
-    <!--end::Heading-->
-    <!--begin::Input group-->
+
+
+    <!-- ======================================
+         Validation Summary
+         ====================================== -->
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger mb-5">
+    </div>
+
+
+    <!-- ======================================
+         Brand Title
+         ====================================== -->
+
     <div class="d-flex flex-column mb-8 fv-row">
-        <!--begin::Tags-->
-        <label class="d-flex align-items-center fs-6 fw-semibold mb-2">
-            <span class="required">عنوان برند / انتشارات</span>
-            <span class="ms-1" data-bs-toggle="tooltip" title="مثال: انتشارات راز">
+
+        <label asp-for="Title"
+               class="d-flex align-items-center fs-6 fw-semibold mb-2">
+
+            <span class="required">
+                عنوان برند
+            </span>
+
+            <span class="ms-1"
+                  data-bs-toggle="tooltip"
+                  title="نام تجاری یا برند محصول">
+
                 <i class="ki-outline ki-information-5 text-gray-500 fs-6"></i>
+
             </span>
+
         </label>
-        <!--end::Tags-->
-        <input type="text" asp-for="Title" class="form-control form-control-solid" placeholder="عنوان برند یا انتشارات را وارد کنید" required />
-        <span asp-validation-for="Title" class="text-danger mt-2 fs-7"></span>
+
+        <input type="text"
+               asp-for="Title"
+               maxlength="200"
+               class="form-control form-control-solid"
+               placeholder="عنوان برند را وارد کنید"
+               required />
+
+        <span asp-validation-for="Title"
+              class="text-danger mt-2 fs-7">
+        </span>
+
     </div>
-    <!--end::Input group-->
-    <!--begin::Input group (وضعیت)-->
+
+
+    <!-- ======================================
+         Brand Activity Status
+         ====================================== -->
+
     <div class="d-flex flex-column mb-8 fv-row">
-        <label class="d-flex align-items-center fs-6 fw-semibold mb-4">وضعیت برند / انتشارات</label>
 
-        <!--begin::Switch-->
-        <label class="form-check form-switch form-check-custom form-check-solid">
-            <input type="checkbox" class="form-check-input shadow-sm cursor-pointer custom-status-switch" asp-for="IsActive" />
-            <span class="form-check-label fw-semibold text-muted">
-                آیا این برند / انتشارات در سیستم فعال باشد؟
-            </span>
+        <label asp-for="IsActive"
+               class="d-flex align-items-center fs-6 fw-semibold mb-4">
+
+            وضعیت فعالیت برند
+
         </label>
-        <!--end::Switch-->
+
+        <label class="form-check form-switch form-check-custom form-check-solid">
+
+            @if (canToggleStatus)
+            {
+                <input type="checkbox"
+                       asp-for="IsActive"
+                       class="form-check-input shadow-sm cursor-pointer custom-status-switch" />
+            }
+            else
+            {
+                <input type="checkbox"
+                       checked="@Model.IsActive"
+                       disabled
+                       class="form-check-input shadow-sm custom-status-switch" />
+
+                <input type="hidden"
+                       name="IsActive"
+                       value="@Model.IsActive.ToString().ToLowerInvariant()" />
+            }
+
+            <span class="form-check-label fw-semibold text-muted">
+
+                آیا این برند در سامانه فعال باشد؟
+
+            </span>
+
+        </label>
+
+        @if (!canToggleStatus)
+        {
+            <div class="text-muted fs-7 mt-3">
+
+                شما مجوز تغییر وضعیت فعالیت برند را ندارید.
+
+            </div>
+        }
 
     </div>
-    <!--end::Input group-->
-    <!--begin::Notice (اختیاری: برای راهنمایی کاربر)-->
+
+
+    <!-- ======================================
+         Brand Business Rules Notice
+         ====================================== -->
+
     <div class="notice d-flex bg-light-danger rounded border-danger mb-9 p-6">
-        <!--begin::Icon-->
+
         <i class="ki-outline ki-danger-4 fs-2tx text-danger me-4"></i>
-        <!--end::Icon-->
-        <!--begin::Wrapper-->
+
         <div class="d-flex flex-stack flex-grow-1">
-            <!--begin::Content-->
+
             <div class="fw-semibold">
-                <h4 class="text-danger-900 fw-bold">نکته مهم</h4>
+
+                <h4 class="text-danger-900 fw-bold">
+
+                    نکته مهم
+
+                </h4>
+
                 <div class="fs-6 text-danger-700">
-                    با غیرفعال کردن یک برند، محصولات مرتبط با آن در فروشگاه به کاربران نمایش داده <b>نخواهند شد</b>.
+
+                    در صورت وجود محصولات فعال وابسته به برند،
+                    امکان غیرفعال‌سازی آن وجود ندارد.
+
+                    <br />
+
+                    همچنین برندهای دارای محصولات حذف‌نشده
+                    قابل انتقال به زباله‌دان نیستند.
+
                 </div>
+
             </div>
-            <!--end::Content-->
+
         </div>
-        <!--end::Wrapper-->
+
     </div>
-    <!--end::Notice-->
-    <!--begin::Actions-->
+
+
+    <!-- ======================================
+         Form Actions
+         ====================================== -->
+
     <div class="text-center">
-        <!-- دکمه ثبت -->
-        <button type="submit" id="kt_modal_brand_submit" class="btn btn-sm btn-success me-3 hover-elevate-down">
-            <i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت و ذخیره</span>
-            <span class="indicator-progress">
-                لطفا صبر کنید...
-                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+
+        <button type="submit"
+                id="kt_modal_brand_submit"
+                class="btn btn-sm btn-success me-3 hover-elevate-down">
+
+            <span class="indicator-label">
+
+                <i class="ki-solid ki-check-circle fs-2"></i>
+
+                @(isCreateMode
+                                ? "ثبت و ذخیره"
+                                : "بروزرسانی اطلاعات")
+
             </span>
+
+            <span class="indicator-progress">
+
+                در حال پردازش...
+
+                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+
+            </span>
+
         </button>
-        <!-- دکمه انصراف -->
-        <button type="button" class="btn btn-sm btn-light-dark me-3" data-bs-dismiss="modal" onclick="this.blur()">انصراف</button>
+
+        <button type="button"
+                id="brandCancelButton"
+                class="btn btn-sm btn-light-dark me-3"
+                data-bs-dismiss="modal"
+                onclick="this.blur()">
+
+            انصراف
+
+        </button>
+
     </div>
-    <!--end::Actions-->
+
 </form>
-
-@* <form asp-action="AddOrEdit" asp-controller="Brand" asp-area="Administrator" autocomplete="off" onsubmit="return jQueryAjaxPost(event, this);">
-
-    <!--begin::Heading-->
-    <div class="mb-13 text-center">
-        <!--begin::Title-->
-        <h1 class="mb-3">@(Model.Id == 0 ? "ایجاد برند / انتشارات جدید" : "ویرایش برند / انتشارات")</h1>
-        <!--end::Title-->
-        <!--begin::توضیحات-->
-        <div class="text-muted fw-semibold fs-5">
-            لطفاً اطلاعات برند را با دقت وارد نمایید.
-        </div>
-        <!--end::توضیحات-->
-    </div>
-    <!--end::Heading-->
-    <!--begin::Input group-->
-    <div class="d-flex flex-column mb-8 fv-row">
-        <!--begin::Tags-->
-        <label class="d-flex align-items-center fs-6 fw-semibold mb-2">
-            <span class="required">عنوان برند / انتشارات</span>
-            <span class="ms-1" data-bs-toggle="tooltip" title="مثال: انتشارات راز">
-                <i class="ki-outline ki-information-5 text-gray-500 fs-6"></i>
-            </span>
-        </label>
-        <!--end::Tags-->
-        <input type="text" asp-for="Title" class="form-control form-control-solid" placeholder="عنوان برند یا انتشارات را وارد کنید" required />
-        <span asp-validation-for="Title" class="text-danger mt-2 fs-7"></span>
-    </div>
-    <!--end::Input group-->
-    <!--begin::Input group (وضعیت)-->
-    <div class="d-flex flex-column mb-8 fv-row">
-        <label class="d-flex align-items-center fs-6 fw-semibold mb-4">وضعیت برند / انتشارات</label>
-
-        <!--begin::Switch-->
-        <label class="form-check form-switch form-check-custom form-check-solid">
-            <input type="checkbox" class="form-check-input shadow-sm cursor-pointer custom-status-switch" asp-for="IsActive" />
-            <span class="form-check-label fw-semibold text-muted">
-                آیا این برند / انتشارات در سیستم فعال باشد؟
-            </span>
-        </label>
-        <!--end::Switch-->
-
-    </div>
-    <!--end::Input group-->
-    <!--begin::Notice (اختیاری: برای راهنمایی کاربر)-->
-    <div class="notice d-flex bg-light-danger rounded border-danger mb-9 p-6">
-        <!--begin::Icon-->
-        <i class="ki-outline ki-danger-4 fs-2tx text-danger me-4"></i>
-        <!--end::Icon-->
-        <!--begin::Wrapper-->
-        <div class="d-flex flex-stack flex-grow-1">
-            <!--begin::Content-->
-            <div class="fw-semibold">
-                <h4 class="text-danger-900 fw-bold">نکته مهم</h4>
-                <div class="fs-6 text-danger-700">
-                    با غیرفعال کردن یک برند، محصولات مرتبط با آن در فروشگاه به کاربران نمایش داده <b>نخواهند شد</b>.
-                </div>
-            </div>
-            <!--end::Content-->
-        </div>
-        <!--end::Wrapper-->
-    </div>
-    <!--end::Notice-->
-    <!--begin::Actions-->
-    <div class="text-center">
-        <!-- دکمه ثبت -->
-        <button type="submit" id="kt_modal_brand_submit" class="btn btn-sm btn-success me-3 hover-elevate-down">
-            <i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت و ذخیره</span>
-            <span class="indicator-progress">
-                لطفا صبر کنید...
-                <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
-            </span>
-        </button>
-        <!-- دکمه انصراف -->
-        <button type="button" class="btn btn-sm btn-light-dark me-3" data-bs-dismiss="modal" onclick="this.blur()">انصراف</button>
-    </div>
-    <!--end::Actions-->
-</form> *@
-
