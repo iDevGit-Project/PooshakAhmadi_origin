@@ -284,14 +284,14 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // ======================================
-            // Validate Stock Out Description
-            // ======================================
+            // ==========================================
+            // Validate Opening Stock Description
+            // ==========================================
 
             if (string.IsNullOrWhiteSpace(model.Description))
             {
                 TempData["ErrorMessage"] =
-                    "ثبت علت خروج مدیریتی کالا الزامی است.";
+                    "ثبت توضیحات مربوط به موجودی افتتاحیه الزامی است.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -1867,12 +1867,30 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
         // POST: Update Warehouse Stock Alerts
         // ==========================================
 
+        // ==========================================
+        // POST: Update Warehouse Stock Alerts
+        // D.14.11.1.5.4.2.1 - TD-06.2
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateStockAlerts(
             WarehouseStockAlertSettingsViewModel model,
             CancellationToken ct)
         {
+            // ==========================================
+            // Validate Current Actor Identity
+            // ==========================================
+
+            var actorIdClaim = User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(actorIdClaim, out var actorUserId) ||
+                actorUserId <= 0)
+            {
+                return Forbid();
+            }
+
             // ======================================
             // Validate Model
             // ======================================
@@ -1901,6 +1919,14 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // ======================================
             // Validate RowVersion
             // ======================================
+
+            if (string.IsNullOrWhiteSpace(model.ExpectedRowVersion))
+            {
+                TempData["ErrorMessage"] =
+                    "نسخه رکورد موجودی معتبر نیست. صفحه را مجدداً بارگذاری کنید.";
+
+                return RedirectToAction(nameof(Index));
+            }
 
             byte[] expectedRowVersion;
 
@@ -1954,6 +1980,59 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
                 }
 
                 // ==================================
+                // Validate Current Record Version
+                // ==================================
+
+                if (inventory.RowVersion == null ||
+                    !System.Linq.Enumerable.SequenceEqual(
+                        inventory.RowVersion,
+                        expectedRowVersion))
+                {
+                    _logger.LogWarning(
+                        "Stock alert stale record detected. " +
+                        "InventoryId: {InventoryId}, " +
+                        "ActorUserId: {ActorUserId}",
+                        inventory.Id,
+                        actorUserId);
+
+                    TempData["ErrorMessage"] =
+                        "اطلاعات موجودی توسط کاربر دیگری تغییر کرده است. " +
+                        "صفحه را مجدداً بارگذاری کنید.";
+
+                    return RedirectToAction(nameof(Index));
+                }
+
+                // ==================================
+                // Capture Previous Configuration
+                // ==================================
+
+                var oldEnableStockAlerts =
+                    inventory.EnableStockAlerts;
+
+                var oldLowStockThreshold =
+                    inventory.LowStockThreshold;
+
+                var oldReorderPoint =
+                    inventory.ReorderPoint;
+
+                // ==================================
+                // Detect Configuration Changes
+                // ==================================
+
+                bool hasChanges =
+                    oldEnableStockAlerts != model.EnableStockAlerts ||
+                    oldLowStockThreshold != model.LowStockThreshold ||
+                    oldReorderPoint != model.ReorderPoint;
+
+                if (!hasChanges)
+                {
+                    TempData["InfoMessage"] =
+                        "تغییری در تنظیمات هشدار موجودی ایجاد نشده است.";
+
+                    return RedirectToAction(nameof(Index));
+                }
+
+                // ==================================
                 // Optimistic Concurrency
                 // ==================================
 
@@ -1982,6 +2061,66 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
 
                 await _db.SaveChangesAsync(ct);
 
+                // ==================================
+                // Stock Alerts Configuration Audit
+                // Structured Logging
+                // ==================================
+
+                _logger.LogInformation(
+                    "Stock alert configuration updated. " +
+
+                    "EventName: {EventName}, " +
+
+                    "ActorUserId: {ActorUserId}, " +
+
+                    "InventoryId: {InventoryId}, " +
+
+                    "WarehouseId: {WarehouseId}, " +
+
+                    "ProductVariantId: {ProductVariantId}, " +
+
+                    "ChangedAtUtc: {ChangedAtUtc}, " +
+
+                    "OldEnableStockAlerts: {OldEnableStockAlerts}, " +
+
+                    "NewEnableStockAlerts: {NewEnableStockAlerts}, " +
+
+                    "OldLowStockThreshold: {OldLowStockThreshold}, " +
+
+                    "NewLowStockThreshold: {NewLowStockThreshold}, " +
+
+                    "OldReorderPoint: {OldReorderPoint}, " +
+
+                    "NewReorderPoint: {NewReorderPoint}",
+
+                    "WarehouseStockAlertsUpdated",
+
+                    actorUserId,
+
+                    inventory.Id,
+
+                    inventory.Warehouse.Id,
+
+                    inventory.ProductVariant.Id,
+
+                    DateTime.UtcNow,
+
+                    oldEnableStockAlerts,
+
+                    inventory.EnableStockAlerts,
+
+                    oldLowStockThreshold,
+
+                    inventory.LowStockThreshold,
+
+                    oldReorderPoint,
+
+                    inventory.ReorderPoint);
+
+                // ==================================
+                // Success Notification
+                // ==================================
+
                 TempData["SuccessMessage"] =
                     "تنظیمات هشدار موجودی و نقطه سفارش با موفقیت ذخیره شد.";
             }
@@ -1994,8 +2133,11 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             {
                 _logger.LogWarning(
                     ex,
-                    "Stock alert concurrency conflict. InventoryId: {InventoryId}",
-                    model.WarehouseInventoryId);
+                    "Stock alert concurrency conflict. " +
+                    "InventoryId: {InventoryId}, " +
+                    "ActorUserId: {ActorUserId}",
+                    model.WarehouseInventoryId,
+                    actorUserId);
 
                 TempData["ErrorMessage"] =
                     "اطلاعات موجودی توسط کاربر دیگری تغییر کرده است. " +
@@ -2010,8 +2152,11 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             {
                 _logger.LogError(
                     ex,
-                    "Stock alert database error. InventoryId: {InventoryId}",
-                    model.WarehouseInventoryId);
+                    "Stock alert database error. " +
+                    "InventoryId: {InventoryId}, " +
+                    "ActorUserId: {ActorUserId}",
+                    model.WarehouseInventoryId,
+                    actorUserId);
 
                 TempData["ErrorMessage"] =
                     "خطا در ذخیره تنظیمات هشدار موجودی.";
@@ -2026,8 +2171,11 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             {
                 _logger.LogError(
                     ex,
-                    "Unexpected stock alert error. InventoryId: {InventoryId}",
-                    model.WarehouseInventoryId);
+                    "Unexpected stock alert error. " +
+                    "InventoryId: {InventoryId}, " +
+                    "ActorUserId: {ActorUserId}",
+                    model.WarehouseInventoryId,
+                    actorUserId);
 
                 TempData["ErrorMessage"] =
                     "خطای غیرمنتظره هنگام ذخیره تنظیمات هشدار موجودی.";
@@ -2035,6 +2183,187 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> UpdateStockAlerts(
+        //    WarehouseStockAlertSettingsViewModel model,
+        //    CancellationToken ct)
+        //{
+        //    // ==========================================
+        //    // Validate Current Actor Identity
+        //    // ==========================================
+
+        //    var actorIdClaim = User.FindFirst(
+        //        System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        //    if (!int.TryParse(actorIdClaim, out var actorUserId) ||
+        //        actorUserId <= 0)
+        //    {
+        //        return Forbid();
+        //    }
+        //    // ======================================
+        //    // Validate Model
+        //    // ======================================
+
+        //    if (model == null || !ModelState.IsValid)
+        //    {
+        //        TempData["ErrorMessage"] =
+        //            "اطلاعات تنظیمات هشدار موجودی معتبر نیست.";
+
+        //        return RedirectToAction(nameof(Index));
+        //    }
+
+        //    // ======================================
+        //    // Validate Alert Rules
+        //    // ======================================
+
+        //    if (model.EnableStockAlerts &&
+        //        model.ReorderPoint > model.LowStockThreshold)
+        //    {
+        //        TempData["ErrorMessage"] =
+        //            "نقطه سفارش نباید از آستانه هشدار موجودی کم بیشتر باشد.";
+
+        //        return RedirectToAction(nameof(Index));
+        //    }
+
+        //    // ======================================
+        //    // Validate RowVersion
+        //    // ======================================
+
+        //    byte[] expectedRowVersion;
+
+        //    try
+        //    {
+        //        expectedRowVersion = Convert.FromBase64String(
+        //            model.ExpectedRowVersion);
+
+        //        if (expectedRowVersion.Length != 8)
+        //        {
+        //            TempData["ErrorMessage"] =
+        //                "نسخه رکورد موجودی معتبر نیست. صفحه را مجدداً بارگذاری کنید.";
+
+        //            return RedirectToAction(nameof(Index));
+        //        }
+        //    }
+        //    catch (FormatException)
+        //    {
+        //        TempData["ErrorMessage"] =
+        //            "نسخه رکورد موجودی معتبر نیست. صفحه را مجدداً بارگذاری کنید.";
+
+        //        return RedirectToAction(nameof(Index));
+        //    }
+
+        //    // ======================================
+        //    // Update Settings
+        //    // ======================================
+
+        //    try
+        //    {
+        //        var inventory = await _db.WarehouseInventories
+        //            .IgnoreQueryFilters()
+        //            .Include(x => x.Warehouse)
+        //            .Include(x => x.ProductVariant)
+        //                .ThenInclude(x => x.Product)
+        //            .SingleOrDefaultAsync(
+        //                x => x.Id == model.WarehouseInventoryId,
+        //                ct);
+
+        //        if (inventory == null ||
+        //            inventory.IsDeleted ||
+        //            !inventory.IsActive ||
+        //            inventory.Warehouse.IsDeleted ||
+        //            inventory.ProductVariant.IsDeleted ||
+        //            inventory.ProductVariant.Product.IsDeleted)
+        //        {
+        //            TempData["ErrorMessage"] =
+        //                "رکورد موجودی انتخاب‌شده معتبر نیست.";
+
+        //            return RedirectToAction(nameof(Index));
+        //        }
+
+        //        // ==================================
+        //        // Optimistic Concurrency
+        //        // ==================================
+
+        //        _db.Entry(inventory)
+        //            .Property(x => x.RowVersion)
+        //            .OriginalValue = expectedRowVersion;
+
+        //        // ==================================
+        //        // Apply Alert Settings
+        //        // ==================================
+
+        //        inventory.EnableStockAlerts =
+        //            model.EnableStockAlerts;
+
+        //        inventory.LowStockThreshold =
+        //            model.LowStockThreshold;
+
+        //        inventory.ReorderPoint =
+        //            model.ReorderPoint;
+
+        //        // Stock / ReservedStock remain unchanged.
+
+        //        // ==================================
+        //        // Persist Changes
+        //        // ==================================
+
+        //        await _db.SaveChangesAsync(ct);
+
+        //        TempData["SuccessMessage"] =
+        //            "تنظیمات هشدار موجودی و نقطه سفارش با موفقیت ذخیره شد.";
+        //    }
+
+        //    // ======================================
+        //    // Concurrency Conflict
+        //    // ======================================
+
+        //    catch (DbUpdateConcurrencyException ex)
+        //    {
+        //        _logger.LogWarning(
+        //            ex,
+        //            "Stock alert concurrency conflict. InventoryId: {InventoryId}",
+        //            model.WarehouseInventoryId);
+
+        //        TempData["ErrorMessage"] =
+        //            "اطلاعات موجودی توسط کاربر دیگری تغییر کرده است. " +
+        //            "صفحه را مجدداً بارگذاری کنید.";
+        //    }
+
+        //    // ======================================
+        //    // Database Error
+        //    // ======================================
+
+        //    catch (DbUpdateException ex)
+        //    {
+        //        _logger.LogError(
+        //            ex,
+        //            "Stock alert database error. InventoryId: {InventoryId}",
+        //            model.WarehouseInventoryId);
+
+        //        TempData["ErrorMessage"] =
+        //            "خطا در ذخیره تنظیمات هشدار موجودی.";
+        //    }
+
+        //    // ======================================
+        //    // Unexpected Error
+        //    // ======================================
+
+        //    catch (Exception ex) when (
+        //        ex is not OperationCanceledException)
+        //    {
+        //        _logger.LogError(
+        //            ex,
+        //            "Unexpected stock alert error. InventoryId: {InventoryId}",
+        //            model.WarehouseInventoryId);
+
+        //        TempData["ErrorMessage"] =
+        //            "خطای غیرمنتظره هنگام ذخیره تنظیمات هشدار موجودی.";
+        //    }
+
+        //    return RedirectToAction(nameof(Index));
+        //}
 
         // ==========================================
         // Load Page Data

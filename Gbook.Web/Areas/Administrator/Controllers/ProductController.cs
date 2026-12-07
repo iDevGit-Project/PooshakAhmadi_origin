@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PooshakAhmadi.Domain.Entities;
+using PooshakAhmadi.Domain.Enums;
 
 namespace Gbook.Web.Areas.Administrator.Controllers
 {
@@ -58,7 +59,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 model);
         }
 
-        private async Task<List<ProductListViewModel>>LoadProductListAsync()
+        private async Task<List<ProductListViewModel>> LoadProductListAsync()
         {
             // ======================================
             // 1. Load Existing Products
@@ -250,15 +251,23 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Policy = Permissions.Products.ToggleStatus)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
+            if (id <= 0 || !ModelState.IsValid)
+                return Json(new { success = false, message = "شناسه محصول معتبر نیست." });
+
             try
             {
+                // D.14.11.2.2.7 — SKU Concurrency Protection
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync(
+                        System.Data.IsolationLevel.Serializable);
+
                 // ======================================
                 // 1. Load Product
                 // ======================================
 
-                var product = await _unitOfWork
-                    .Repository<Product>()
-                    .GetByIdAsync(id);
+                var product = await _context.Set<Product>()
+                    .AsTracking()
+                    .SingleOrDefaultAsync(x => x.Id == id);
 
                 if (product == null || product.IsDeleted)
                 {
@@ -281,11 +290,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 {
                     product.IsActive = false;
 
-                    _unitOfWork
-                        .Repository<Product>()
-                        .Update(product);
+                    await _context.SaveChangesAsync();
 
-                    await _unitOfWork.SaveChangesAsync();
+                    await transaction.CommitAsync();
 
                     return Json(new
                     {
@@ -317,7 +324,8 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     });
                 }
 
-                if (product.Price <= 0)
+                if (product.Price <= 0 || product.Price > 9999999999999999.99m ||
+                    decimal.Round(product.Price, 2) != product.Price)
                 {
                     return Json(new
                     {
@@ -328,12 +336,13 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
                 if (product.DiscountedPrice.HasValue &&
                     (product.DiscountedPrice.Value <= 0 ||
-                     product.DiscountedPrice.Value >= product.Price))
+                     product.DiscountedPrice.Value >= product.Price ||
+                     decimal.Round(product.DiscountedPrice.Value, 2) != product.DiscountedPrice.Value))
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "قیمت تخفیفی باید مثبت و کمتر از قیمت پایه محصول باشد."
+                        message = "قیمت تخفیفی باید مثبت، کمتر از قیمت پایه محصول و حداکثر دارای دو رقم اعشار مؤثر باشد."
                     });
                 }
 
@@ -422,35 +431,32 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 // 8. Validate Product Variants
                 // ======================================
 
-                if (!product.IsDigital && product.HasVariants)
+                if (!product.IsDigital)
                 {
-                    var hasValidVariant = await _context
-                        .Set<ProductVariant>()
+                    var variants = await _context.Set<ProductVariant>()
                         .AsNoTracking()
-                        .AnyAsync(x =>
-                            x.ProductId == product.Id &&
-                            x.IsActive &&
-                            !x.IsDeleted &&
-                            !string.IsNullOrEmpty(x.SKU) &&
-                            x.Price > 0 &&
-                            (
-                                !x.DiscountedPrice.HasValue ||
-                                (
-                                    x.DiscountedPrice.Value > 0 &&
-                                    x.DiscountedPrice.Value < x.Price
-                                )
-                            ));
+                        .Where(x => x.ProductId == product.Id && !x.IsDeleted)
+                        .Select(x => new { x.IsActive, x.IsDefault, x.SKU, x.Price, x.DiscountedPrice })
+                        .ToListAsync();
 
-                    if (!hasValidVariant)
-                    {
-                        return Json(new
-                        {
-                            success = false,
-                            message =
-                                "برای فعال‌سازی این محصول، حداقل یک تنوع فعال " +
-                                "با SKU و قیمت معتبر الزامی است."
-                        });
-                    }
+                    if (!product.HasVariants || variants.Count == 0)
+                        return Json(new { success = false, message = "برای انتشار محصول فیزیکی، تعریف تنوع معتبر الزامی است." });
+
+                    var activeVariants = variants.Where(x => x.IsActive).ToList();
+                    if (activeVariants.Count == 0)
+                        return Json(new { success = false, message = "حداقل یک تنوع فعال الزامی است." });
+
+                    if (variants.Count(x => x.IsDefault) != 1 ||
+                        !activeVariants.Any(x => x.IsDefault))
+                        return Json(new { success = false, message = "محصول باید دقیقاً یک تنوع پیش‌فرض فعال داشته باشد." });
+
+                    if (activeVariants.Any(x => string.IsNullOrWhiteSpace(x.SKU) ||
+                        x.SKU.Trim().Length > 100 || x.Price <= 0 ||
+                        x.Price > 9999999999999999.99m || decimal.Round(x.Price, 2) != x.Price ||
+                        (x.DiscountedPrice.HasValue && (x.DiscountedPrice.Value <= 0 ||
+                         x.DiscountedPrice.Value > x.Price ||
+                         decimal.Round(x.DiscountedPrice.Value, 2) != x.DiscountedPrice.Value))))
+                        return Json(new { success = false, message = "SKU یا قیمت یک یا چند تنوع فعال معتبر نیست." });
                 }
 
 
@@ -463,11 +469,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
                 product.IsActive = true;
 
-                _unitOfWork
-                    .Repository<Product>()
-                    .Update(product);
+                await _context.SaveChangesAsync();
 
-                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
 
 
                 // ======================================
@@ -480,7 +484,15 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     message = "محصول با موفقیت فعال شد."
                 });
             }
-            catch (Exception)
+            catch (DbUpdateConcurrencyException)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "اطلاعات محصول توسط عملیات دیگری تغییر کرده است. لطفاً صفحه را به‌روزرسانی کنید."
+                });
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 return Json(new
                 {
@@ -542,12 +554,14 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             if (string.IsNullOrWhiteSpace(slug) || slug.Length > 300)
                 ModelState.AddModelError(nameof(model.Slug), "شناسه آدرس محصول الزامی است و نباید بیشتر از ۳۰۰ کاراکتر باشد.");
 
-            if (model.Price <= 0)
-                ModelState.AddModelError(nameof(model.Price), "قیمت پایه محصول باید بیشتر از صفر باشد.");
+            if (model.Price <= 0 || model.Price > 9999999999999999.99m ||
+                decimal.Round(model.Price, 2) != model.Price)
+                ModelState.AddModelError(nameof(model.Price), "قیمت پایه محصول باید مثبت، در محدوده مجاز و حداکثر دارای دو رقم اعشار مؤثر باشد.");
 
             if (model.DiscountedPrice.HasValue &&
-                (model.DiscountedPrice.Value <= 0 || model.DiscountedPrice.Value >= model.Price))
-                ModelState.AddModelError(nameof(model.DiscountedPrice), "قیمت تخفیف‌خورده باید مثبت و کمتر از قیمت پایه باشد.");
+                (model.DiscountedPrice.Value <= 0 || model.DiscountedPrice.Value >= model.Price ||
+                 decimal.Round(model.DiscountedPrice.Value, 2) != model.DiscountedPrice.Value))
+                ModelState.AddModelError(nameof(model.DiscountedPrice), "قیمت تخفیف‌خورده باید مثبت، کمتر از قیمت پایه و حداکثر دارای دو رقم اعشار مؤثر باشد.");
 
             // موجودی قابل فروش صرفاً توسط CentralInventoryService ثبت می‌شود.
             if (model.Stock != 0)
@@ -759,11 +773,12 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             // 3. Base Price
             // ------------------------------------------
 
-            if (model.Price <= 0)
+            if (model.Price <= 0 || model.Price > 9999999999999999.99m ||
+                decimal.Round(model.Price, 2) != model.Price)
             {
                 ModelState.AddModelError(
                     nameof(model.Price),
-                    "قیمت پایه محصول باید بیشتر از صفر باشد."
+                    "قیمت پایه محصول باید مثبت، در محدوده مجاز و حداکثر دارای دو رقم اعشار مؤثر باشد."
                 );
             }
 
@@ -775,11 +790,12 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             if (model.DiscountedPrice.HasValue)
             {
                 if (model.DiscountedPrice.Value <= 0 ||
-                    model.DiscountedPrice.Value >= model.Price)
+                    model.DiscountedPrice.Value >= model.Price ||
+                    decimal.Round(model.DiscountedPrice.Value, 2) != model.DiscountedPrice.Value)
                 {
                     ModelState.AddModelError(
                         nameof(model.DiscountedPrice),
-                        "قیمت تخفیفی باید مثبت و کمتر از قیمت پایه محصول باشد."
+                        "قیمت تخفیفی باید مثبت، کمتر از قیمت پایه محصول و حداکثر دارای دو رقم اعشار مؤثر باشد."
                     );
                 }
             }
@@ -1050,15 +1066,23 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Policy = Permissions.Products.Delete)]
         public async Task<IActionResult> Delete(int id)
         {
+            if (id <= 0 || !ModelState.IsValid)
+                return Json(new { success = false, message = "شناسه محصول معتبر نیست." });
+
             try
             {
+                // D.14.11.2.2.7 — SKU Concurrency Protection
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync(
+                        System.Data.IsolationLevel.Serializable);
+
                 // ======================================
                 // 1. Validate Product
                 // ======================================
 
-                var product = await _unitOfWork
-                    .Repository<Product>()
-                    .GetByIdAsync(id);
+                var product = await _context.Set<Product>()
+                    .AsTracking()
+                    .SingleOrDefaultAsync(x => x.Id == id);
 
                 if (product == null || product.IsDeleted)
                 {
@@ -1110,17 +1134,40 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     });
                 }
 
+                // ==========================================
+                // Protect Active Inventory Reservations
+                // ==========================================
+
+                bool hasActiveReservations =
+                    await _context.InventoryReservations
+                        .IgnoreQueryFilters()
+                        .AsNoTracking()
+                        .AnyAsync(x =>
+                            x.WarehouseInventory.ProductVariant.ProductId == id &&
+                            x.Status == InventoryReservationStatus.Active);
+
+                if (hasActiveReservations)
+                {
+                    return Json(new
+                    {
+                        success = false,
+
+                        message =
+                            "امکان حذف محصول وجود ندارد؛ " +
+                            "حداقل یکی از تنوع‌های محصول دارای رزرو فعال است."
+                    });
+                }
+
                 // ======================================
                 // 4. Soft Delete Product
                 // ======================================
 
+                product.IsActive = false;
                 product.IsDeleted = true;
 
-                _unitOfWork
-                    .Repository<Product>()
-                    .Update(product);
+                await _context.SaveChangesAsync();
 
-                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
 
                 // ======================================
                 // 5. Return Success
@@ -1133,7 +1180,15 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                         "محصول با موفقیت به زباله‌دان منتقل شد."
                 });
             }
-            catch (Exception)
+            catch (DbUpdateConcurrencyException)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "اطلاعات محصول توسط عملیات دیگری تغییر کرده است. لطفاً صفحه را به‌روزرسانی کنید."
+                });
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 return Json(new
                 {
@@ -1144,6 +1199,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 });
             }
         }
+
 
         // ==========================================
         // نمایش صفحه زباله‌دان
@@ -1252,23 +1308,46 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Policy = Permissions.Products.Restore)]
         public async Task<IActionResult> Restore(int id)
         {
+            if (id <= 0 || !ModelState.IsValid)
+                return Json(new { success = false, message = "شناسه محصول معتبر نیست." });
+
             try
             {
+                // D.14.11.2.2.7 — SKU Concurrency Protection
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync(
+                        System.Data.IsolationLevel.Serializable);
+
                 // پیدا کردن محصول در دیتابیس حتی اگر فیلتر سراسری دارد
-                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id, ignoreQueryFilters: true);
+                var product = await _context.Set<Product>()
+                    .IgnoreQueryFilters()
+                    .AsTracking()
+                    .SingleOrDefaultAsync(x => x.Id == id);
 
                 if (product == null)
                     return Json(new { success = false, message = "محصول مورد نظر یافت نشد." });
 
+                if (!product.IsDeleted)
+                    return Json(new { success = false, message = "محصول در زباله‌دان قرار ندارد." });
+
                 product.IsDeleted = false;
                 product.IsActive = false;
 
-                _unitOfWork.Repository<Product>().Update(product);
-                await _unitOfWork.SaveChangesAsync();
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
 
                 return Json(new { success = true, message = "محصول با موفقیت بازیابی شد." });
             }
-            catch (Exception)
+            catch (DbUpdateConcurrencyException)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "اطلاعات محصول توسط عملیات دیگری تغییر کرده است. لطفاً صفحه را به‌روزرسانی کنید."
+                });
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 return Json(new { success = false, message = "در بازیابی محصول خطایی رخ داد." });
             }
@@ -1362,8 +1441,11 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Policy = Permissions.Products.ProductReview)]
         public async Task<IActionResult> ProductReview(ProductReviewViewModel model)
         {
+            if (model == null || model.ProductId <= 0 || !ModelState.IsValid)
+                return Json(new { success = false, message = "اطلاعات نقد و بررسی معتبر نیست." });
+
             var product = await _unitOfWork.Repository<Product>().GetByIdAsync(model.ProductId);
-            if (product == null) return Json(new { success = false, message = "محصول یافت نشد." });
+            if (product == null || product.IsDeleted) return Json(new { success = false, message = "محصول یافت نشد." });
 
             product.Description = model.ReviewDescription;
 

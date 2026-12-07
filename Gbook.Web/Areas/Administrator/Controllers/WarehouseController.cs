@@ -104,6 +104,14 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
                 return BadRequest();
             }
 
+            // ==========================================
+            // Initial Model Binding & Validation Check
+            // ==========================================
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
 
             // ======================================
             // Normalize Input
@@ -148,14 +156,13 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             model.InternalNotes =
                 NormalizeOptional(model.InternalNotes);
 
+            // ==========================================
+            // Revalidate Normalized Warehouse Model
+            // ==========================================
 
-            // ======================================
-            // Model Validation
-            // ======================================
+            ModelState.ClearValidationState(string.Empty);
 
-            ModelState.Clear();
-
-            if (!TryValidateModel(model))
+            if (!TryValidateModel(model) || !ModelState.IsValid)
             {
                 return View(model);
             }

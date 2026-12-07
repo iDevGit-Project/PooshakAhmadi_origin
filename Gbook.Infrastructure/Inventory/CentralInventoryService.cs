@@ -478,9 +478,37 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     )
                 );
 
+            // ==========================================
+            // Administrative Disposal of Inactive SKU Stock
+            // ==========================================
+
+            bool allowInactiveVariantForAdministrativeOperation =
+                (
+                    mode == StockOperationMode.Decrease &&
+                    request.TransactionType ==
+                        InventoryTransactionType.StockOut
+                )
+                ||
+                (
+                    mode == StockOperationMode.Adjust &&
+                    (
+                        request.TransactionType ==
+                            InventoryTransactionType.NegativeAdjustment ||
+
+                        request.TransactionType ==
+                            InventoryTransactionType.StocktakingAdjustment
+                    ) &&
+                    request.Quantity < inventory.Stock
+                );
+
             ValidateInventory(
                 inventory,
-                allowInactiveProductForAdministrativeOperation);
+                allowInactiveProductForAdministrativeOperation,
+                allowInactiveVariantForAdministrativeOperation);
+
+            //ValidateInventory(
+            //    inventory,
+            //    allowInactiveProductForAdministrativeOperation);
 
             CheckRowVersion(
                 inventory.RowVersion,
@@ -849,12 +877,16 @@ namespace PooshakAhmadi.Infrastructure.Inventory
         // Inventory Validation
         // ==========================================
 
-        private static void ValidateInventory(WarehouseInventory inventory, bool allowInactiveProductForStockEntry = false)
+        private static void ValidateInventory(
+            WarehouseInventory inventory,
+            bool allowInactiveProductForStockEntry = false,
+            bool allowInactiveVariantForAdministrativeOperation = false)
         {
             ArgumentNullException.ThrowIfNull(inventory);
 
+
             // ======================================
-            // Inventory Record
+            // Warehouse Inventory
             // ======================================
 
             if (!inventory.IsActive ||
@@ -863,6 +895,7 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 throw new InvalidOperationException(
                     "رکورد موجودی فعال نیست.");
             }
+
 
             // ======================================
             // Warehouse
@@ -876,20 +909,28 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "انبار موردنظر فعال نیست.");
             }
 
+
             // ======================================
             // Product Variant
             // ======================================
 
             if (inventory.ProductVariant == null ||
-                !inventory.ProductVariant.IsActive ||
                 inventory.ProductVariant.IsDeleted)
             {
                 throw new InvalidOperationException(
-                    "تنوع کالا فعال یا معتبر نیست.");
+                    "تنوع کالا معتبر نیست یا حذف شده است.");
             }
 
+            if (!allowInactiveVariantForAdministrativeOperation &&
+                !inventory.ProductVariant.IsActive)
+            {
+                throw new InvalidOperationException(
+                    "تنوع کالا فعال نیست.");
+            }
+
+
             // ======================================
-            // Product
+            // Parent Product
             // ======================================
 
             var product = inventory.ProductVariant.Product;
@@ -901,9 +942,6 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "محصول موردنظر معتبر نیست.");
             }
 
-            // فقط برای ثبت موجودی افتتاحیه محصول
-            // اصلی می‌تواند غیرفعال باشد.
-
             if (!allowInactiveProductForStockEntry &&
                 !product.IsActive)
             {
@@ -911,8 +949,9 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "محصول اصلی فعال نیست.");
             }
 
+
             // ======================================
-            // Inventory Quantities
+            // Inventory Consistency
             // ======================================
 
             if (inventory.Stock < 0 ||

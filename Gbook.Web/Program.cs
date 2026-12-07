@@ -225,6 +225,11 @@ builder.Services.AddScoped<
         sp.GetRequiredService<
             InventoryBasedPricingEngine>());
 
+
+// ==========================================
+// Smart Pricing Reconciliation Worker
+// ==========================================
+
 builder.Services.AddHostedService<
     SmartPricingReconciliationWorker>();
 
@@ -239,7 +244,9 @@ builder.Services.AddSingleton(
         AllowIndependentOnlinePrices = false
     });
 
-builder.Services.AddScoped<ISalesChannelPricingService, SalesChannelPricingService>();
+builder.Services.AddScoped<
+    ISalesChannelPricingService,
+    SalesChannelPricingService>();
 
 
 // ==========================================
@@ -275,65 +282,11 @@ builder.Services.AddSingleton(
 
 
 // ==========================================
-// Inventory Reservation Worker
+// Inventory Reservation Expiration Worker
 // ==========================================
 
 builder.Services.AddHostedService<
     InventoryReservationExpirationWorker>();
-
-// ==========================================
-// Inventory-Based Pricing Engine
-// ==========================================
-
-builder.Services.AddScoped<InventoryBasedPricingEngine>();
-
-builder.Services.AddScoped<IInventoryBasedPricingEngine>(
-    sp => sp.GetRequiredService<InventoryBasedPricingEngine>()
-);
-
-
-// ==========================================
-// Smart Pricing Background Worker
-// ==========================================
-
-builder.Services.AddHostedService<SmartPricingReconciliationWorker>();
-
-// ==========================================
-// Central Inventory Service V1.0
-// ==========================================
-
-builder.Services.AddScoped<CentralInventoryService>();
-
-builder.Services.AddScoped<ICentralInventoryService>(
-    sp => sp.GetRequiredService<CentralInventoryService>());
-
-
-// ==========================================
-// Inventory Reservation Options
-// ==========================================
-
-builder.Services.AddSingleton(
-    new InventoryReservationOptions
-    {
-        ReservationDuration =
-            TimeSpan.FromMinutes(15),
-
-        EnableBackgroundExpiration = false,
-
-        ExpirationCheckInterval =
-            TimeSpan.FromMinutes(1),
-
-        ExpirationBatchSize = 100
-    });
-
-
-// ==========================================
-// Inventory Reservation Background Worker
-// ==========================================
-
-builder.Services.AddHostedService<
-    InventoryReservationExpirationWorker>();
-
 
 // ==========================================
 // Shopping Cart Services

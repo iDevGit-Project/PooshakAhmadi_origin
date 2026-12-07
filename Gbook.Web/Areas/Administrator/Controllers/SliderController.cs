@@ -11,6 +11,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 {
     [Area("Administrator")]
     [Authorize]
+    [AutoValidateAntiforgeryToken]
     public class SliderController : AdminBaseController
     {
         private readonly IUnitOfWork _unitOfWork;
@@ -507,55 +508,77 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         }
 
         // ==========================================
-        // D.14.9-A.2.3.6.6.1
-        // Secure Slider Data And Trash Count
+        // D.14.9-A.2.3.8.6
+        // Secure Slider Data Loading
+        // Authoritative Trash Count
         // ==========================================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Sliders.View)]
         public async Task<IActionResult> LoadData()
         {
+            // ======================================
+            // 1. Initialize Slider Repository
+            // ======================================
+
             var repository =
                 _unitOfWork.Repository<Slider>();
 
+
             // ======================================
-            // 1. Load Available Slider Records
+            // 2. Load Non-Deleted Slider Records
             // ======================================
 
             var data = await repository
+
                 .GetQueryable()
+
                 .AsNoTracking()
+
                 .Where(s => !s.IsDeleted)
+
                 .OrderBy(s => s.SortOrder)
+
                 .ThenBy(s => s.Id)
+
                 .Select(s => new
                 {
                     s.Id,
+
                     s.ImageUrl,
+
                     s.LinkUrl,
+
                     s.SortOrder,
+
                     s.IsActive
                 })
+
                 .ToListAsync();
 
 
             // ======================================
-            // 2. Retrieve Actual Trash Count
+            // 3. Calculate Actual Trash Count
             // ======================================
 
             int trashCount = await repository
+
                 .GetQueryable()
+
                 .IgnoreQueryFilters()
+
                 .CountAsync(s => s.IsDeleted);
 
 
             // ======================================
-            // 3. Return Standard JSON Response
+            // 4. Return Standard JSON Response
             // ======================================
 
             return Json(new
             {
                 data,
+
                 trashCount
             });
         }
@@ -566,6 +589,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Sliders.AddOrEdit)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
@@ -780,6 +804,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Sliders.Delete)]
         public async Task<IActionResult> Delete(int id)
         {
@@ -918,11 +943,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
 
         [HttpGet]
-        [ResponseCache(
-            Duration = 0,
-            Location = ResponseCacheLocation.None,
-            NoStore = true
-        )]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Sliders.View)]
         public async Task<IActionResult> LoadTrashModal()
         {
@@ -949,6 +970,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Sliders.Restore)]
         public async Task<IActionResult> Restore(int id)
         {
@@ -1088,6 +1110,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Sliders.Delete)]
         public IActionResult HardDelete(int id)
         {
