@@ -82,12 +82,23 @@
         <input asp-for="ImageFile"
                type="file"
                class="form-control form-control-solid"
-               accept="image/*" />
+               accept=".jpg,.jpeg,.png,.webp"
+               required="@isImageRequired" />
 
 
-        <span asp-validation-for="ImageFile"
-              class="text-danger mt-2">
-        </span>
+            <div class="text-muted fs-7 mt-2">
+
+                فرمت‌های مجاز:
+
+                <span class="FEN fw-semibold" dir="ltr">
+                    JPG, JPEG, PNG, WEBP
+                </span>
+
+                <span class="d-block mt-1">
+                    حداکثر حجم تصویر: ۲ مگابایت
+                </span>
+
+            </div>
 
 
         @if (hasCurrentImage)
@@ -102,7 +113,7 @@
 
                 <img src="@Model.CurrentImageUrl"
                      alt="تصویر فعلی اسلایدر"
-                     class="img-thumbnail border-0"
+                     class="img-thumbnail border-0 slider-form-image"
                      style="max-height: 120px;" />
 
             </div>

@@ -38,34 +38,123 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             return View();
         }
 
+        // ==========================================
+        // D.14.9-A.2.3.8.3.1
+        // Secure Slider Form Loading
+        // ==========================================
+
         [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Sliders.AddOrEdit)]
         public async Task<IActionResult> AddOrEdit(int id = 0)
         {
+            // ======================================
+            // 1. Validate Slider Identifier
+            // ======================================
+
+            if (!ModelState.IsValid || id < 0)
+            {
+                return BadRequest(
+                    "شناسه اسلایدر معتبر نیست."
+                );
+            }
+
+
+            // ======================================
+            // 2. Create New Slider Form
+            // ======================================
+
             if (id == 0)
             {
-                // حالت ایجاد: بازگرداندن یک مدل خالی
-                return PartialView("_AddOrEdit", new SliderFormViewModel());
+                return PartialView(
+                    "_AddOrEdit",
+                    new SliderFormViewModel()
+                );
             }
-            else
+
+
+            try
             {
-                // حالت ویرایش: دریافت اطلاعات اسلایدر و پر کردن مدل
-                var slider = await _unitOfWork.Repository<Slider>().GetByIdAsync(id);
+                // ======================================
+                // 3. Load Existing Non-Deleted Slider
+                // ======================================
+
+                var slider = await _unitOfWork
+
+                    .Repository<Slider>()
+
+                    .GetQueryable()
+
+                    .AsNoTracking()
+
+                    .FirstOrDefaultAsync(s =>
+                        s.Id == id &&
+                        !s.IsDeleted
+                    );
+
+
                 if (slider == null)
                 {
-                    return NotFound("اسلایدر مورد نظر یافت نشد.");
+                    return NotFound(
+
+                        "اسلایدر موردنظر یافت نشد " +
+                        "یا در زباله‌دان قرار دارد."
+
+                    );
                 }
+
+
+                // ======================================
+                // 4. Map Existing Slider To ViewModel
+                // ======================================
 
                 var model = new SliderFormViewModel
                 {
                     Id = slider.Id,
+
                     LinkUrl = slider.LinkUrl,
+
                     SortOrder = slider.SortOrder,
+
                     IsActive = slider.IsActive,
+
                     CurrentImageUrl = slider.ImageUrl
                 };
 
-                return PartialView("_AddOrEdit", model);
+
+                // ======================================
+                // 5. Return Dynamic Partial View
+                // ======================================
+
+                return PartialView(
+                    "_AddOrEdit",
+                    model
+                );
+            }
+            catch (Exception ex)
+            {
+                // ======================================
+                // 6. Record Internal Error
+                // ======================================
+
+                System.Diagnostics.Trace.TraceError(
+
+                    "Slider form loading failed. SliderId: {0}. Error: {1}",
+
+                    id,
+
+                    ex
+
+                );
+
+
+                return StatusCode(
+
+                    500,
+
+                    "خطایی هنگام بارگذاری اطلاعات اسلایدر رخ داد."
+
+                );
             }
         }
 

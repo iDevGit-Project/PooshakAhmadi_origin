@@ -1,11 +1,24 @@
 ﻿@using Gbook.Domain.Entities
 @using PooshakAhmadi.Domain.Entities
+@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
+
+@inject IAuthorizationService AuthorizationService
+
 @model IEnumerable<Slider>
 
-@* ==========================================
-   D.14.9-A.2.3.6.6.3
-   Secure Slider Trash Partial View
-   ========================================== *@
+@{
+    // ==========================================
+    // Slider Trash Authorization
+    // ==========================================
+
+    var canRestore = (
+        await AuthorizationService.AuthorizeAsync(
+            User,
+            Permissions.Sliders.Restore
+        )
+    ).Succeeded;
+}
 
 <table class="table table-rounded border table-striped table-hover table-row-bordered gy-3 gs-7" id="trashDataTable">
 
@@ -102,17 +115,27 @@
                     <td class="text-center">
 
                         <!-- Restore Slider -->
+                        @if (canRestore)
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-light-success btn-restore m-1"
+                                    data-id="@item.Id"
+                                    title="بازیابی اسلایدر">
 
-                        <button type="button"
-                                class="btn btn-sm btn-light-success btn-restore m-1"
-                                data-id="@item.Id"
-                                title="بازیابی اسلایدر">
+                                <i class="fa fa-recycle"></i>
 
-                            <i class="fa fa-recycle"></i>
+                                بازیابی
 
-                            بازیابی
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="badge badge-light-secondary m-1">
 
-                        </button>
+                                فقط مشاهده
+
+                            </span>
+                        }
 
 
                         <!-- Permanent Deletion Disabled -->

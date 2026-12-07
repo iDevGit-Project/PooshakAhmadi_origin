@@ -1,9 +1,33 @@
 ﻿@using Gbook.Domain.Entities
 @using PooshakAhmadi.Domain.Entities
+@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
+
+@inject IAuthorizationService AuthorizationService
+
 @model IEnumerable<Slider>
 
 @{
     ViewData["Title"] = "مدیریت اسلایدرها";
+
+    // ==========================================
+    // D.14.9-A.2.3.8.3.4.1
+    // Slider UI Authorization Policies
+    // ==========================================
+
+    var canAddOrEdit = (
+        await AuthorizationService.AuthorizeAsync(
+            User,
+            Permissions.Sliders.AddOrEdit
+        )
+    ).Succeeded;
+
+    var canDelete = (
+        await AuthorizationService.AuthorizeAsync(
+            User,
+            Permissions.Sliders.Delete
+        )
+    ).Succeeded;
 }
 
 <!-- ==========================================
@@ -59,19 +83,23 @@
 
                         <div class="card-title d-flex flex-wrap gap-3">
 
-                            <div class="menu-item">
+                            @if (canAddOrEdit)
+                            {
+                                <div class="menu-item">
 
-                                <a onclick="loadAddOrEditModal(0)"
-                                   class="btn btn-outline btn-sm btn-outline-dashed btn-outline-primary btn-active-light-primary fw-bold"
-                                   data-bs-toggle="tooltip"
-                                   title="ثبت اطلاعات اسلایدر جدید">
+                                    <a onclick="loadAddOrEditModal(0)"
+                                       class="btn btn-outline btn-sm btn-outline-dashed btn-outline-primary btn-active-light-primary fw-bold"
+                                       data-bs-toggle="tooltip"
+                                       title="ثبت اطلاعات اسلایدر جدید">
 
-                                    <i class="ki-duotone ki-plus fs-2"></i>
-                                    اسلایدر جدید
+                                        <i class="ki-duotone ki-plus fs-2"></i>
 
-                                </a>
+                                        اسلایدر جدید
 
-                            </div>
+                                    </a>
+
+                                </div>
+                            }
 
                             <!-- Search -->
                             <div class="d-flex align-items-center position-relative my-1">
@@ -306,3010 +334,3686 @@
     <script>
 
         // ==========================================
-        // D.14.9-A.2.3.6.8
-        // Final Slider Module Integration
+        // D.14.9-A.2.3.8.4-FIX.01
+        // Final Integrated Slider Module
+        // Isolated JavaScript Scope
         // ==========================================
 
+        (function (window, document, $) {
 
-        // ==========================================
-        // Slider Module Global State
-        // ==========================================
-
-        var dataTable;
+            "use strict";
 
 
-        // ==========================================
-        // Slider Publication Request State
-        // ==========================================
+            // ======================================
+            // 1. Slider Module State
+            // ======================================
 
-        const sliderStatusRequestLocks = new Set();
-
-        const sliderStatusPendingStates = new Map();
+            let dataTable = null;
 
 
-        // ==========================================
-        // Slider Trash Request State
-        // ==========================================
+            // ======================================
+            // 2. Slider Authorization State
+            // ======================================
 
-        const sliderTrashRequestLocks = new Set();
+            const sliderPermissions = Object.freeze({
 
-        let sliderTrashLoadRequest = null;
+                canAddOrEdit: @Json.Serialize(canAddOrEdit),
 
-        let sliderTrashLoadVersion = 0;
+                canDelete: @Json.Serialize(canDelete)
 
-
-        // ==========================================
-        // Slider Dynamic Form Request State
-        // ==========================================
-
-        let isSliderFormSubmitting = false;
-
-        let isSliderFormLoading = false;
+            });
 
 
-        // ==========================================
-        // Slider AJAX Request Timeout
-        // ==========================================
+            // ======================================
+            // 3. Slider Publication Request State
+            // ======================================
 
-        const sliderAjaxTimeout = 30000;
+            const sliderStatusRequestLocks = new Set();
 
-
-        // ==========================================
-        // D.14.9-A.2.3.6.2.2
-        // Slider Module Anti-Forgery Helpers
-        // ==========================================
+            const sliderStatusPendingStates = new Map();
 
 
-        // ==========================================
-        // 1. Retrieve Dedicated Page Token
-        // ==========================================
+            // ======================================
+            // 4. Slider Trash Request State
+            // ======================================
 
-        function getSliderAntiForgeryToken() {
+            const sliderTrashRequestLocks = new Set();
 
-            const $tokens = $(
-                '#sliderAntiForgeryTokenProvider ' +
-                'input[name="__RequestVerificationToken"]'
-            );
+            let sliderTrashLoadRequest = null;
 
-            if ($tokens.length !== 1) {
+            let sliderTrashLoadVersion = 0;
 
-                console.error(
-                    '[Slider Security] Invalid Anti-Forgery token provider.'
+
+            // ======================================
+            // 5. Slider Dynamic Form Request State
+            // ======================================
+
+            let isSliderFormSubmitting = false;
+
+            let isSliderFormLoading = false;
+
+
+            // ======================================
+            // 6. Slider AJAX Request Timeout
+            // ======================================
+
+            const sliderAjaxTimeout = 30000;
+
+
+            // ==========================================
+            // D.14.9-A.2.3.6.2.2
+            // Slider Anti-Forgery Helpers
+            // ==========================================
+
+
+            // ======================================
+            // Retrieve Dedicated Page Token
+            // ======================================
+
+            function getSliderAntiForgeryToken() {
+
+                const $tokens = $(
+
+                    '#sliderAntiForgeryTokenProvider ' +
+                    'input[name="__RequestVerificationToken"]'
+
                 );
 
-                return null;
-            }
+                if ($tokens.length !== 1) {
 
-            const token = $tokens.val();
+                    console.error(
+                        '[Slider Security] Invalid Anti-Forgery token provider.'
+                    );
 
-            if (
-                typeof token !== 'string' ||
-                token.trim() === ''
-            ) {
+                    return null;
+                }
 
-                console.error(
-                    '[Slider Security] Anti-Forgery token was not found.'
-                );
-
-                return null;
-            }
-
-            return token;
-        }
-
-
-        // ==========================================
-        // 2. Generate Secure AJAX Request Headers
-        // ==========================================
-
-        function getSliderAntiForgeryHeaders() {
-
-            const token = getSliderAntiForgeryToken();
-
-            if (!token) {
-
-                return null;
-            }
-
-            return {
-                'RequestVerificationToken': token
-            };
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.6.3.1
-        // Secure Slider DataTables Helpers
-        // ==========================================
-
-
-        // ==========================================
-        // 1. Validate and Normalize Slider Image URL
-        // ==========================================
-
-        function getSafeSliderImageUrl(value) {
-
-            if (typeof value !== 'string') {
-
-                return null;
-            }
-
-            const rawPath = value.trim();
-
-            if (!rawPath) {
-
-                return null;
-            }
-
-            // Reject external URLs, protocol-relative
-            // URLs, backslashes and control characters.
-
-            if (
-                /^[a-z][a-z0-9+.-]*:/i.test(rawPath) ||
-                rawPath.startsWith('//') ||
-                /[\\\u0000-\u001F\u007F]/.test(rawPath)
-            ) {
-
-                return null;
-            }
-
-            try {
-
-                const normalizedPath = rawPath.startsWith('/')
-                    ? rawPath
-                    : '/' + rawPath;
-
-                const parsedUrl = new URL(
-                    normalizedPath,
-                    window.location.origin
-                );
+                const token = $tokens.val();
 
                 if (
-                    parsedUrl.origin !== window.location.origin
+                    typeof token !== 'string' ||
+                    token.trim() === ''
+                ) {
+
+                    console.error(
+                        '[Slider Security] Anti-Forgery token was not found.'
+                    );
+
+                    return null;
+                }
+
+                return token;
+            }
+
+
+            // ======================================
+            // Generate Secure AJAX Request Headers
+            // ======================================
+
+            function getSliderAntiForgeryHeaders() {
+
+                const token = getSliderAntiForgeryToken();
+
+                if (!token) {
+
+                    return null;
+                }
+
+                return {
+
+                    'RequestVerificationToken': token
+
+                };
+            }
+
+
+            // ==========================================
+            // D.14.9-A.2.3.8.3.2
+            // Restricted Slider Image URL Validation
+            // ==========================================
+
+            function getSafeSliderImageUrl(value) {
+
+                if (typeof value !== 'string') {
+
+                    return null;
+                }
+
+                const rawPath = value.trim();
+
+                if (!rawPath) {
+
+                    return null;
+                }
+
+
+                // Reject unsafe URL formats.
+
+                if (
+
+                    /^[a-z][a-z0-9+.-]*:/i.test(rawPath) ||
+
+                    rawPath.startsWith('//') ||
+
+                    /[\\\u0000-\u001F\u007F]/.test(rawPath)
+
                 ) {
 
                     return null;
                 }
 
-                return parsedUrl.pathname + parsedUrl.search;
 
-            } catch {
+                try {
 
-                return null;
-            }
-        }
+                    const normalizedPath =
+                        rawPath.startsWith('/')
 
+                            ? rawPath
 
-        // ==========================================
-        // 2. Generate Missing Image Placeholder
-        // ==========================================
-
-        function renderSliderImagePlaceholder() {
-
-            return $('<span>')
-                .addClass('badge badge-light-secondary')
-                .text('تصویر در دسترس نیست')
-                .prop('outerHTML');
-        }
+                            : '/' + rawPath;
 
 
-        // ==========================================
-        // 3. Render Slider Image Safely
-        // ==========================================
+                    const parsedUrl = new URL(
 
-        function renderSafeSliderImage(data, type) {
+                        normalizedPath,
 
-            if (type !== 'display') {
+                        window.location.origin
 
-                return typeof data === 'string'
-                    ? data
-                    : '';
-            }
-
-            const imagePath = getSafeSliderImageUrl(data);
-
-            if (!imagePath) {
-
-                return renderSliderImagePlaceholder();
-            }
-
-            return $('<img>')
-                .attr({
-                    src: imagePath,
-                    alt: 'تصویر اسلایدر',
-                    loading: 'lazy'
-                })
-                .addClass('img-thumbnail slider-table-image')
-                .css({
-                    height: '60px',
-                    width: 'auto'
-                })
-                .prop('outerHTML');
-        }
-
-
-        // ==========================================
-        // 4. Handle Missing Slider Images
-        // ==========================================
-
-        function handleSliderImageLoadError(event) {
-
-            const target = event.target;
-
-            if (
-                !(target instanceof HTMLImageElement)
-            ) {
-
-                return;
-            }
-
-            if (
-                target.classList.contains('slider-table-image') ||
-                target.classList.contains('slider-trash-image')
-            ) {
-
-                $(target).replaceWith(
-                    renderSliderImagePlaceholder()
-                );
-            }
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.7.4
-        // Unified Slider AJAX Error Handling
-        // ==========================================
-
-        function handleSliderAjaxError(xhr) {
-
-            const status = xhr
-                ? xhr.status
-                : 0;
-
-
-            // ======================================
-            // 1. Ignore Intentionally Aborted Requests
-            // ======================================
-
-            if (
-                xhr &&
-                xhr.statusText === 'abort'
-            ) {
-
-                return;
-            }
-
-
-            // ======================================
-            // 2. Handle Request Timeout
-            // ======================================
-
-            if (
-                xhr &&
-                xhr.statusText === 'timeout'
-            ) {
-
-                notifySliderError(
-
-                    'زمان انتظار برای دریافت پاسخ سرور به پایان رسید. ' +
-                    'لطفاً وضعیت اطلاعات را بررسی کنید.',
-
-                    'پایان زمان انتظار'
-                );
-
-                return;
-            }
-
-
-            // ======================================
-            // 3. Handle HTTP Status Codes
-            // ======================================
-
-            switch (status) {
-
-                case 400:
-
-                    notifySliderError(
-
-                        'درخواست معتبر نیست. لطفاً صفحه را بروزرسانی کرده و مجدداً تلاش کنید.',
-
-                        'خطای اعتبارسنجی'
                     );
 
-                    break;
 
-
-                case 401:
-
-                    notifySliderWarning(
-
-                        'نشست کاربری شما معتبر نیست. لطفاً مجدداً وارد سامانه شوید.',
-
-                        'احراز هویت'
-                    );
-
-                    break;
-
-
-                case 403:
-
-                    notifySliderError(
-
-                        'شما مجوز انجام این عملیات را ندارید.',
-
-                        'عدم دسترسی'
-                    );
-
-                    break;
-
-
-                case 404:
-
-                    notifySliderError(
-
-                        'مسیر درخواست یا اطلاعات موردنظر یافت نشد.',
-
-                        'خطای دسترسی'
-                    );
-
-                    break;
-
-
-                case 409:
-
-                    notifySliderWarning(
-
-                        'وضعیت اطلاعات تغییر کرده است. لطفاً اطلاعات را بروزرسانی کنید.',
-
-                        'تداخل اطلاعات'
-                    );
-
-                    break;
-
-
-                case 413:
-
-                    notifySliderError(
-
-                        'حجم فایل ارسالی بیش از حد مجاز است.',
-
-                        'خطای حجم فایل'
-                    );
-
-                    break;
-
-
-                case 500:
-
-                    notifySliderError(
-
-                        'خطایی در پردازش درخواست توسط سرور رخ داده است.',
-
-                        'خطای سرور'
-                    );
-
-                    break;
-
-
-                case 503:
-
-                    notifySliderError(
-
-                        'سرویس در حال حاضر در دسترس نیست. لطفاً بعداً تلاش کنید.',
-
-                        'عدم دسترسی به سرویس'
-                    );
-
-                    break;
-
-
-                default:
-
-                    notifySliderError(
-
-                        'امکان دریافت پاسخ معتبر از سرور وجود ندارد.',
-
-                        'خطای ارتباط'
-                    );
-
-                    break;
-            }
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.6.4.3
-        // Secure Slider Dynamic Form Helpers
-        // ==========================================
-
-
-        // ==========================================
-        // 1. Initialize Dynamic Form Validation
-        // ==========================================
-
-        function initializeSliderFormValidation() {
-
-            const $form = $('#sliderModalBody')
-                .find('#sliderForm');
-
-            if ($form.length !== 1) {
-
-                console.error(
-                    '[Slider Form] Expected slider form was not found.'
-                );
-
-                return false;
-            }
-
-            if (
-                typeof $.fn.validate !== 'function' ||
-                typeof $.validator === 'undefined' ||
-                typeof $.validator.unobtrusive === 'undefined'
-            ) {
-
-                console.error(
-                    '[Slider Form] Validation libraries are unavailable.'
-                );
-
-                return false;
-            }
-
-            // Initialize validation for dynamically
-            // inserted form elements.
-
-            if (!$form.data('validator')) {
-
-                $.validator.unobtrusive.parse($form);
-            }
-
-            return Boolean(
-                $form.data('validator')
-            );
-        }
-
-
-        // ==========================================
-        // 2. Validate Form Anti-Forgery Token
-        // ==========================================
-
-        function hasValidSliderFormToken(formData) {
-
-            if (!(formData instanceof FormData)) {
-
-                return false;
-            }
-
-            const tokens = formData.getAll(
-                '__RequestVerificationToken'
-            );
-
-            return (
-                tokens.length === 1 &&
-                typeof tokens[0] === 'string' &&
-                tokens[0].trim() !== ''
-            );
-        }
-
-
-        // ==========================================
-        // 3. Set Form Processing State
-        // ==========================================
-
-        function setSliderFormProcessing($form, isProcessing) {
-
-            if (!$form || !$form.length) {
-
-                return;
-            }
-
-            const $submitButton =
-                $form.find('#sliderSubmitButton');
-
-            const $cancelButton =
-                $form.find('#sliderCancelButton');
-
-            $submitButton.prop(
-                'disabled',
-                isProcessing
-            );
-
-            $cancelButton.prop(
-                'disabled',
-                isProcessing
-            );
-
-            $form.attr(
-                'aria-busy',
-                isProcessing ? 'true' : 'false'
-            );
-
-            if (isProcessing) {
-
-                $submitButton.attr(
-                    'data-kt-indicator',
-                    'on'
-                );
-
-            } else {
-
-                $submitButton.removeAttr(
-                    'data-kt-indicator'
-                );
-            }
-        }
-
-
-        // ==========================================
-        // 4. Render Slider Partial Form
-        // ==========================================
-
-        function renderSliderPartialForm(html) {
-
-            if (
-                typeof html !== 'string' ||
-                html.trim() === ''
-            ) {
-
-                return false;
-            }
-
-            // Parse the trusted server-generated
-            // Partial View without retaining scripts.
-
-            const nodes = $.parseHTML(
-                html,
-                document,
-                false
-            );
-
-            if (!nodes) {
-
-                return false;
-            }
-
-            const $container = $('<div>')
-                .append(nodes);
-
-            const $form = $container.find(
-                '#sliderForm'
-            );
-
-            if (
-                $form.length !== 1 ||
-                !$form.is('form')
-            ) {
-
-                console.error(
-                    '[Slider Form] Unexpected partial response.'
-                );
-
-                return false;
-            }
-
-            $('#sliderModalBody')
-                .empty()
-                .append($container.contents());
-
-            if (!initializeSliderFormValidation()) {
-
-                $('#sliderModalBody')
-                    .find('#sliderSubmitButton')
-                    .prop('disabled', true);
-
-                console.error(
-                    '[Slider Form] Validation initialization failed.'
-                );
-
-                return false;
-            }
-
-            return true;
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.6.6.5
-        // Secure Slider Trash Helpers
-        // ==========================================
-
-
-        // ==========================================
-        // 1. Synchronize Authoritative Trash Count
-        // ==========================================
-
-        function updateSliderTrashBadge(count) {
-
-            if (
-                !Number.isSafeInteger(count) ||
-                count < 0
-            ) {
-
-                return;
-            }
-
-            $('#trash-badge').text(count);
-        }
-
-
-        // ==========================================
-        // 2. Manage Trash Operation Processing
-        // ==========================================
-
-        function setSliderTrashProcessing(id, isProcessing) {
-
-            if (
-                !isValidSliderStatusId(id) ||
-                typeof isProcessing !== 'boolean'
-            ) {
-
-                return;
-            }
-
-            const isLocked =
-
-                isProcessing ||
-
-                sliderTrashRequestLocks.has(id) ||
-
-                sliderStatusRequestLocks.has(id);
-
-
-            $('#trash-table-container')
-
-                .find('.btn-restore')
-
-                .filter(function () {
-
-                    return Number(
-                        $(this).attr('data-id')
-                    ) === id;
-
-                })
-
-                .prop(
-                    'disabled',
-                    isLocked
-                )
-
-                .attr(
-                    'aria-busy',
-                    isLocked ? 'true' : 'false'
-                );
-
-
-            setSliderStatusProcessing(
-                id,
-                isLocked
-            );
-        }
-
-
-        // ==========================================
-        // 3. Restore Active Trash Request Locks
-        // ==========================================
-
-        function restoreSliderTrashRequestLocks() {
-
-            sliderTrashRequestLocks.forEach(function (id) {
-
-                setSliderTrashProcessing(id, true);
-            });
-        }
-
-
-        // ==========================================
-        // 4. Refresh Slider Records
-        // ==========================================
-
-        function refreshSliderRecords() {
-
-            if (dataTable) {
-
-                dataTable.ajax.reload(null, false);
-            }
-        }
-
-
-        // ==========================================
-        // 5. Display Trash Loading Error
-        // ==========================================
-
-        function renderSliderTrashLoadError() {
-
-            $('#trash-table-container')
-                .empty()
-                .append(
-
-                    $('<div>')
-                        .addClass(
-                            'alert alert-danger text-center'
-                        )
-                        .text(
-                            'خطا در بارگذاری اطلاعات زباله‌دان.'
-                        )
-                );
-        }
-
-
-        // ==========================================
-        // Global Toastr Configuration
-        // ==========================================
-
-                // ==========================================
-        // D.14.9-A.2.3.7.2
-        // Unified Slider Toastr Configuration
-        // ==========================================
-
-        toastr.options = {
-
-            "debug": false,
-
-            "closeButton": false,
-
-            "newestOnTop": false,
-
-            "progressBar": false,
-
-            "positionClass": "toastr-top-center",
-
-            "preventDuplicates": true,
-
-            "escapeHtml": true,
-
-            "showDuration": "600",
-
-            "hideDuration": "2200",
-
-            "timeOut": "2200",
-
-            "extendedTimeOut": "2200",
-
-            "showEasing": "swing",
-
-            "hideEasing": "linear",
-
-            "showMethod": "fadeIn",
-
-            "hideMethod": "fadeOut"
-        };
-
-        // ==========================================
-        // D.14.9-A.2.3.7.3
-        // Unified Slider Notification Helpers
-        // ==========================================
-
-
-        // ==========================================
-        // 1. Normalize Notification Message
-        // ==========================================
-
-        function getSliderNotificationMessage(
-            message,
-            fallbackMessage
-        ) {
-
-            if (
-                typeof message === 'string' &&
-                message.trim() !== ''
-            ) {
-
-                return message.trim();
-            }
-
-            return fallbackMessage;
-        }
-
-
-        // ==========================================
-        // 2. Display Success Notification
-        // ==========================================
-
-        function notifySliderSuccess(
-            message,
-            title = 'عملیات موفق'
-        ) {
-
-            toastr.success(
-
-                getSliderNotificationMessage(
-                    message,
-                    'عملیات با موفقیت انجام شد.'
-                ),
-
-                title,
-
-                {
-                    escapeHtml: true
-                }
-            );
-        }
-
-
-        // ==========================================
-        // 3. Display Error Notification
-        // ==========================================
-
-        function notifySliderError(
-            message,
-            title = 'خطا در عملیات'
-        ) {
-
-            toastr.error(
-
-                getSliderNotificationMessage(
-                    message,
-                    'امکان انجام عملیات وجود ندارد.'
-                ),
-
-                title,
-
-                {
-                    escapeHtml: true
-                }
-            );
-        }
-
-
-        // ==========================================
-        // 4. Display Warning Notification
-        // ==========================================
-
-        function notifySliderWarning(
-            message,
-            title = 'هشدار'
-        ) {
-
-            toastr.warning(
-
-                getSliderNotificationMessage(
-                    message,
-                    'لطفاً اطلاعات واردشده را بررسی کنید.'
-                ),
-
-                title,
-
-                {
-                    escapeHtml: true
-                }
-            );
-        }
-
-
-        // ==========================================
-        // 5. Display Information Notification
-        // ==========================================
-
-        function notifySliderInfo(
-            message,
-            title = 'اطلاع‌رسانی'
-        ) {
-
-            toastr.info(
-
-                getSliderNotificationMessage(
-                    message,
-                    'اطلاعات موردنظر بروزرسانی شد.'
-                ),
-
-                title,
-
-                {
-                    escapeHtml: true
-                }
-            );
-        }
-
-        // ==========================================
-        // D.14.9-A.2.3.7.5
-        // Unified Slider Confirmation Dialog
-        // ==========================================
-
-        function confirmSliderOperation(options) {
-
-            const defaultOptions = {
-
-                title: 'آیا مطمئن هستید؟',
-
-                text: 'آیا از انجام این عملیات اطمینان دارید؟',
-
-                icon: 'warning',
-
-                showCancelButton: true,
-
-                confirmButtonColor: '#01CA9B',
-
-                cancelButtonColor: '#6c757d',
-
-                confirmButtonText: 'بله، انجام شود',
-
-                cancelButtonText: 'انصراف',
-
-                reverseButtons: true,
-
-                allowOutsideClick: false,
-
-                allowEscapeKey: true
-            };
-
-            return Swal.fire({
-
-                ...defaultOptions,
-
-                ...options
-            });
-        }
-
-        // ==========================================
-        // D.14.9-A.2.3.6.3.2
-        // Secure Slider Page Initialization
-        // ==========================================
-
-        $(document).ready(function () {
-
-            // ======================================
-            // 1. Handle Missing Slider Images
-            // ======================================
-
-            const sliderTable =
-                document.getElementById('datatable_slider');
-
-            const trashContainer =
-                document.getElementById('trash-table-container');
-
-            if (sliderTable) {
-
-                sliderTable.addEventListener(
-                    'error',
-                    handleSliderImageLoadError,
-                    true
-                );
-            }
-
-            if (trashContainer) {
-
-                trashContainer.addEventListener(
-                    'error',
-                    handleSliderImageLoadError,
-                    true
-                );
-            }
-
-
-            // ======================================
-            // 2. Initialize DataTables
-            // ======================================
-
-            loadDataTable();
-
-
-            // ======================================
-            // D.14.9-A.2.3.6.4.6
-            // Protect Slider Modal During Submission
-            // ======================================
-
-            $('#sliderModal')
-
-                .off('hide.bs.modal.sliderForm')
-
-                .on('hide.bs.modal.sliderForm', function (e) {
-
-                    if (isSliderFormSubmitting) {
-
-                        e.preventDefault();
-                    }
-                });
-
-
-            // ======================================
-            // 3. Search Slider Records
-            // ======================================
-
-            $('#slidersSearch')
-
-                .off('keyup.sliderSearch')
-
-                .on('keyup.sliderSearch', function () {
-
-                    if (!dataTable) {
-
-                        return;
-                    }
-
-                    dataTable.search(
-                        $(this).val()
-                    ).draw();
-                });
-
-
-            // ======================================
-            // 4. Refresh Slider Records
-            // ======================================
-
-            $('#kt_refresh_datatable')
-
-                .off('click.sliderRefresh')
-
-                .on('click.sliderRefresh', function () {
-
-                    if (!dataTable) {
-
-                        return;
-                    }
-
-                    dataTable.ajax.reload(function () {
-
-                        toastr.info(
-                            'اطلاعات جدول با موفقیت بروزرسانی شد.',
-                            'بروزرسانی'
-                        );
-
-                    }, false);
-                });
-
-        });
-
-        // ==========================================
-        // Handle Missing Trash Slider Images
-        // ==========================================
-
-        const sliderTrashContainer =
-
-            document.getElementById(
-                'trash-table-container'
-            );
-
-
-        if (sliderTrashContainer) {
-
-            sliderTrashContainer.addEventListener(
-
-                'error',
-
-                function (event) {
-
-                    const target = event.target;
+                    // Validate same-origin policy.
 
                     if (
 
-                        target instanceof HTMLImageElement &&
-
-                        target.classList.contains(
-                            'slider-trash-image'
-                        )
+                        parsedUrl.origin !== window.location.origin
 
                     ) {
 
-                        $(target).replaceWith(
-
-                            renderSliderImagePlaceholder()
-
-                        );
+                        return null;
                     }
-                },
 
-                true
-            );
-        }
 
-        // ==========================================
-        // D.14.9-A.2.3.6.3.3
-        // Secure Slider DataTables Configuration
-        // ==========================================
+                    // Restrict slider image directory.
 
-        function loadDataTable() {
+                    const imagePath = parsedUrl.pathname;
 
-            // ======================================
-            // 1. Validate Anti-Forgery Token
-            // ======================================
+                    const allowedImagePattern =
 
-            if (!getSliderAntiForgeryToken()) {
+                        /^\/uploads\/sliders\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i;
 
-                toastr.error(
-                    'توکن امنیتی صفحه در دسترس نیست. لطفاً صفحه را بروزرسانی کنید.',
-                    'خطای امنیتی'
-                );
 
-                return;
+                    if (!allowedImagePattern.test(imagePath)) {
+
+                        return null;
+                    }
+
+                    return imagePath;
+
+                } catch {
+
+                    return null;
+                }
             }
 
 
             // ======================================
-            // 2. Configure DataTables Error Handling
+            // Generate Missing Image Placeholder
             // ======================================
 
-            const $sliderTable = $('#datatable_slider');
+            function renderSliderImagePlaceholder() {
 
-            $sliderTable
+                return $('<span>')
 
-                .off('xhr.dt.sliderSecurity')
+                    .addClass('badge badge-light-secondary')
 
-                .on(
-                    'xhr.dt.sliderSecurity',
-                    function (e, settings, json, xhr) {
+                    .text('تصویر در دسترس نیست')
 
-                        if (json === null) {
+                    .prop('outerHTML');
+            }
 
-                            handleSliderAjaxError(xhr);
 
-                            return true;
-                        }
+            // ======================================
+            // Render Slider Image Safely
+            // ======================================
 
-                        if (
-                            json &&
-                            Number.isSafeInteger(json.trashCount)
-                        ) {
+            function renderSafeSliderImage(data, type) {
 
-                            updateSliderTrashBadge(
-                                json.trashCount
-                            );
-                        }
+                if (type !== 'display') {
+
+                    return typeof data === 'string'
+
+                        ? data
+
+                        : '';
+                }
+
+                const imagePath =
+                    getSafeSliderImageUrl(data);
+
+                if (!imagePath) {
+
+                    return renderSliderImagePlaceholder();
+                }
+
+                return $('<img>')
+
+                    .attr({
+
+                        src: imagePath,
+
+                        alt: 'تصویر اسلایدر',
+
+                        loading: 'lazy'
+
+                    })
+
+                    .addClass(
+                        'img-thumbnail slider-table-image'
+                    )
+
+                    .css({
+
+                        height: '60px',
+
+                        width: 'auto'
+
+                    })
+
+                    .prop('outerHTML');
+            }
+
+
+            // ======================================
+            // Handle Missing Slider Images
+            // ======================================
+
+            function handleSliderImageLoadError(event) {
+
+                const target = event.target;
+
+                if (!(target instanceof HTMLImageElement)) {
+
+                    return;
+                }
+
+                if (
+
+                    target.classList.contains(
+                        'slider-table-image'
+                    ) ||
+
+                    target.classList.contains(
+                        'slider-trash-image'
+                    ) ||
+
+                    target.classList.contains(
+                        'slider-form-image'
+                    )
+
+                ) {
+
+                    $(target).replaceWith(
+
+                        renderSliderImagePlaceholder()
+
+                    );
+                }
+            }
+
+
+            // ==========================================
+            // D.14.9-A.2.3.7.2
+            // Unified Slider Toastr Configuration
+            // ==========================================
+
+            toastr.options = {
+
+                "debug": false,
+
+                "closeButton": false,
+
+                "newestOnTop": false,
+
+                "progressBar": false,
+
+                "positionClass": "toast-top-center",
+
+                "preventDuplicates": true,
+
+                "escapeHtml": true,
+
+                "showDuration": "600",
+
+                "hideDuration": "2200",
+
+                "timeOut": "2200",
+
+                "extendedTimeOut": "2200",
+
+                "showEasing": "swing",
+
+                "hideEasing": "linear",
+
+                "showMethod": "fadeIn",
+
+                "hideMethod": "fadeOut",
+
+                "rtl": true
+            };
+
+
+            // ==========================================
+            // D.14.9-A.2.3.7.3
+            // Unified Slider Notification Helpers
+            // ==========================================
+
+            function getSliderNotificationMessage(
+
+                message,
+
+                fallbackMessage
+
+            ) {
+
+                if (
+
+                    typeof message === 'string' &&
+
+                    message.trim() !== ''
+
+                ) {
+
+                    return message.trim();
+                }
+
+                return fallbackMessage;
+            }
+
+
+            // ======================================
+            // Success Notification
+            // ======================================
+
+            function notifySliderSuccess(
+
+                message,
+
+                title = 'عملیات موفق'
+
+            ) {
+
+                toastr.success(
+
+                    getSliderNotificationMessage(
+
+                        message,
+
+                        'عملیات با موفقیت انجام شد.'
+
+                    ),
+
+                    title,
+
+                    {
+
+                        escapeHtml: true
+
                     }
+                );
+            }
+
+
+            // ======================================
+            // Error Notification
+            // ======================================
+
+            function notifySliderError(
+
+                message,
+
+                title = 'خطا در عملیات'
+
+            ) {
+
+                toastr.error(
+
+                    getSliderNotificationMessage(
+
+                        message,
+
+                        'امکان انجام عملیات وجود ندارد.'
+
+                    ),
+
+                    title,
+
+                    {
+
+                        escapeHtml: true
+
+                    }
+                );
+            }
+
+
+            // ======================================
+            // Warning Notification
+            // ======================================
+
+            function notifySliderWarning(
+
+                message,
+
+                title = 'هشدار'
+
+            ) {
+
+                toastr.warning(
+
+                    getSliderNotificationMessage(
+
+                        message,
+
+                        'لطفاً اطلاعات واردشده را بررسی کنید.'
+
+                    ),
+
+                    title,
+
+                    {
+
+                        escapeHtml: true
+
+                    }
+                );
+            }
+
+
+            // ======================================
+            // Information Notification
+            // ======================================
+
+            function notifySliderInfo(
+
+                message,
+
+                title = 'اطلاع‌رسانی'
+
+            ) {
+
+                toastr.info(
+
+                    getSliderNotificationMessage(
+
+                        message,
+
+                        'اطلاعات موردنظر بروزرسانی شد.'
+
+                    ),
+
+                    title,
+
+                    {
+
+                        escapeHtml: true
+
+                    }
+                );
+            }
+
+
+            // ==========================================
+            // D.14.9-A.2.3.7.4
+            // Unified Slider AJAX Error Handling
+            // ==========================================
+
+            function handleSliderAjaxError(xhr) {
+
+                const status = xhr
+                    ? xhr.status
+                    : 0;
+
+
+                // Ignore intentionally aborted requests.
+
+                if (
+                    xhr &&
+                    xhr.statusText === 'abort'
+                ) {
+
+                    return;
+                }
+
+
+                // Handle request timeout.
+
+                if (
+                    xhr &&
+                    xhr.statusText === 'timeout'
+                ) {
+
+                    notifySliderError(
+
+                        'زمان انتظار برای دریافت پاسخ سرور به پایان رسید. ' +
+                        'لطفاً وضعیت اطلاعات را بررسی کنید.',
+
+                        'پایان زمان انتظار'
+
+                    );
+
+                    return;
+                }
+
+
+                // Handle HTTP status codes.
+
+                switch (status) {
+
+                    case 400:
+
+                        notifySliderError(
+
+                            'درخواست معتبر نیست. لطفاً صفحه را بروزرسانی کرده و مجدداً تلاش کنید.',
+
+                            'خطای اعتبارسنجی'
+
+                        );
+
+                        break;
+
+
+                    case 401:
+
+                        notifySliderWarning(
+
+                            'نشست کاربری شما معتبر نیست. لطفاً مجدداً وارد سامانه شوید.',
+
+                            'احراز هویت'
+
+                        );
+
+                        break;
+
+
+                    case 403:
+
+                        notifySliderError(
+
+                            'شما مجوز انجام این عملیات را ندارید.',
+
+                            'عدم دسترسی'
+
+                        );
+
+                        break;
+
+
+                    case 404:
+
+                        notifySliderError(
+
+                            'مسیر درخواست یا اطلاعات موردنظر یافت نشد.',
+
+                            'خطای دسترسی'
+
+                        );
+
+                        break;
+
+
+                    case 409:
+
+                        notifySliderWarning(
+
+                            'وضعیت اطلاعات تغییر کرده است. لطفاً اطلاعات را بروزرسانی کنید.',
+
+                            'تداخل اطلاعات'
+
+                        );
+
+                        break;
+
+
+                    case 413:
+
+                        notifySliderError(
+
+                            'حجم فایل ارسالی بیش از حد مجاز است.',
+
+                            'خطای حجم فایل'
+
+                        );
+
+                        break;
+
+
+                    case 500:
+
+                        notifySliderError(
+
+                            'خطایی در پردازش درخواست توسط سرور رخ داده است.',
+
+                            'خطای سرور'
+
+                        );
+
+                        break;
+
+
+                    case 503:
+
+                        notifySliderError(
+
+                            'سرویس در حال حاضر در دسترس نیست. لطفاً بعداً تلاش کنید.',
+
+                            'عدم دسترسی به سرویس'
+
+                        );
+
+                        break;
+
+
+                    default:
+
+                        notifySliderError(
+
+                            'امکان دریافت پاسخ معتبر از سرور وجود ندارد.',
+
+                            'خطای ارتباط'
+
+                        );
+
+                        break;
+                }
+            }
+
+
+            // ==========================================
+            // D.14.9-A.2.3.7.5
+            // Unified Slider Confirmation Dialog
+            // ==========================================
+
+            function confirmSliderOperation(options) {
+
+                const defaultOptions = {
+
+                    title: 'آیا مطمئن هستید؟',
+
+                    text: 'آیا از انجام این عملیات اطمینان دارید؟',
+
+                    icon: 'warning',
+
+                    showCancelButton: true,
+
+                    confirmButtonColor: '#01CA9B',
+
+                    cancelButtonColor: '#6c757d',
+
+                    confirmButtonText: 'بله، انجام شود',
+
+                    cancelButtonText: 'انصراف',
+
+                    reverseButtons: true,
+
+                    allowOutsideClick: false,
+
+                    allowEscapeKey: true
+                };
+
+                return Swal.fire({
+
+                    ...defaultOptions,
+
+                    ...options
+
+                });
+            }
+
+
+            // ==========================================
+            // Secure Slider Dynamic Form Helpers
+            // ==========================================
+
+
+            // ======================================
+            // Initialize Dynamic Form Validation
+            // ======================================
+
+            function initializeSliderFormValidation() {
+
+                const $form = $('#sliderModalBody')
+
+                    .find('#sliderForm');
+
+
+                if ($form.length !== 1) {
+
+                    console.error(
+
+                        '[Slider Form] Expected slider form was not found.'
+
+                    );
+
+                    return false;
+                }
+
+
+                if (
+
+                    typeof $.fn.validate !== 'function' ||
+
+                    typeof $.validator === 'undefined' ||
+
+                    typeof $.validator.unobtrusive === 'undefined'
+
+                ) {
+
+                    console.error(
+
+                        '[Slider Form] Validation libraries are unavailable.'
+
+                    );
+
+                    return false;
+                }
+
+
+                if (!$form.data('validator')) {
+
+                    $.validator.unobtrusive.parse($form);
+                }
+
+
+                return Boolean(
+
+                    $form.data('validator')
+
+                );
+            }
+
+
+            // ======================================
+            // Validate Form Anti-Forgery Token
+            // ======================================
+
+            function hasValidSliderFormToken(formData) {
+
+                if (!(formData instanceof FormData)) {
+
+                    return false;
+                }
+
+
+                const tokens = formData.getAll(
+
+                    '__RequestVerificationToken'
+
                 );
 
 
+                return (
+
+                    tokens.length === 1 &&
+
+                    typeof tokens[0] === 'string' &&
+
+                    tokens[0].trim() !== ''
+
+                );
+            }
+
+
             // ======================================
-            // 3. Initialize Secure DataTables
+            // Set Form Processing State
             // ======================================
 
-            dataTable = $sliderTable.DataTable({
+            function setSliderFormProcessing(
 
-                // ==================================
-                // Secure AJAX Request
-                // ==================================
+                $form,
 
-                "ajax": {
+                isProcessing
 
-                    "url": "/Administrator/Slider/LoadData",
+            ) {
 
-                    "type": "POST",
+                if (!$form || !$form.length) {
 
-                    "dataType": "json",
+                    return;
+                }
 
-                    "timeout": sliderAjaxTimeout,
 
-                    "beforeSend": function (xhr) {
+                const $submitButton =
+                    $form.find('#sliderSubmitButton');
 
-                        const headers =
-                            getSliderAntiForgeryHeaders();
+                const $cancelButton =
+                    $form.find('#sliderCancelButton');
 
-                        if (!headers) {
 
-                            toastr.error(
-                                'توکن امنیتی درخواست در دسترس نیست.',
-                                'خطای امنیتی'
+                $submitButton.prop(
+
+                    'disabled',
+
+                    isProcessing
+
+                );
+
+                $cancelButton.prop(
+
+                    'disabled',
+
+                    isProcessing
+
+                );
+
+
+                $form.attr(
+
+                    'aria-busy',
+
+                    isProcessing ? 'true' : 'false'
+
+                );
+
+
+                if (isProcessing) {
+
+                    $submitButton.attr(
+
+                        'data-kt-indicator',
+
+                        'on'
+
+                    );
+
+                } else {
+
+                    $submitButton.removeAttr(
+
+                        'data-kt-indicator'
+
+                    );
+                }
+            }
+
+
+            // ======================================
+            // Render Slider Partial Form
+            // ======================================
+
+            function renderSliderPartialForm(html) {
+
+                if (
+
+                    typeof html !== 'string' ||
+
+                    html.trim() === ''
+
+                ) {
+
+                    return false;
+                }
+
+
+                const nodes = $.parseHTML(
+
+                    html,
+
+                    document,
+
+                    false
+
+                );
+
+
+                if (!nodes) {
+
+                    return false;
+                }
+
+
+                const $container = $('<div>')
+
+                    .append(nodes);
+
+
+                const $form = $container.find(
+
+                    '#sliderForm'
+
+                );
+
+
+                if (
+
+                    $form.length !== 1 ||
+
+                    !$form.is('form')
+
+                ) {
+
+                    console.error(
+
+                        '[Slider Form] Unexpected partial response.'
+
+                    );
+
+                    return false;
+                }
+
+
+                // Validate existing slider image.
+
+                $form.find('.slider-form-image')
+
+                    .each(function () {
+
+                        const imagePath =
+                            getSafeSliderImageUrl(
+
+                                $(this).attr('src')
+
                             );
 
-                            return false;
+
+                        if (!imagePath) {
+
+                            $(this).replaceWith(
+
+                                renderSliderImagePlaceholder()
+
+                            );
+
+                            return;
                         }
 
-                        xhr.setRequestHeader(
-                            'RequestVerificationToken',
-                            headers.RequestVerificationToken
+
+                        $(this).attr(
+
+                            'src',
+
+                            imagePath
+
+                        );
+                    });
+
+
+                $('#sliderModalBody')
+
+                    .empty()
+
+                    .append($container.contents());
+
+
+                if (!initializeSliderFormValidation()) {
+
+                    $('#sliderModalBody')
+
+                        .find('#sliderSubmitButton')
+
+                        .prop('disabled', true);
+
+
+                    console.error(
+
+                        '[Slider Form] Validation initialization failed.'
+
+                    );
+
+                    return false;
+                }
+
+                return true;
+            }
+
+
+            // ==========================================
+            // Slider Identifier Validation
+            // ==========================================
+
+            function isValidSliderStatusId(id) {
+
+                return (
+
+                    Number.isSafeInteger(id) &&
+
+                    id > 0 &&
+
+                    id <= 2147483647
+
+                );
+            }
+
+
+            // ==========================================
+            // Slider Status Processing State
+            // ==========================================
+
+            function setSliderStatusProcessing(
+
+                id,
+
+                isProcessing
+
+            ) {
+
+                if (
+
+                    !isValidSliderStatusId(id) ||
+
+                    typeof isProcessing !== 'boolean'
+
+                ) {
+
+                    return;
+                }
+
+
+                const $switch = $('#status_' + id);
+
+                if (!$switch.length) {
+
+                    return;
+                }
+
+
+                const isLocked =
+
+                    !sliderPermissions.canAddOrEdit ||
+
+                    isProcessing ||
+
+                    sliderStatusRequestLocks.has(id) ||
+
+                    sliderTrashRequestLocks.has(id);
+
+
+                $switch.prop(
+
+                    'disabled',
+
+                    isLocked
+
+                );
+
+
+                $switch.attr(
+
+                    'aria-busy',
+
+                    isLocked ? 'true' : 'false'
+
+                );
+            }
+
+
+            // ======================================
+            // Synchronize Slider Status Switch
+            // ======================================
+
+            function synchronizeSliderStatusSwitch(
+
+                id,
+
+                isActive
+
+            ) {
+
+                if (
+
+                    !isValidSliderStatusId(id) ||
+
+                    typeof isActive !== 'boolean'
+
+                ) {
+
+                    return;
+                }
+
+
+                const $switch = $('#status_' + id);
+
+
+                if (!$switch.length) {
+
+                    return;
+                }
+
+
+                $switch.prop(
+
+                    'checked',
+
+                    isActive
+
+                );
+            }
+
+
+            // ==========================================
+            // Secure Slider Trash Helpers
+            // ==========================================
+
+
+            // ======================================
+            // Synchronize Authoritative Trash Count
+            // ======================================
+
+            function updateSliderTrashBadge(count) {
+
+                if (
+
+                    !Number.isSafeInteger(count) ||
+
+                    count < 0
+
+                ) {
+
+                    return;
+                }
+
+
+                $('#trash-badge').text(count);
+            }
+
+
+            // ======================================
+            // Manage Trash Operation Processing
+            // ======================================
+
+            function setSliderTrashProcessing(
+
+                id,
+
+                isProcessing
+
+            ) {
+
+                if (
+
+                    !isValidSliderStatusId(id) ||
+
+                    typeof isProcessing !== 'boolean'
+
+                ) {
+
+                    return;
+                }
+
+
+                const isLocked =
+
+                    isProcessing ||
+
+                    sliderTrashRequestLocks.has(id) ||
+
+                    sliderStatusRequestLocks.has(id);
+
+
+                $('#trash-table-container')
+
+                    .find('.btn-restore')
+
+                    .filter(function () {
+
+                        return Number(
+
+                            $(this).attr('data-id')
+
+                        ) === id;
+
+                    })
+
+                    .prop(
+
+                        'disabled',
+
+                        isLocked
+
+                    )
+
+                    .attr(
+
+                        'aria-busy',
+
+                        isLocked ? 'true' : 'false'
+
+                    );
+
+
+                setSliderStatusProcessing(
+
+                    id,
+
+                    isLocked
+
+                );
+            }
+
+
+            // ======================================
+            // Restore Active Trash Request Locks
+            // ======================================
+
+            function restoreSliderTrashRequestLocks() {
+
+                sliderTrashRequestLocks.forEach(
+
+                    function (id) {
+
+                        setSliderTrashProcessing(
+
+                            id,
+
+                            true
+
                         );
                     }
-                },
+                );
+            }
 
 
-                // ==================================
-                // Table Columns
-                // ==================================
+            // ======================================
+            // Refresh Slider Records
+            // ======================================
 
-                "columns": [
+            function refreshSliderRecords() {
 
-                    // ==============================
-                    // Column 1: Slider Image
-                    // ==============================
+                if (dataTable) {
 
-                    {
-                        "data": "imageUrl",
+                    dataTable.ajax.reload(
 
-                        "class": "text-center align-middle",
+                        null,
 
-                        "defaultContent": "",
+                        false
 
-                        "render": function (data, type) {
+                    );
+                }
+            }
 
-                            return renderSafeSliderImage(
-                                data,
-                                type
+
+            // ======================================
+            // Display Trash Loading Error
+            // ======================================
+
+            function renderSliderTrashLoadError() {
+
+                $('#trash-table-container')
+
+                    .empty()
+
+                    .append(
+
+                        $('<div>')
+
+                            .addClass(
+
+                                'alert alert-danger text-center'
+
+                            )
+
+                            .text(
+
+                                'خطا در بارگذاری اطلاعات زباله‌دان.'
+
+                            )
+                    );
+            }
+
+
+            // ==========================================
+            // D.14.9-A.2.3.6.3.3
+            // Secure Slider DataTables Configuration
+            // ==========================================
+
+            function loadDataTable() {
+
+                // Validate Anti-Forgery token.
+
+                if (!getSliderAntiForgeryToken()) {
+
+                    notifySliderError(
+
+                        'توکن امنیتی صفحه در دسترس نیست. لطفاً صفحه را بروزرسانی کنید.',
+
+                        'خطای امنیتی'
+
+                    );
+
+                    return;
+                }
+
+
+                const $sliderTable =
+                    $('#datatable_slider');
+
+
+                // Configure DataTables error handling.
+
+                $sliderTable
+
+                    .off('xhr.dt.sliderSecurity')
+
+                    .on(
+
+                        'xhr.dt.sliderSecurity',
+
+                        function (e, settings, json, xhr) {
+
+                            if (json === null) {
+
+                                handleSliderAjaxError(xhr);
+
+                                return true;
+                            }
+
+
+                            if (
+
+                                json &&
+
+                                Number.isSafeInteger(
+                                    json.trashCount
+                                )
+
+                            ) {
+
+                                updateSliderTrashBadge(
+
+                                    json.trashCount
+
+                                );
+                            }
+                        }
+                    );
+
+
+                // Initialize secure DataTables.
+
+                dataTable = $sliderTable.DataTable({
+
+                    // ==================================
+                    // Secure AJAX Request
+                    // ==================================
+
+                    "ajax": {
+
+                        "url": "/Administrator/Slider/LoadData",
+
+                        "type": "POST",
+
+                        "dataType": "json",
+
+                        "timeout": sliderAjaxTimeout,
+
+
+                        "beforeSend": function (xhr) {
+
+                            const headers =
+                                getSliderAntiForgeryHeaders();
+
+
+                            if (!headers) {
+
+                                notifySliderError(
+
+                                    'توکن امنیتی درخواست در دسترس نیست.',
+
+                                    'خطای امنیتی'
+
+                                );
+
+                                return false;
+                            }
+
+
+                            xhr.setRequestHeader(
+
+                                'RequestVerificationToken',
+
+                                headers.RequestVerificationToken
+
                             );
-                        },
-
-                        "width": "15%"
-                    },
-
-
-                    // ==============================
-                    // Column 2: Slider Link
-                    // ==============================
-
-                    {
-                        "data": "linkUrl",
-
-                        "class": "text-end align-middle FEN fs-6",
-
-                        "defaultContent": "",
-
-                        "render": function (data, type) {
-
-                            const linkValue =
-                                typeof data === 'string'
-                                    ? data.trim()
-                                    : '';
-
-                            if (type !== 'display') {
-
-                                return linkValue;
-                            }
-
-                            if (!linkValue) {
-
-                                return $('<span>')
-                                    .addClass('text-muted')
-                                    .text('ندارد')
-                                    .prop('outerHTML');
-                            }
-
-                            return $('<span>')
-                                .attr('dir', 'ltr')
-                                .text(linkValue)
-                                .prop('outerHTML');
                         }
                     },
 
 
-                    // ==============================
-                    // Column 3: Sort Order
-                    // ==============================
+                    // ==================================
+                    // Table Columns
+                    // ==================================
 
-                    {
-                        "data": "sortOrder",
+                    "columns": [
 
-                        "class": "text-center align-middle fw-bold fs-6",
+                        // ==============================
+                        // Column 1: Slider Image
+                        // ==============================
 
-                        "defaultContent": "—",
+                        {
 
-                        "render": function (data, type) {
+                            "data": "imageUrl",
 
-                            if (
-                                data === null ||
-                                data === undefined
-                            ) {
+                            "class": "text-center align-middle",
 
-                                return type === 'display'
-                                    ? '—'
-                                    : '';
-                            }
+                            "defaultContent": "",
 
-                            const sortOrder = Number(data);
+                            "render": function (data, type) {
 
-                            return Number.isSafeInteger(sortOrder)
-                                ? sortOrder
-                                : '—';
+                                return renderSafeSliderImage(
+
+                                    data,
+
+                                    type
+
+                                );
+                            },
+
+                            "width": "15%"
                         },
 
-                        "width": "10%"
-                    },
+
+                        // ==============================
+                        // Column 2: Slider Link
+                        // ==============================
+
+                        {
+
+                            "data": "linkUrl",
+
+                            "class": "text-end align-middle FEN fs-6",
+
+                            "defaultContent": "",
+
+                            "render": function (data, type) {
+
+                                const linkValue =
+
+                                    typeof data === 'string'
+
+                                        ? data.trim()
+
+                                        : '';
 
 
-                    // ==============================
-                    // Column 4: Slider Status
-                    // ==============================
+                                if (type !== 'display') {
 
-                    {
-                        "data": "isActive",
+                                    return linkValue;
+                                }
 
-                        "class": "text-center align-middle",
 
-                        "defaultContent": "",
+                                if (!linkValue) {
 
-                        "render": function (data, type, row) {
+                                    return $('<span>')
 
-                            const isActive = data === true;
+                                        .addClass('text-muted')
 
-                            if (type !== 'display') {
+                                        .text('ندارد')
 
-                                return isActive;
+                                        .prop('outerHTML');
+                                }
+
+
+                                return $('<span>')
+
+                                    .attr('dir', 'ltr')
+
+                                    .text(linkValue)
+
+                                    .prop('outerHTML');
                             }
-
-                            const sliderId = Number(row.id);
-
-                            if (!isValidSliderStatusId(sliderId)) {
-
-                                return '<span class="badge badge-light-danger">نامعتبر</span>';
-                            }
-
-                            const isStatusProcessing =
-                                sliderStatusRequestLocks.has(sliderId);
-
-                            const isTrashProcessing =
-                                sliderTrashRequestLocks.has(sliderId);
-
-                            const isProcessing =
-                                isStatusProcessing ||
-                                isTrashProcessing;
-
-                            const currentStatus =
-                                isStatusProcessing &&
-                                sliderStatusPendingStates.has(sliderId)
-
-                                    ? sliderStatusPendingStates.get(sliderId)
-
-                                    : isActive;
-
-                            const isChecked =
-                                currentStatus ? "checked" : "";
-
-                            const isDisabled =
-                                isProcessing ? "disabled" : "";
-
-                            return `
-                                <div class="form-check form-switch form-check-custom form-check-solid justify-content-center">
-
-                                    <input
-                                        class="form-check-input shadow-sm cursor-pointer custom-status-switch"
-                                        type="checkbox"
-                                        id="status_${sliderId}"
-                                        aria-label="وضعیت انتشار اسلایدر"
-                                        aria-busy="${isProcessing ? 'true' : 'false'}"
-                                        ${isChecked}
-                                        ${isDisabled}
-                                        onchange="toggleStatus(${sliderId}, this)" />
-
-                                </div>
-                            `;
                         },
 
-                        "width": "15%"
-                    },
+
+                        // ==============================
+                        // Column 3: Sort Order
+                        // ==============================
+
+                        {
+
+                            "data": "sortOrder",
+
+                            "class": "text-center align-middle fw-bold fs-6",
+
+                            "defaultContent": "—",
+
+                            "render": function (data, type) {
+
+                                if (
+
+                                    data === null ||
+
+                                    data === undefined
+
+                                ) {
+
+                                    return type === 'display'
+
+                                        ? '—'
+
+                                        : '';
+                                }
 
 
-                    // ==============================
-                    // Column 5: Slider Operations
-                    // ==============================
-
-                    {
-                        "data": "id",
-
-                        "class": "text-end align-middle",
-
-                        "defaultContent": "",
-
-                        "render": function (data, type, row) {
-
-                            const sliderId = Number(data);
-
-                            if (type !== 'display') {
-
-                                return isValidSliderStatusId(sliderId)
-                                    ? sliderId
-                                    : '';
-                            }
-
-                            if (!isValidSliderStatusId(sliderId)) {
-
-                                return '<span class="badge badge-light-danger">نامعتبر</span>';
-                            }
-
-                            return `
-                                <div class="card-toolbar text-end">
-
-                                    <!-- Dropdown Button -->
-
-                                    <button
-                                        type="button"
-                                        class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary"
-                                        data-kt-menu-trigger="click"
-                                        data-kt-menu-placement="bottom-end">
-
-                                        <i class="ki-outline ki-dots-vertical fs-3"></i>
-
-                                    </button>
+                                const sortOrder = Number(data);
 
 
-                                    <!-- Dropdown Menu -->
+                                return Number.isSafeInteger(sortOrder)
 
-                                    <div
-                                        class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-800 menu-state-bg-light-primary fw-semibold w-175px py-3"
-                                        data-kt-menu="true">
+                                    ? sortOrder
 
+                                    : '—';
+                            },
 
-                                        <!-- Edit Slider -->
-
-                                        <div class="menu-item px-3">
-
-                                            <a
-                                                href="javascript:void(0)"
-                                                class="menu-link px-3"
-                                                onclick="loadAddOrEditModal(${sliderId})">
-
-                                                ویرایش
-
-                                            </a>
-
-                                        </div>
+                            "width": "10%"
+                        },
 
 
-                                        <!-- Move Slider to Trash -->
+                        // ==============================
+                        // Column 4: Slider Status
+                        // ==============================
 
-                                        <div class="menu-item px-3 my-1">
+                        {
 
-                                            <a
-                                                href="javascript:void(0)"
-                                                class="menu-link px-3 text-danger bg-light-danger menu-item-delete"
-                                                onclick="moveToTrash(${sliderId})">
+                            "data": "isActive",
 
-                                                <i class="ki-outline ki-trash text-danger fs-4 me-2"></i>
+                            "class": "text-center align-middle",
 
-                                                انتقال به زباله‌دان
+                            "defaultContent": "",
 
-                                            </a>
+                            "render": function (data, type, row) {
+
+                                const isActive = data === true;
+
+
+                                if (type !== 'display') {
+
+                                    return isActive;
+                                }
+
+
+                                const sliderId = Number(row.id);
+
+
+                                if (!isValidSliderStatusId(sliderId)) {
+
+                                    return '<span class="badge badge-light-danger">نامعتبر</span>';
+                                }
+
+
+                                const isStatusProcessing =
+
+                                    sliderStatusRequestLocks.has(
+                                        sliderId
+                                    );
+
+
+                                const isTrashProcessing =
+
+                                    sliderTrashRequestLocks.has(
+                                        sliderId
+                                    );
+
+
+                                const isProcessing =
+
+                                    isStatusProcessing ||
+
+                                    isTrashProcessing;
+
+
+                                const currentStatus =
+
+                                    isStatusProcessing &&
+
+                                    sliderStatusPendingStates.has(
+                                        sliderId
+                                    )
+
+                                        ? sliderStatusPendingStates.get(
+                                            sliderId
+                                        )
+
+                                        : isActive;
+
+
+                                const isChecked =
+
+                                    currentStatus
+
+                                        ? "checked"
+
+                                        : "";
+
+
+                                const isDisabled =
+
+                                    (
+
+                                        isProcessing ||
+
+                                        !sliderPermissions.canAddOrEdit
+
+                                    )
+
+                                        ? "disabled"
+
+                                        : "";
+
+
+                                return `
+
+                                    <div class="form-check form-switch form-check-custom form-check-solid justify-content-center">
+
+                                        <input
+
+                                            class="form-check-input shadow-sm cursor-pointer custom-status-switch"
+
+                                            type="checkbox"
+
+                                            id="status_${sliderId}"
+
+                                            aria-label="وضعیت انتشار اسلایدر"
+
+                                            aria-busy="${isProcessing ? 'true' : 'false'}"
+
+                                            ${isChecked}
+
+                                            ${isDisabled}
+
+                                            onchange="toggleStatus(${sliderId}, this)" />
+
+                                    </div>
+
+                                `;
+                            },
+
+                            "width": "15%"
+                        },
+
+
+                        // ==============================
+                        // Column 5: Authorized Operations
+                        // ==============================
+
+                        {
+
+                            "data": "id",
+
+                            "class": "text-end align-middle",
+
+                            "defaultContent": "",
+
+                            "render": function (data, type, row) {
+
+                                const sliderId = Number(data);
+
+
+                                if (type !== 'display') {
+
+                                    return isValidSliderStatusId(sliderId)
+
+                                        ? sliderId
+
+                                        : '';
+                                }
+
+
+                                if (!isValidSliderStatusId(sliderId)) {
+
+                                    return '<span class="badge badge-light-danger">نامعتبر</span>';
+                                }
+
+
+                                // Check available permissions.
+
+                                if (
+
+                                    !sliderPermissions.canAddOrEdit &&
+
+                                    !sliderPermissions.canDelete
+
+                                ) {
+
+                                    return `
+
+                                        <span class="badge badge-light-secondary">
+
+                                            فقط مشاهده
+
+                                        </span>
+
+                                    `;
+                                }
+
+
+                                // Authorized edit menu.
+
+                                const editMenu =
+
+                                    sliderPermissions.canAddOrEdit
+
+                                        ? `
+
+                                            <div class="menu-item px-3">
+
+                                                <a
+
+                                                    href="javascript:void(0)"
+
+                                                    class="menu-link px-3"
+
+                                                    onclick="loadAddOrEditModal(${sliderId})">
+
+                                                    ویرایش
+
+                                                </a>
+
+                                            </div>
+
+                                        `
+
+                                        : '';
+
+
+                                // Authorized soft delete menu.
+
+                                const deleteMenu =
+
+                                    sliderPermissions.canDelete
+
+                                        ? `
+
+                                            <div class="menu-item px-3 my-1">
+
+                                                <a
+
+                                                    href="javascript:void(0)"
+
+                                                    class="menu-link px-3 text-danger bg-light-danger menu-item-delete"
+
+                                                    onclick="moveToTrash(${sliderId})">
+
+                                                    <i class="ki-outline ki-trash text-danger fs-4 me-2"></i>
+
+                                                    انتقال به زباله‌دان
+
+                                                </a>
+
+                                            </div>
+
+                                        `
+
+                                        : '';
+
+
+                                // Render authorized operations.
+
+                                return `
+
+                                    <div class="card-toolbar text-end">
+
+                                        <button
+
+                                            type="button"
+
+                                            class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary"
+
+                                            data-kt-menu-trigger="click"
+
+                                            data-kt-menu-placement="bottom-end">
+
+                                            <i class="ki-outline ki-dots-vertical fs-3"></i>
+
+                                        </button>
+
+
+                                        <div
+
+                                            class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-800 menu-state-bg-light-primary fw-semibold w-175px py-3"
+
+                                            data-kt-menu="true">
+
+                                            ${editMenu}
+
+                                            ${deleteMenu}
 
                                         </div>
 
                                     </div>
 
-                                </div>
-                            `;
-                        },
+                                `;
+                            },
 
-                        "width": "15%"
+                            "width": "15%"
+                        }
+                    ],
+
+
+                    // ==================================
+                    // General DataTables Configuration
+                    // ==================================
+
+                    "destroy": true,
+
+                    "ordering": false,
+
+                    "scrollCollapse": true,
+
+                    "paging": true,
+
+                    "info": true,
+
+                    "pageLength": 5,
+
+                    "lengthMenu": [5, 10, 25, 50, 100],
+
+
+                    // ==================================
+                    // Persian Localization
+                    // ==================================
+
+                    "language": {
+
+                        "url": "/Admin/assets/js/datatables/fa.json",
+
+                        "lengthMenu": "نمایش _MENU_ رکورد در صفحه"
+                    },
+
+
+                    // ==================================
+                    // Restore DataTables UI State
+                    // ==================================
+
+                    "drawCallback": function (settings) {
+
+                        if (typeof KTMenu !== 'undefined') {
+
+                            KTMenu.createInstances();
+                        }
+
+
+                        sliderStatusRequestLocks.forEach(
+
+                            function (id) {
+
+                                setSliderStatusProcessing(
+
+                                    id,
+
+                                    true
+
+                                );
+                            }
+                        );
+
+
+                        restoreSliderTrashRequestLocks();
                     }
-                ],
 
-
-                // ==================================
-                // General DataTables Configuration
-                // ==================================
-
-                "destroy": true,
-
-                "ordering": false,
-
-                "scrollCollapse": true,
-
-                "paging": true,
-
-                "info": true,
-
-                "pageLength": 5,
-
-                "lengthMenu": [5, 10, 25, 50, 100],
-
-
-                // ==================================
-                // Persian Localization
-                // ==================================
-
-                "language": {
-
-                    "url": "/Admin/assets/js/datatables/fa.json",
-
-                    "lengthMenu": "نمایش _MENU_ رکورد در صفحه"
-                },
-
-
-                // ==================================
-                // Restore DataTables UI State
-                // ==================================
-
-                "drawCallback": function (settings) {
-
-                    if (typeof KTMenu !== 'undefined') {
-
-                        KTMenu.createInstances();
-                    }
-
-                    sliderStatusRequestLocks.forEach(function (id) {
-
-                        setSliderStatusProcessing(id, true);
-                    });
-
-                    restoreSliderTrashRequestLocks();
-                }
-
-            });
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.6.4.4
-        // Secure Slider Modal Loading
-        // ==========================================
-
-        function loadAddOrEditModal(id) {
-
-            const sliderId = Number(id);
-
-            if (
-                sliderId !== 0 &&
-                !isValidSliderStatusId(sliderId)
-            ) {
-
-                toastr.error(
-                    'شناسه اسلایدر معتبر نیست.',
-                    'خطای اعتبارسنجی'
-                );
-
-                return;
+                });
             }
 
 
-            // ======================================
-            // Prevent Concurrent Form Requests
-            // ======================================
+            // ==========================================
+            // Secure Slider AddOrEdit Modal
+            // ==========================================
 
-            if (
-                isSliderFormLoading ||
-                isSliderFormSubmitting ||
-                sliderStatusRequestLocks.has(sliderId) ||
-                sliderTrashRequestLocks.has(sliderId)
-            ) {
+            function loadAddOrEditModal(id) {
 
-                return;
-            }
+                // Validate user permission.
 
-            isSliderFormLoading = true;
+                if (!sliderPermissions.canAddOrEdit) {
 
+                    notifySliderWarning(
 
-            // ======================================
-            // Load AddOrEdit Partial View
-            // ======================================
+                        'شما مجوز ایجاد یا ویرایش اسلایدر را ندارید.',
 
-            $.ajax({
+                        'عدم دسترسی'
 
-                type: 'GET',
-
-                url: '/Administrator/Slider/AddOrEdit/' + sliderId,
-
-                dataType: 'html',
-
-                cache: false,
-
-                timeout: sliderAjaxTimeout,
-
-
-                success: function (response) {
-
-                    if (!renderSliderPartialForm(response)) {
-
-                        toastr.error(
-                            'فرم دریافتی معتبر نیست یا به‌درستی مقداردهی نشده است.',
-                            'خطای بارگذاری فرم'
-                        );
-
-                        return;
-                    }
-
-                    $('#sliderModal').modal('show');
-                },
-
-
-                error: function (xhr) {
-
-                    handleSliderAjaxError(xhr);
-                },
-
-
-                complete: function () {
-
-                    isSliderFormLoading = false;
-                }
-
-            });
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.6.4.5
-        // Secure Slider Form Submission
-        // ==========================================
-
-        $(document)
-
-            .off('submit.sliderForm', '#sliderForm')
-
-            .on('submit.sliderForm', '#sliderForm', function (e) {
-
-                e.preventDefault();
-
-
-                // ==================================
-                // 1. Prevent Duplicate Submission
-                // ==================================
-
-                if (isSliderFormSubmitting) {
-
-                    return;
-                }
-
-                const form = this;
-
-                const $form = $(form);
-
-
-                // ==================================
-                // 2. Initialize Client Validation
-                // ==================================
-
-                if (!initializeSliderFormValidation()) {
-
-                    toastr.error(
-                        'امکان اعتبارسنجی فرم وجود ندارد. لطفاً فرم را مجدداً باز کنید.',
-                        'خطای اعتبارسنجی'
                     );
 
                     return;
                 }
 
 
-                // ==================================
-                // 3. Validate Form Fields
-                // ==================================
+                const sliderId = Number(id);
 
-                if (!$form.valid()) {
-
-                    return;
-                }
-
-
-                // ==================================
-                // 4. Validate Form Action
-                // ==================================
-
-                let actionUrl;
-
-                try {
-
-                    actionUrl = new URL(
-                        form.action,
-                        window.location.origin
-                    );
-
-                    if (
-                        actionUrl.origin !== window.location.origin
-                    ) {
-
-                        throw new Error(
-                            'Invalid form action origin.'
-                        );
-                    }
-
-                } catch {
-
-                    toastr.error(
-                        'مسیر ارسال فرم معتبر نیست.',
-                        'خطای امنیتی'
-                    );
-
-                    return;
-                }
-
-
-                // ==================================
-                // 5. Prepare FormData
-                // ==================================
-
-                const formData = new FormData(form);
-
-
-                // ==================================
-                // 6. Validate Anti-Forgery Token
-                // ==================================
-
-                if (!hasValidSliderFormToken(formData)) {
-
-                    toastr.error(
-                        'توکن امنیتی فرم معتبر نیست یا در دسترس قرار ندارد. لطفاً فرم را مجدداً باز کنید.',
-                        'خطای امنیتی'
-                    );
-
-                    return;
-                }
-
-
-                // ==================================
-                // 7. Validate Slider Identifier
-                // ==================================
-
-                const rawId = formData.get('Id');
-
-                const sliderId = Number(rawId);
 
                 if (
-                    typeof rawId !== 'string' ||
-                    rawId.trim() === '' ||
-                    (
-                        sliderId !== 0 &&
-                        !isValidSliderStatusId(sliderId)
-                    )
+
+                    sliderId !== 0 &&
+
+                    !isValidSliderStatusId(sliderId)
+
                 ) {
 
-                    toastr.error(
+                    notifySliderError(
+
                         'شناسه اسلایدر معتبر نیست.',
+
                         'خطای اعتبارسنجی'
+
                     );
 
                     return;
                 }
 
 
-                // ==================================
-                // 8. Protect Concurrent Operations
-                // ==================================
+                // Prevent concurrent form requests.
 
                 if (
-                    sliderStatusRequestLocks.has(sliderId) ||
-                    sliderTrashRequestLocks.has(sliderId)
-                ) {
 
-                    toastr.warning(
-                        'عملیات دیگری برای این اسلایدر در حال انجام است.',
-                        'درخواست در حال پردازش'
-                    );
+                    isSliderFormLoading ||
+
+                    isSliderFormSubmitting ||
+
+                    sliderStatusRequestLocks.has(sliderId) ||
+
+                    sliderTrashRequestLocks.has(sliderId)
+
+                ) {
 
                     return;
                 }
 
 
-                // ==================================
-                // 9. Acquire Submission Lock
-                // ==================================
-
-                isSliderFormSubmitting = true;
-
-                setSliderFormProcessing(
-                    $form,
-                    true
-                );
+                isSliderFormLoading = true;
 
 
-                // ==================================
-                // 10. Send Secure Multipart Request
-                // ==================================
+                // Load AddOrEdit Partial View.
 
                 $.ajax({
 
-                    type: 'POST',
+                    type: 'GET',
 
-                    url: actionUrl.href,
+                    url:
 
-                    data: formData,
+                        '/Administrator/Slider/AddOrEdit/' +
 
-                    contentType: false,
+                        sliderId,
 
-                    processData: false,
+                    dataType: 'html',
 
+                    cache: false,
 
-                    // ==============================
-                    // Process Server Response
-                    // ==============================
+                    timeout: sliderAjaxTimeout,
+
 
                     success: function (response) {
 
-                        if (
-                            response !== null &&
-                            typeof response === 'object' &&
-                            typeof response.success === 'boolean'
-                        ) {
+                        if (!renderSliderPartialForm(response)) {
 
-                            const message =
-                                typeof response.message === 'string'
-                                    ? response.message
-                                    : '';
+                            notifySliderError(
 
+                                'فرم دریافتی معتبر نیست یا به‌درستی مقداردهی نشده است.',
 
-                            // ======================
-                            // Successful Operation
-                            // ======================
+                                'خطای بارگذاری فرم'
 
-                            if (response.success === true) {
-
-                                isSliderFormSubmitting = false;
-
-                                $('#sliderModal').modal('hide');
-
-                                $('#sliderModalBody').empty();
-
-                                refreshSliderRecords();
-
-                                toastr.success(
-                                    message || 'اطلاعات اسلایدر با موفقیت ذخیره شد.',
-                                    'عملیات موفق',
-                                    {
-                                        escapeHtml: true
-                                    }
-                                );
-
-                                return;
-                            }
-
-
-                            // ======================
-                            // Business Rule Failure
-                            // ======================
-
-                            toastr.error(
-                                message || 'امکان ذخیره اطلاعات اسلایدر وجود ندارد.',
-                                'خطا در عملیات',
-                                {
-                                    escapeHtml: true
-                                }
                             );
 
                             return;
                         }
 
 
-                        // ==========================
-                        // Server Validation Response
-                        // ==========================
+                        $('#sliderModal').modal('show');
+                    },
 
-                        if (typeof response === 'string') {
 
-                            if (renderSliderPartialForm(response)) {
+                    error: function (xhr) {
 
-                                toastr.warning(
-                                    'لطفاً خطاهای اعتبارسنجی فرم را بررسی کنید.',
-                                    'اعتبارسنجی اطلاعات'
-                                );
+                        handleSliderAjaxError(xhr);
+                    },
 
-                            } else {
 
-                                toastr.error(
-                                    'پاسخ دریافتی از سرور معتبر نیست.',
-                                    'خطای پردازش فرم'
-                                );
-                            }
+                    complete: function () {
+
+                        isSliderFormLoading = false;
+                    }
+
+                });
+            }
+
+
+            // ==========================================
+            // Secure Slider Form Submission
+            // ==========================================
+
+            $(document)
+
+                .off('submit.sliderForm', '#sliderForm')
+
+                .on(
+
+                    'submit.sliderForm',
+
+                    '#sliderForm',
+
+                    function (e) {
+
+                        e.preventDefault();
+
+
+                        // ==============================
+                        // Validate User Permission
+                        // ==============================
+
+                        if (!sliderPermissions.canAddOrEdit) {
+
+                            notifySliderWarning(
+
+                                'شما مجوز ایجاد یا ویرایش اسلایدر را ندارید.',
+
+                                'عدم دسترسی'
+
+                            );
 
                             return;
                         }
 
 
-                        // ==========================
-                        // Unexpected Response
-                        // ==========================
+                        // Prevent duplicate submission.
 
-                        toastr.error(
-                            'ساختار پاسخ سرور قابل پردازش نیست.',
-                            'خطای پاسخ سرور'
-                        );
-                    },
+                        if (isSliderFormSubmitting) {
+
+                            return;
+                        }
 
 
-                    // ==============================
-                    // Handle HTTP Errors
-                    // ==============================
+                        const form = this;
 
-                    error: function (xhr) {
-
-                        handleSliderAjaxError(xhr);
-
-                        // The final server state may be
-                        // uncertain after a network failure.
-
-                        refreshSliderRecords();
-                    },
+                        const $form = $(form);
 
 
-                    // ==============================
-                    // Release Submission Lock
-                    // ==============================
+                        // Initialize client validation.
 
-                    complete: function () {
+                        if (!initializeSliderFormValidation()) {
 
-                        isSliderFormSubmitting = false;
+                            notifySliderError(
+
+                                'امکان اعتبارسنجی فرم وجود ندارد. لطفاً فرم را مجدداً باز کنید.',
+
+                                'خطای اعتبارسنجی'
+
+                            );
+
+                            return;
+                        }
+
+
+                        // Validate form fields.
+
+                        if (!$form.valid()) {
+
+                            return;
+                        }
+
+
+                        // Validate form action.
+
+                        let actionUrl;
+
+
+                        try {
+
+                            actionUrl = new URL(
+
+                                form.action,
+
+                                window.location.origin
+
+                            );
+
+
+                            if (
+
+                                actionUrl.origin !==
+
+                                window.location.origin
+
+                            ) {
+
+                                throw new Error(
+
+                                    'Invalid form action origin.'
+
+                                );
+                            }
+
+                        } catch {
+
+                            notifySliderError(
+
+                                'مسیر ارسال فرم معتبر نیست.',
+
+                                'خطای امنیتی'
+
+                            );
+
+                            return;
+                        }
+
+
+                        // Prepare FormData.
+
+                        const formData = new FormData(form);
+
+
+                        // Validate Anti-Forgery token.
+
+                        if (!hasValidSliderFormToken(formData)) {
+
+                            notifySliderError(
+
+                                'توکن امنیتی فرم معتبر نیست یا در دسترس قرار ندارد. لطفاً فرم را مجدداً باز کنید.',
+
+                                'خطای امنیتی'
+
+                            );
+
+                            return;
+                        }
+
+
+                        // Validate slider identifier.
+
+                        const rawId = formData.get('Id');
+
+                        const sliderId = Number(rawId);
+
+
+                        if (
+
+                            typeof rawId !== 'string' ||
+
+                            rawId.trim() === '' ||
+
+                            (
+
+                                sliderId !== 0 &&
+
+                                !isValidSliderStatusId(sliderId)
+
+                            )
+
+                        ) {
+
+                            notifySliderError(
+
+                                'شناسه اسلایدر معتبر نیست.',
+
+                                'خطای اعتبارسنجی'
+
+                            );
+
+                            return;
+                        }
+
+
+                        // Protect concurrent operations.
+
+                        if (
+
+                            sliderStatusRequestLocks.has(sliderId) ||
+
+                            sliderTrashRequestLocks.has(sliderId)
+
+                        ) {
+
+                            notifySliderWarning(
+
+                                'عملیات دیگری برای این اسلایدر در حال انجام است.',
+
+                                'درخواست در حال پردازش'
+
+                            );
+
+                            return;
+                        }
+
+
+                        // Acquire submission lock.
+
+                        isSliderFormSubmitting = true;
 
                         setSliderFormProcessing(
+
                             $form,
-                            false
+
+                            true
+
                         );
+
+
+                        // Send secure multipart request.
+
+                        $.ajax({
+
+                            type: 'POST',
+
+                            url: actionUrl.href,
+
+                            data: formData,
+
+                            contentType: false,
+
+                            processData: false,
+
+                            timeout: sliderAjaxTimeout,
+
+
+                            success: function (response) {
+
+                                if (
+
+                                    response !== null &&
+
+                                    typeof response === 'object' &&
+
+                                    typeof response.success === 'boolean'
+
+                                ) {
+
+                                    const message =
+
+                                        typeof response.message === 'string'
+
+                                            ? response.message
+
+                                            : '';
+
+
+                                    // Successful operation.
+
+                                    if (response.success === true) {
+
+                                        isSliderFormSubmitting = false;
+
+
+                                        $('#sliderModal').modal('hide');
+
+                                        $('#sliderModalBody').empty();
+
+
+                                        refreshSliderRecords();
+
+
+                                        notifySliderSuccess(
+
+                                            message ||
+
+                                            'اطلاعات اسلایدر با موفقیت ذخیره شد.'
+
+                                        );
+
+                                        return;
+                                    }
+
+
+                                    // Business rule failure.
+
+                                    notifySliderError(
+
+                                        message ||
+
+                                        'امکان ذخیره اطلاعات اسلایدر وجود ندارد.'
+
+                                    );
+
+                                    return;
+                                }
+
+
+                                // Server validation response.
+
+                                if (typeof response === 'string') {
+
+                                    if (renderSliderPartialForm(response)) {
+
+                                        notifySliderWarning(
+
+                                            'لطفاً خطاهای اعتبارسنجی فرم را بررسی کنید.',
+
+                                            'اعتبارسنجی اطلاعات'
+
+                                        );
+
+                                    } else {
+
+                                        notifySliderError(
+
+                                            'پاسخ دریافتی از سرور معتبر نیست.',
+
+                                            'خطای پردازش فرم'
+
+                                        );
+                                    }
+
+                                    return;
+                                }
+
+
+                                // Unexpected response.
+
+                                notifySliderError(
+
+                                    'ساختار پاسخ سرور قابل پردازش نیست.',
+
+                                    'خطای پاسخ سرور'
+
+                                );
+                            },
+
+
+                            error: function (xhr) {
+
+                                handleSliderAjaxError(xhr);
+
+                                refreshSliderRecords();
+                            },
+
+
+                            complete: function () {
+
+                                isSliderFormSubmitting = false;
+
+
+                                setSliderFormProcessing(
+
+                                    $form,
+
+                                    false
+
+                                );
+                            }
+
+                        });
                     }
-
-                });
-
-            });
-
-
-        // ==========================================
-        // D.14.9-A.2.3.6.5.2
-        // Secure Slider Status Management Helpers
-        // ==========================================
-
-
-        // ==========================================
-        // 1. Validate Slider Identifier
-        // ==========================================
-
-        function isValidSliderStatusId(id) {
-
-            return Number.isSafeInteger(id) &&
-                   id > 0 &&
-                   id <= 2147483647;
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.8.1
-        // Synchronize Slider Operation Locks
-        // ==========================================
-
-        function setSliderStatusProcessing(id, isProcessing) {
-
-            if (
-                !isValidSliderStatusId(id) ||
-                typeof isProcessing !== 'boolean'
-            ) {
-
-                return;
-            }
-
-            const $switch = $('#status_' + id);
-
-            if (!$switch.length) {
-
-                return;
-            }
-
-            const isLocked =
-
-                isProcessing ||
-
-                sliderStatusRequestLocks.has(id) ||
-
-                sliderTrashRequestLocks.has(id);
-
-            $switch.prop(
-                'disabled',
-                isLocked
-            );
-
-            $switch.attr(
-                'aria-busy',
-                isLocked ? 'true' : 'false'
-            );
-        }
-
-
-        // ==========================================
-        // 3. Synchronize Slider Status Switch
-        // ==========================================
-
-        function synchronizeSliderStatusSwitch(id, isActive) {
-
-            if (
-                !isValidSliderStatusId(id) ||
-                typeof isActive !== 'boolean'
-            ) {
-
-                return;
-            }
-
-            const $switch = $('#status_' + id);
-
-            if (!$switch.length) {
-
-                return;
-            }
-
-            $switch.prop(
-                'checked',
-                isActive
-            );
-        }
-
-
-        // ==========================================
-        // D.14.9-A.2.3.6.5.3
-        // Secure Slider Publication Status Management
-        // ==========================================
-
-        async function toggleStatus(id, element) {
-
-            // ======================================
-            // 1. Validate Switch Element
-            // ======================================
-
-            if (
-                !(element instanceof HTMLInputElement) ||
-                element.type !== 'checkbox'
-            ) {
-
-                return;
-            }
-
-            const requestedStatus = element.checked;
-
-            const previousStatus = !requestedStatus;
-
-
-            // ======================================
-            // 2. Validate Slider Identifier
-            // ======================================
-
-            if (
-                !isValidSliderStatusId(id) ||
-                element.id !== 'status_' + id
-            ) {
-
-                element.checked = previousStatus;
-
-                toastr.error(
-                    'شناسه اسلایدر معتبر نیست.',
-                    'خطا در عملیات'
-                );
-
-                return;
-            }
-
-
-            // ======================================
-            // 3. Prevent Concurrent Requests
-            // ======================================
-
-            if (
-                isSliderFormSubmitting ||
-                sliderStatusRequestLocks.has(id) ||
-                sliderTrashRequestLocks.has(id)
-            ) {
-
-                element.checked =
-                    sliderStatusPendingStates.has(id)
-
-                        ? sliderStatusPendingStates.get(id)
-
-                        : previousStatus;
-
-                setSliderStatusProcessing(id, false);
-
-                return;
-            }
-
-            // ======================================
-            // Prevent Status Change During Trash Operation
-            // ======================================
-
-            if (sliderTrashRequestLocks.has(id)) {
-
-                element.checked = previousStatus;
-
-                setSliderStatusProcessing(
-                    id,
-                    true
-                );
-
-                return;
-            }
-
-            // ======================================
-            // 4. Acquire Per-Slider Request Lock
-            // ======================================
-
-            sliderStatusRequestLocks.add(id);
-
-
-            // ======================================
-            // 5. Track Server Request State
-            // ======================================
-
-            let requestStarted = false;
-
-            let requiresTableReload = false;
-
-
-            try {
-
-                // ==================================
-                // 6. Preserve Confirmed Status
-                // ==================================
-
-                sliderStatusPendingStates.set(
-                    id,
-                    previousStatus
-                );
-
-                synchronizeSliderStatusSwitch(
-                    id,
-                    previousStatus
-                );
-
-                setSliderStatusProcessing(
-                    id,
-                    true
                 );
 
 
-                // ==================================
-                // 7. Validate Anti-Forgery Token
-                // ==================================
+            // ==========================================
+            // Secure Slider Publication Management
+            // ==========================================
 
-                if (!getSliderAntiForgeryToken()) {
+            async function toggleStatus(id, element) {
 
-                    toastr.error(
-                        'توکن امنیتی درخواست در دسترس نیست. ' +
-                        'لطفاً صفحه را مجدداً بارگذاری کنید.',
-                        'خطای امنیتی'
+                // Validate switch element.
+
+                if (
+
+                    !(element instanceof HTMLInputElement) ||
+
+                    element.type !== 'checkbox'
+
+                ) {
+
+                    return;
+                }
+
+
+                const requestedStatus = element.checked;
+
+                const previousStatus = !requestedStatus;
+
+
+                // Validate permission.
+
+                if (!sliderPermissions.canAddOrEdit) {
+
+                    element.checked = previousStatus;
+
+                    element.disabled = true;
+
+
+                    notifySliderWarning(
+
+                        'شما مجوز تغییر وضعیت اسلایدر را ندارید.',
+
+                        'عدم دسترسی'
+
                     );
 
                     return;
                 }
 
 
-                // ==================================
-                // 8. Prepare Confirmation Message
-                // ==================================
+                // Validate identifier.
 
-                const actionText = requestedStatus
-                    ? 'فعال'
-                    : 'غیرفعال';
+                if (
+
+                    !isValidSliderStatusId(id) ||
+
+                    element.id !== 'status_' + id
+
+                ) {
+
+                    element.checked = previousStatus;
 
 
-                    // ==================================
-                    // 9. Request User Confirmation
-                    // ==================================
+                    notifySliderError(
+
+                        'شناسه اسلایدر معتبر نیست.'
+
+                    );
+
+                    return;
+                }
+
+
+                // Prevent concurrent requests.
+
+                if (
+
+                    isSliderFormSubmitting ||
+
+                    sliderStatusRequestLocks.has(id) ||
+
+                    sliderTrashRequestLocks.has(id)
+
+                ) {
+
+                    element.checked =
+
+                        sliderStatusPendingStates.has(id)
+
+                            ? sliderStatusPendingStates.get(id)
+
+                            : previousStatus;
+
+
+                    setSliderStatusProcessing(
+
+                        id,
+
+                        false
+
+                    );
+
+                    return;
+                }
+
+
+                // Acquire per-slider lock.
+
+                sliderStatusRequestLocks.add(id);
+
+
+                let requestStarted = false;
+
+                let requiresTableReload = false;
+
+
+                try {
+
+                    // Preserve confirmed status.
+
+                    sliderStatusPendingStates.set(
+
+                        id,
+
+                        previousStatus
+
+                    );
+
+
+                    synchronizeSliderStatusSwitch(
+
+                        id,
+
+                        previousStatus
+
+                    );
+
+
+                    setSliderStatusProcessing(
+
+                        id,
+
+                        true
+
+                    );
+
+
+                    // Validate Anti-Forgery token.
+
+                    if (!getSliderAntiForgeryToken()) {
+
+                        notifySliderError(
+
+                            'توکن امنیتی درخواست در دسترس نیست. لطفاً صفحه را مجدداً بارگذاری کنید.',
+
+                            'خطای امنیتی'
+
+                        );
+
+                        return;
+                    }
+
+
+                    // Prepare confirmation.
+
+                    const actionText = requestedStatus
+
+                        ? 'فعال'
+
+                        : 'غیرفعال';
+
 
                     const result = await confirmSliderOperation({
 
                         title: 'آیا مطمئن هستید؟',
 
                         text:
+
                             `آیا از ${actionText} کردن این اسلایدر اطمینان دارید؟`,
 
                         confirmButtonColor: requestedStatus
+
                             ? '#01CA9B'
+
                             : '#CD0030'
+
                     });
 
 
-                // ==================================
-                // 10. Handle Cancelled Operation
-                // ==================================
+                    if (!result.isConfirmed) {
 
-                if (!result.isConfirmed) {
+                        synchronizeSliderStatusSwitch(
 
-                    synchronizeSliderStatusSwitch(
-                        id,
-                        previousStatus
-                    );
+                            id,
 
-                    return;
-                }
+                            previousStatus
 
+                        );
 
-                // ==================================
-                // 11. Revalidate Anti-Forgery Headers
-                // ==================================
-
-                const headers =
-                    getSliderAntiForgeryHeaders();
-
-                if (
-                    !headers ||
-                    !headers.RequestVerificationToken
-                ) {
-
-                    toastr.error(
-                        'توکن امنیتی درخواست معتبر نیست. ' +
-                        'لطفاً صفحه را مجدداً بارگذاری کنید.',
-                        'خطای امنیتی'
-                    );
-
-                    return;
-                }
-
-
-                // ==================================
-                // 12. Send Protected AJAX Request
-                // ==================================
-
-                requestStarted = true;
-
-                const response = await $.ajax({
-
-                    type: 'POST',
-
-                    url:
-                        '/Administrator/Slider/ToggleStatus/' + id,
-
-                    headers: headers,
-
-                    dataType: 'json',
-
-                    timeout: sliderAjaxTimeout
-                });
-
-
-                // ==================================
-                // 13. Validate Server Response
-                // ==================================
-
-                if (
-                    !response ||
-                    typeof response !== 'object' ||
-                    typeof response.success !== 'boolean'
-                ) {
-
-                    requiresTableReload = true;
-
-                    toastr.error(
-                        'پاسخ دریافتی از سرور معتبر نیست.',
-                        'خطای پردازش'
-                    );
-
-                    return;
-                }
-
-
-                // ==================================
-                // 14. Extract Safe Response Message
-                // ==================================
-
-                const message =
-                    typeof response.message === 'string'
-                        ? response.message.trim()
-                        : '';
-
-
-                // ==================================
-                // 15. Handle Rejected Operation
-                // ==================================
-
-                if (response.success !== true) {
-
-                    requiresTableReload = true;
-
-                    const serverStatus =
-                        typeof response.isActive === 'boolean'
-                            ? response.isActive
-                            : previousStatus;
-
-                    sliderStatusPendingStates.set(
-                        id,
-                        serverStatus
-                    );
-
-                    synchronizeSliderStatusSwitch(
-                        id,
-                        serverStatus
-                    );
-
-                    toastr.error(
-                        message || 'تغییر وضعیت اسلایدر انجام نشد.',
-                        'خطا در عملیات',
-                        {
-                            escapeHtml: true
-                        }
-                    );
-
-                    return;
-                }
-
-
-                // ==================================
-                // 16. Synchronize Server Status
-                // ==================================
-
-                if (typeof response.isActive === 'boolean') {
-
-                    sliderStatusPendingStates.set(
-                        id,
-                        response.isActive
-                    );
-
-                    synchronizeSliderStatusSwitch(
-                        id,
-                        response.isActive
-                    );
-                }
-
-                requiresTableReload = true;
-
-
-                // ==================================
-                // 17. Display Success Notification
-                // ==================================
-
-                toastr.success(
-                    message || 'وضعیت اسلایدر با موفقیت تغییر کرد.',
-                    'عملیات موفق',
-                    {
-                        escapeHtml: true
+                        return;
                     }
-                );
 
 
-            } catch (error) {
+                    // Validate secure headers.
 
-                // ==================================
-                // Recover Switch State
-                // ==================================
-
-                sliderStatusPendingStates.set(
-                    id,
-                    previousStatus
-                );
-
-                synchronizeSliderStatusSwitch(
-                    id,
-                    previousStatus
-                );
-
-                requiresTableReload = requestStarted;
+                    const headers =
+                        getSliderAntiForgeryHeaders();
 
 
-                // ==================================
-                // Unified AJAX Error Handling
-                // ==================================
+                    if (
 
-                handleSliderAjaxError(error);
+                        !headers ||
 
+                        !headers.RequestVerificationToken
 
-            } finally {
+                    ) {
 
-                // ==================================
-                // Release Request Lock
-                // ==================================
+                        notifySliderError(
 
-                sliderStatusRequestLocks.delete(id);
+                            'توکن امنیتی درخواست معتبر نیست. لطفاً صفحه را مجدداً بارگذاری کنید.',
 
-                sliderStatusPendingStates.delete(id);
+                            'خطای امنیتی'
 
-                setSliderStatusProcessing(
-                    id,
-                    false
-                );
+                        );
+
+                        return;
+                    }
 
 
-                // ==================================
-                // Refresh Authoritative Data
-                // ==================================
+                    // Send protected request.
 
-                if (requiresTableReload) {
+                    requestStarted = true;
 
-                    refreshSliderRecords();
+
+                    const response = await $.ajax({
+
+                        type: 'POST',
+
+                        url:
+
+                            '/Administrator/Slider/ToggleStatus/' +
+
+                            id,
+
+                        headers: headers,
+
+                        dataType: 'json',
+
+                        timeout: sliderAjaxTimeout
+
+                    });
+
+
+                    // Validate server response.
+
+                    if (
+
+                        !response ||
+
+                        typeof response !== 'object' ||
+
+                        typeof response.success !== 'boolean'
+
+                    ) {
+
+                        requiresTableReload = true;
+
+
+                        notifySliderError(
+
+                            'پاسخ دریافتی از سرور معتبر نیست.',
+
+                            'خطای پردازش'
+
+                        );
+
+                        return;
+                    }
+
+
+                    const message =
+
+                        typeof response.message === 'string'
+
+                            ? response.message.trim()
+
+                            : '';
+
+
+                    // Handle rejected operation.
+
+                    if (response.success !== true) {
+
+                        requiresTableReload = true;
+
+
+                        const serverStatus =
+
+                            typeof response.isActive === 'boolean'
+
+                                ? response.isActive
+
+                                : previousStatus;
+
+
+                        sliderStatusPendingStates.set(
+
+                            id,
+
+                            serverStatus
+
+                        );
+
+
+                        synchronizeSliderStatusSwitch(
+
+                            id,
+
+                            serverStatus
+
+                        );
+
+
+                        notifySliderError(
+
+                            message ||
+
+                            'تغییر وضعیت اسلایدر انجام نشد.'
+
+                        );
+
+                        return;
+                    }
+
+
+                    // Synchronize authoritative status.
+
+                    if (typeof response.isActive === 'boolean') {
+
+                        sliderStatusPendingStates.set(
+
+                            id,
+
+                            response.isActive
+
+                        );
+
+
+                        synchronizeSliderStatusSwitch(
+
+                            id,
+
+                            response.isActive
+
+                        );
+                    }
+
+
+                    requiresTableReload = true;
+
+
+                    notifySliderSuccess(
+
+                        message ||
+
+                        'وضعیت اسلایدر با موفقیت تغییر کرد.'
+
+                    );
+
+                } catch (error) {
+
+                    sliderStatusPendingStates.set(
+
+                        id,
+
+                        previousStatus
+
+                    );
+
+
+                    synchronizeSliderStatusSwitch(
+
+                        id,
+
+                        previousStatus
+
+                    );
+
+
+                    requiresTableReload = requestStarted;
+
+
+                    handleSliderAjaxError(error);
+
+                } finally {
+
+                    // Release request lock.
+
+                    sliderStatusRequestLocks.delete(id);
+
+                    sliderStatusPendingStates.delete(id);
+
+
+                    setSliderStatusProcessing(
+
+                        id,
+
+                        false
+
+                    );
+
+
+                    if (requiresTableReload) {
+
+                        refreshSliderRecords();
+                    }
                 }
             }
-        }
 
 
-        // ==========================================
-        // D.14.9-A.2.3.6.6.7
-        // Secure Slider Trash Management
-        // ==========================================
+            // ==========================================
+            // Secure Slider Soft Delete
+            // ==========================================
 
+            async function moveToTrash(id) {
 
-        // ==========================================
-        // 1. Secure Slider Soft Delete
-        // ==========================================
+                // Validate user permission.
 
-        async function moveToTrash(id) {
+                if (!sliderPermissions.canDelete) {
 
-            const sliderId = Number(id);
+                    notifySliderWarning(
 
-            if (!isValidSliderStatusId(sliderId)) {
+                        'شما مجوز انتقال اسلایدر به زباله‌دان را ندارید.',
 
-                toastr.error(
-                    'شناسه اسلایدر معتبر نیست.',
-                    'خطای اعتبارسنجی'
-                );
+                        'عدم دسترسی'
 
-                return;
-            }
-
-
-            // ======================================
-            // Prevent Concurrent Operations
-            // ======================================
-
-            if (
-                isSliderFormSubmitting ||
-                sliderTrashRequestLocks.has(sliderId) ||
-                sliderStatusRequestLocks.has(sliderId)
-            ) {
-
-                return;
-            }
-
-            sliderTrashRequestLocks.add(sliderId);
-
-            setSliderTrashProcessing(
-                sliderId,
-                true
-            );
-
-            let requestStarted = false;
-
-
-            try {
-
-                // ==================================
-                // Confirm Soft Delete
-                // ==================================
-
-                const result = await confirmSliderOperation({
-
-                    title: 'انتقال به زباله‌دان',
-
-                    text:
-                        'آیا از انتقال این اسلایدر به زباله‌دان مطمئن هستید؟',
-
-                    confirmButtonColor: '#f1416c',
-
-                    confirmButtonText: 'بله، انتقال یابد'
-                });
-
-                if (!result.isConfirmed) {
-
-                    return;
-                }
-
-
-                // ==================================
-                // Validate Anti-Forgery Headers
-                // ==================================
-
-                const headers =
-                    getSliderAntiForgeryHeaders();
-
-                if (!headers) {
-
-                    toastr.error(
-                        'توکن امنیتی درخواست در دسترس نیست.',
-                        'خطای امنیتی'
                     );
 
                     return;
                 }
 
 
-                // ==================================
-                // Send Protected Soft Delete Request
-                // ==================================
-
-                requestStarted = true;
-
-                const response = await $.ajax({
-
-                    url:
-                        '/Administrator/Slider/Delete/' +
-                        sliderId,
-
-                    type: 'POST',
-
-                    headers: headers,
-
-                    dataType: 'json',
-
-                    timeout: sliderAjaxTimeout
-                });
+                const sliderId = Number(id);
 
 
-                // ==================================
-                // Validate Server Response
-                // ==================================
+                // Validate identifier.
+
+                if (!isValidSliderStatusId(sliderId)) {
+
+                    notifySliderError(
+
+                        'شناسه اسلایدر معتبر نیست.',
+
+                        'خطای اعتبارسنجی'
+
+                    );
+
+                    return;
+                }
+
+
+                // Prevent concurrent operations.
 
                 if (
-                    !response ||
-                    typeof response.success !== 'boolean'
-                ) {
 
-                    toastr.error(
-                        'پاسخ دریافتی از سرور معتبر نیست.',
-                        'خطای پردازش'
-                    );
+                    isSliderFormSubmitting ||
+
+                    sliderTrashRequestLocks.has(sliderId) ||
+
+                    sliderStatusRequestLocks.has(sliderId)
+
+                ) {
 
                     return;
                 }
 
-                const message =
-                    typeof response.message === 'string'
-                        ? response.message
-                        : '';
 
+                // Acquire operation lock.
 
-                // ==================================
-                // Process Operation Result
-                // ==================================
+                sliderTrashRequestLocks.add(sliderId);
 
-                if (response.success) {
-
-                    toastr.success(
-
-                        message ||
-                        'اسلایدر با موفقیت به زباله‌دان منتقل شد.',
-
-                        'انتقال موفق',
-
-                        {
-                            escapeHtml: true
-                        }
-                    );
-
-                } else {
-
-                    toastr.error(
-
-                        message ||
-                        'انتقال اسلایدر انجام نشد.',
-
-                        'خطا در انتقال',
-
-                        {
-                            escapeHtml: true
-                        }
-                    );
-                }
-
-            } catch (xhr) {
-
-                handleSliderAjaxError(xhr);
-
-            } finally {
-
-                // ==================================
-                // Release Operation Lock
-                // ==================================
-
-                sliderTrashRequestLocks.delete(sliderId);
 
                 setSliderTrashProcessing(
+
                     sliderId,
-                    false
+
+                    true
+
                 );
 
 
-                // ==================================
-                // Synchronize Server Data
-                // ==================================
+                let requestStarted = false;
 
-                if (requestStarted) {
 
-                    refreshSliderRecords();
+                try {
 
-                    if ($('#trashModal').hasClass('show')) {
+                    const result = await confirmSliderOperation({
 
-                        loadTrashData();
+                        title: 'انتقال به زباله‌دان',
+
+                        text:
+
+                            'آیا از انتقال این اسلایدر به زباله‌دان مطمئن هستید؟',
+
+                        confirmButtonColor: '#f1416c',
+
+                        confirmButtonText: 'بله، انتقال یابد'
+
+                    });
+
+
+                    if (!result.isConfirmed) {
+
+                        return;
+                    }
+
+
+                    const headers =
+                        getSliderAntiForgeryHeaders();
+
+
+                    if (!headers) {
+
+                        notifySliderError(
+
+                            'توکن امنیتی درخواست در دسترس نیست.',
+
+                            'خطای امنیتی'
+
+                        );
+
+                        return;
+                    }
+
+
+                    requestStarted = true;
+
+
+                    const response = await $.ajax({
+
+                        url:
+
+                            '/Administrator/Slider/Delete/' +
+
+                            sliderId,
+
+                        type: 'POST',
+
+                        headers: headers,
+
+                        dataType: 'json',
+
+                        timeout: sliderAjaxTimeout
+
+                    });
+
+
+                    if (
+
+                        !response ||
+
+                        typeof response.success !== 'boolean'
+
+                    ) {
+
+                        notifySliderError(
+
+                            'پاسخ دریافتی از سرور معتبر نیست.',
+
+                            'خطای پردازش'
+
+                        );
+
+                        return;
+                    }
+
+
+                    if (response.success === true) {
+
+                        notifySliderSuccess(
+
+                            response.message ||
+
+                            'اسلایدر با موفقیت به زباله‌دان منتقل شد.',
+
+                            'انتقال موفق'
+
+                        );
+
+                    } else {
+
+                        notifySliderError(
+
+                            response.message ||
+
+                            'انتقال اسلایدر انجام نشد.',
+
+                            'خطا در انتقال'
+
+                        );
+                    }
+
+                } catch (xhr) {
+
+                    handleSliderAjaxError(xhr);
+
+                } finally {
+
+                    sliderTrashRequestLocks.delete(sliderId);
+
+
+                    setSliderTrashProcessing(
+
+                        sliderId,
+
+                        false
+
+                    );
+
+
+                    if (requestStarted) {
+
+                        refreshSliderRecords();
+
+
+                        if ($('#trashModal').hasClass('show')) {
+
+                            loadTrashData();
+                        }
                     }
                 }
             }
-        }
 
 
-        // ==========================================
-        // 2. Open Slider Trash Modal
-        // ==========================================
+            // ==========================================
+            // Open Slider Trash Modal
+            // ==========================================
 
-        function openTrashModal() {
+            function openTrashModal() {
 
-            $('#trashModal').modal('show');
+                $('#trashModal').modal('show');
 
-            loadTrashData();
-        }
-
-
-        // ==========================================
-        // 3. Secure Trash Partial Loading
-        // ==========================================
-
-        function loadTrashData() {
-
-            const loadVersion =
-                ++sliderTrashLoadVersion;
-
-
-            // ======================================
-            // Cancel Previous Pending Request
-            // ======================================
-
-            if (
-                sliderTrashLoadRequest &&
-                sliderTrashLoadRequest.readyState !== 4
-            ) {
-
-                sliderTrashLoadRequest.abort();
+                loadTrashData();
             }
 
 
-            // ======================================
-            // Render Loading Indicator
-            // ======================================
+            // ==========================================
+            // Secure Trash Partial Loading
+            // ==========================================
 
-            $('#trash-table-container').html(`
+            function loadTrashData() {
 
-                <div class="text-center py-5">
+                const loadVersion =
+                    ++sliderTrashLoadVersion;
 
-                    <div class="spinner-border text-primary"
-                         role="status">
+
+                // Cancel previous pending request.
+
+                if (
+
+                    sliderTrashLoadRequest &&
+
+                    sliderTrashLoadRequest.readyState !== 4
+
+                ) {
+
+                    sliderTrashLoadRequest.abort();
+                }
+
+
+                // Render loading indicator.
+
+                $('#trash-table-container').html(`
+
+                    <div class="text-center py-5">
+
+                        <div class="spinner-border text-primary"
+
+                             role="status">
+
+                        </div>
+
+                        <p class="mt-2">
+
+                            در حال بارگذاری...
+
+                        </p>
 
                     </div>
 
-                    <p class="mt-2">
-
-                        در حال بارگذاری...
-
-                    </p>
-
-                </div>
-
-            `);
+                `);
 
 
-            // ======================================
-            // Load Server-Generated Partial View
-            // ======================================
+                // Load server-generated Partial View.
 
-            sliderTrashLoadRequest = $.ajax({
+                sliderTrashLoadRequest = $.ajax({
 
-                url:
-                    '/Administrator/Slider/LoadTrashModal',
+                    url:
 
-                type: 'GET',
+                        '/Administrator/Slider/LoadTrashModal',
 
-                dataType: 'html',
+                    type: 'GET',
 
-                cache: false,
+                    dataType: 'html',
 
-                timeout: sliderAjaxTimeout,
+                    cache: false,
+
+                    timeout: sliderAjaxTimeout,
 
 
-                success: function (response) {
+                    success: function (response) {
 
-                    if (
-                        loadVersion !== sliderTrashLoadVersion
-                    ) {
+                        if (
 
-                        return;
-                    }
+                            loadVersion !== sliderTrashLoadVersion
 
-                    if (
-                        typeof response !== 'string' ||
-                        response.trim() === ''
-                    ) {
+                        ) {
+
+                            return;
+                        }
+
+
+                        if (
+
+                            typeof response !== 'string' ||
+
+                            response.trim() === ''
+
+                        ) {
+
+                            renderSliderTrashLoadError();
+
+                            return;
+                        }
+
+
+                        const nodes = $.parseHTML(
+
+                            response,
+
+                            document,
+
+                            false
+
+                        );
+
+
+                        if (!nodes) {
+
+                            renderSliderTrashLoadError();
+
+                            return;
+                        }
+
+
+                        const $container = $('<div>')
+
+                            .append(nodes);
+
+
+                        const $table =
+
+                            $container.find('#trashDataTable');
+
+
+                        if (
+
+                            $table.length !== 1 ||
+
+                            !$table.is('table')
+
+                        ) {
+
+                            renderSliderTrashLoadError();
+
+                            return;
+                        }
+
+
+                        // Normalize trash image URLs.
+
+                        $table.find('.slider-trash-image')
+
+                            .each(function () {
+
+                                const imagePath =
+                                    getSafeSliderImageUrl(
+
+                                        $(this).attr('src')
+
+                                    );
+
+
+                                if (!imagePath) {
+
+                                    $(this).replaceWith(
+
+                                        renderSliderImagePlaceholder()
+
+                                    );
+
+                                    return;
+                                }
+
+
+                                $(this).attr(
+
+                                    'src',
+
+                                    imagePath
+
+                                );
+                            });
+
+
+                        // Render validated Partial View.
+
+                        $('#trash-table-container')
+
+                            .empty()
+
+                            .append($table);
+
+
+                        restoreSliderTrashRequestLocks();
+                    },
+
+
+                    error: function (xhr, textStatus) {
+
+                        if (
+
+                            textStatus === 'abort' ||
+
+                            loadVersion !== sliderTrashLoadVersion
+
+                        ) {
+
+                            return;
+                        }
+
 
                         renderSliderTrashLoadError();
 
-                        return;
+
+                        handleSliderAjaxError(xhr);
+                    },
+
+
+                    complete: function () {
+
+                        if (
+
+                            loadVersion === sliderTrashLoadVersion
+
+                        ) {
+
+                            sliderTrashLoadRequest = null;
+                        }
                     }
 
+                });
+            }
 
-                    // ==============================
-                    // Parse Partial Without Scripts
-                    // ==============================
 
-                    const nodes = $.parseHTML(
+            // ==========================================
+            // Secure Slider Restoration
+            // ==========================================
 
-                        response,
+            async function restoreSlider(id) {
 
-                        document,
+                const sliderId = Number(id);
 
-                        false
+
+                if (!isValidSliderStatusId(sliderId)) {
+
+                    notifySliderError(
+
+                        'شناسه اسلایدر معتبر نیست.',
+
+                        'خطای اعتبارسنجی'
+
                     );
 
-                    if (!nodes) {
+                    return;
+                }
 
-                        renderSliderTrashLoadError();
+
+                if (
+
+                    isSliderFormSubmitting ||
+
+                    sliderTrashRequestLocks.has(sliderId) ||
+
+                    sliderStatusRequestLocks.has(sliderId)
+
+                ) {
+
+                    return;
+                }
+
+
+                sliderTrashRequestLocks.add(sliderId);
+
+
+                setSliderTrashProcessing(
+
+                    sliderId,
+
+                    true
+
+                );
+
+
+                let requestStarted = false;
+
+
+                try {
+
+                    const headers =
+                        getSliderAntiForgeryHeaders();
+
+
+                    if (!headers) {
+
+                        notifySliderError(
+
+                            'توکن امنیتی درخواست در دسترس نیست.',
+
+                            'خطای امنیتی'
+
+                        );
 
                         return;
                     }
 
-                    const $container =
-                        $('<div>').append(nodes);
 
-                    const $table =
-                        $container.find('#trashDataTable');
+                    requestStarted = true;
+
+
+                    const response = await $.ajax({
+
+                        url:
+
+                            '/Administrator/Slider/Restore/' +
+
+                            sliderId,
+
+                        type: 'POST',
+
+                        headers: headers,
+
+                        dataType: 'json',
+
+                        timeout: sliderAjaxTimeout
+
+                    });
+
 
                     if (
-                        $table.length !== 1 ||
-                        !$table.is('table')
+
+                        !response ||
+
+                        typeof response.success !== 'boolean'
+
                     ) {
 
-                        renderSliderTrashLoadError();
+                        notifySliderError(
+
+                            'پاسخ دریافتی از سرور معتبر نیست.',
+
+                            'خطای پردازش'
+
+                        );
 
                         return;
                     }
 
 
-                    // ==============================
-                    // Normalize Trash Image URLs
-                    // ==============================
+                    if (response.success === true) {
 
-                    $table.find('.slider-trash-image')
-                        .each(function () {
+                        notifySliderSuccess(
 
-                            const imagePath =
-                                getSafeSliderImageUrl(
-                                    $(this).attr('src')
-                                );
+                            response.message ||
 
-                            if (!imagePath) {
+                            'اسلایدر با موفقیت بازیابی شد.',
 
-                                $(this).replaceWith(
-                                    renderSliderImagePlaceholder()
-                                );
+                            'بازیابی موفق'
+
+                        );
+
+                    } else {
+
+                        notifySliderError(
+
+                            response.message ||
+
+                            'بازیابی اسلایدر انجام نشد.',
+
+                            'خطا در بازیابی'
+
+                        );
+                    }
+
+                } catch (xhr) {
+
+                    handleSliderAjaxError(xhr);
+
+                } finally {
+
+                    sliderTrashRequestLocks.delete(sliderId);
+
+
+                    setSliderTrashProcessing(
+
+                        sliderId,
+
+                        false
+
+                    );
+
+
+                    if (requestStarted) {
+
+                        refreshSliderRecords();
+
+
+                        if ($('#trashModal').hasClass('show')) {
+
+                            loadTrashData();
+                        }
+                    }
+                }
+            }
+
+
+            // ==========================================
+            // Register Secure Restore Event
+            // ==========================================
+
+            $(document)
+
+                .off(
+
+                    'click.sliderTrashRestore',
+
+                    '#trash-table-container .btn-restore'
+
+                )
+
+                .on(
+
+                    'click.sliderTrashRestore',
+
+                    '#trash-table-container .btn-restore',
+
+                    function (e) {
+
+                        e.preventDefault();
+
+
+                        const sliderId =
+
+                            Number($(this).attr('data-id'));
+
+
+                        restoreSlider(sliderId);
+                    }
+                );
+
+
+            // ==========================================
+            // D.14.9-A.2.3.8.4-FIX.01
+            // Export Required Public UI Functions
+            // ==========================================
+
+            window.loadAddOrEditModal = loadAddOrEditModal;
+
+            window.toggleStatus = toggleStatus;
+
+            window.moveToTrash = moveToTrash;
+
+            window.openTrashModal = openTrashModal;
+
+
+            // ==========================================
+            // Secure Slider Page Initialization
+            // ==========================================
+
+            $(document).ready(function () {
+
+                // ======================================
+                // Register Image Error Handlers
+                // ======================================
+
+                const sliderTable =
+
+                    document.getElementById(
+
+                        'datatable_slider'
+
+                    );
+
+
+                const trashContainer =
+
+                    document.getElementById(
+
+                        'trash-table-container'
+
+                    );
+
+
+                const sliderFormContainer =
+
+                    document.getElementById(
+
+                        'sliderModalBody'
+
+                    );
+
+
+                if (sliderTable) {
+
+                    sliderTable.addEventListener(
+
+                        'error',
+
+                        handleSliderImageLoadError,
+
+                        true
+
+                    );
+                }
+
+
+                if (trashContainer) {
+
+                    trashContainer.addEventListener(
+
+                        'error',
+
+                        handleSliderImageLoadError,
+
+                        true
+
+                    );
+                }
+
+
+                if (sliderFormContainer) {
+
+                    sliderFormContainer.addEventListener(
+
+                        'error',
+
+                        handleSliderImageLoadError,
+
+                        true
+
+                    );
+                }
+
+
+                // ======================================
+                // Initialize DataTables
+                // ======================================
+
+                loadDataTable();
+
+
+                // ======================================
+                // Protect Modal During Submission
+                // ======================================
+
+                $('#sliderModal')
+
+                    .off('hide.bs.modal.sliderForm')
+
+                    .on(
+
+                        'hide.bs.modal.sliderForm',
+
+                        function (e) {
+
+                            if (isSliderFormSubmitting) {
+
+                                e.preventDefault();
+                            }
+                        }
+                    );
+
+
+                // ======================================
+                // Search Slider Records
+                // ======================================
+
+                $('#slidersSearch')
+
+                    .off('keyup.sliderSearch')
+
+                    .on(
+
+                        'keyup.sliderSearch',
+
+                        function () {
+
+                            if (!dataTable) {
 
                                 return;
                             }
 
-                            $(this).attr(
-                                'src',
-                                imagePath
+
+                            dataTable.search(
+
+                                $(this).val()
+
+                            ).draw();
+                        }
+                    );
+
+
+                // ======================================
+                // Refresh Slider Records
+                // ======================================
+
+                $('#kt_refresh_datatable')
+
+                    .off('click.sliderRefresh')
+
+                    .on(
+
+                        'click.sliderRefresh',
+
+                        function () {
+
+                            if (!dataTable) {
+
+                                return;
+                            }
+
+
+                            dataTable.ajax.reload(
+
+                                function () {
+
+                                    notifySliderInfo(
+
+                                        'اطلاعات جدول با موفقیت بروزرسانی شد.',
+
+                                        'بروزرسانی'
+
+                                    );
+                                },
+
+                                false
                             );
-                        });
-
-
-                    // ==============================
-                    // Render Validated Partial
-                    // ==============================
-
-                    $('#trash-table-container')
-                        .empty()
-                        .append($table);
-
-
-                    // ==============================
-                    // Restore Active Request Locks
-                    // ==============================
-
-                    restoreSliderTrashRequestLocks();
-                },
-
-
-                error: function (xhr, textStatus) {
-
-                    if (
-                        textStatus === 'abort' ||
-                        loadVersion !== sliderTrashLoadVersion
-                    ) {
-
-                        return;
-                    }
-
-                    renderSliderTrashLoadError();
-
-                    handleSliderAjaxError(xhr);
-                },
-
-
-                complete: function () {
-
-                    if (
-                        loadVersion === sliderTrashLoadVersion
-                    ) {
-
-                        sliderTrashLoadRequest = null;
-                    }
-                }
+                        }
+                    );
 
             });
-        }
 
 
-        // ==========================================
-        // 4. Secure Slider Restoration
-        // ==========================================
+            // ==========================================
+            // Permanent Deletion Disabled
+            // ==========================================
 
-        async function restoreSlider(id) {
+            // No HardDelete AJAX handler is registered.
+            //
+            // Permanent deletion remains disabled.
+            //
+            // Preserve database records and
+            // physical slider images.
 
-            const sliderId = Number(id);
 
-            if (!isValidSliderStatusId(sliderId)) {
+            // ==========================================
+            // End of Isolated Slider Module
+            // ==========================================
 
-                toastr.error(
-                    'شناسه اسلایدر معتبر نیست.',
-                    'خطای اعتبارسنجی'
-                );
-
-                return;
-            }
-
-
-            // ======================================
-            // Prevent Concurrent Operations
-            // ======================================
-
-            if (
-                isSliderFormSubmitting ||
-                sliderTrashRequestLocks.has(sliderId) ||
-                sliderStatusRequestLocks.has(sliderId)
-            ) {
-
-                return;
-            }
-
-            sliderTrashRequestLocks.add(sliderId);
-
-            setSliderTrashProcessing(
-                sliderId,
-                true
-            );
-
-            let requestStarted = false;
-
-
-            try {
-
-                // ==================================
-                // Validate Anti-Forgery Headers
-                // ==================================
-
-                const headers =
-                    getSliderAntiForgeryHeaders();
-
-                if (!headers) {
-
-                    toastr.error(
-                        'توکن امنیتی درخواست در دسترس نیست.',
-                        'خطای امنیتی'
-                    );
-
-                    return;
-                }
-
-
-                // ==================================
-                // Send Protected Restore Request
-                // ==================================
-
-                requestStarted = true;
-
-                const response = await $.ajax({
-
-                    url:
-                        '/Administrator/Slider/Restore/' +
-                        sliderId,
-
-                    type: 'POST',
-
-                    headers: headers,
-
-                    dataType: 'json',
-
-                    timeout: sliderAjaxTimeout
-                });
-
-
-                // ==================================
-                // Validate Server Response
-                // ==================================
-
-                if (
-                    !response ||
-                    typeof response.success !== 'boolean'
-                ) {
-
-                    toastr.error(
-                        'پاسخ دریافتی از سرور معتبر نیست.',
-                        'خطای پردازش'
-                    );
-
-                    return;
-                }
-
-                const message =
-                    typeof response.message === 'string'
-                        ? response.message
-                        : '';
-
-
-                // ==================================
-                // Process Restoration Result
-                // ==================================
-
-                if (response.success) {
-
-                    toastr.success(
-
-                        message ||
-                        'اسلایدر با موفقیت بازیابی شد.',
-
-                        'بازیابی موفق',
-
-                        {
-                            escapeHtml: true
-                        }
-                    );
-
-                } else {
-
-                    toastr.error(
-
-                        message ||
-                        'بازیابی اسلایدر انجام نشد.',
-
-                        'خطا در بازیابی',
-
-                        {
-                            escapeHtml: true
-                        }
-                    );
-                }
-
-            } catch (xhr) {
-
-                handleSliderAjaxError(xhr);
-
-            } finally {
-
-                // ==================================
-                // Release Operation Lock
-                // ==================================
-
-                sliderTrashRequestLocks.delete(sliderId);
-
-                setSliderTrashProcessing(
-                    sliderId,
-                    false
-                );
-
-
-                // ==================================
-                // Synchronize Server Data
-                // ==================================
-
-                if (requestStarted) {
-
-                    refreshSliderRecords();
-
-                    if ($('#trashModal').hasClass('show')) {
-
-                        loadTrashData();
-                    }
-                }
-            }
-        }
-
-
-        // ==========================================
-        // 5. Register Secure Restore Event
-        // ==========================================
-
-        $(document)
-
-            .off(
-                'click.sliderTrashRestore',
-                '#trash-table-container .btn-restore'
-            )
-
-            .on(
-                'click.sliderTrashRestore',
-                '#trash-table-container .btn-restore',
-
-                function (e) {
-
-                    e.preventDefault();
-
-                    const sliderId =
-                        Number($(this).attr('data-id'));
-
-                    restoreSlider(sliderId);
-                }
-            );
-
-
-        // ==========================================
-        // 6. Permanent Deletion Disabled
-        // ==========================================
-
-        // IMPORTANT:
-        //
-        // No HardDelete AJAX handler is registered.
-        //
-        // Permanent deletion is disabled on both
-        // the client and the server.
-        //
-        // Preserve database records and physical
-        // slider images.
-
-
-        // ==========================================
-        // End of Slider Module JavaScript
-        // ==========================================
+        })(window, document, window.jQuery);
 
     </script>
 
+
     <style>
 
-        /* رنگ سوییچ در حالت غیرفعال (خاموش) */
+        /* ==========================================
+                   Slider Status Switch - Inactive
+                   ========================================== */
 
         .custom-status-switch {
             transform: scale(0.85);
@@ -3320,7 +4024,9 @@
         }
 
 
-            /* رنگ سوییچ در حالت فعال (روشن) */
+            /* ==========================================
+                   Slider Status Switch - Active
+                   ========================================== */
 
             .custom-status-switch:checked {
                 background-color: #01CA9B !important;
@@ -3329,14 +4035,18 @@
             }
 
 
-            /* حذف سایه پیش‌فرض هنگام کلیک برای یکدست شدن ظاهر */
+            /* ==========================================
+                   Slider Status Switch - Focus
+                   ========================================== */
 
             .custom-status-switch:focus {
                 box-shadow: none !important;
             }
 
 
-        /* استایل اختصاصی برای دکمه حذف در منوی کشویی */
+        /* ==========================================
+                   Slider Delete Menu
+                   ========================================== */
 
         .menu-item-delete {
             color: #f1416c !important;
@@ -3346,17 +4056,21 @@
             justify-content: center;
         }
 
+
             .menu-item-delete:hover {
                 background-color: #e10000 !important;
                 color: #ffffff !important;
             }
+
 
                 .menu-item-delete:hover i {
                     color: #ffffff !important;
                 }
 
 
-        /* استایل‌های Hover جداول با اولویت بالا و افکت نرم */
+        /* ==========================================
+                   DataTables Row Hover
+                   ========================================== */
 
         .table-hover > tbody > tr:hover > * {
             background-color: #f6f9ff !important;
@@ -3364,12 +4078,13 @@
         }
 
 
-        /* سازگاری با تم تاریک مترونیک */
+        /* ==========================================
+                   Metronic Dark Theme Compatibility
+                   ========================================== */
 
         [data-bs-theme="dark"] .table-hover > tbody > tr:hover > * {
             background-color: var(--bs-tertiary-bg) !important;
         }
 
     </style>
-
 }
