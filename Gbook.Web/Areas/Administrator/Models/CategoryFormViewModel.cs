@@ -6,19 +6,21 @@ namespace Gbook.Web.Areas.Administrator.Models
 {
     public class CategoryFormViewModel
     {
+        [Range(0, int.MaxValue, ErrorMessage = "شناسه دسته‌بندی معتبر نیست.")]
         public int Id { get; set; }
 
         [Display(Name = "نام دسته‌بندی")]
-        [Required(ErrorMessage = "لطفا {0} را وارد کنید")]
-        [MaxLength(100, ErrorMessage = "{0} نمی‌تواند بیشتر از {1} کاراکتر باشد")]
-        public string Name { get; set; }
+        [Required(ErrorMessage = "لطفاً {0} را وارد کنید.")]
+        [MaxLength(100, ErrorMessage = "نام دسته‌بندی نمی‌تواند بیشتر از ۱۰۰ کاراکتر باشد.")]
+        public string Name { get; set; } = string.Empty;
 
         [Display(Name = "لینک (Slug)")]
-        [Required(ErrorMessage = "لطفا {0} را وارد کنید")]
-        [MaxLength(100, ErrorMessage = "{0} نمی‌تواند بیشتر از {1} کاراکتر باشد")]
-        public string Slug { get; set; }
+        [Required(ErrorMessage = "لطفاً {0} را وارد کنید.")]
+        [MaxLength(100, ErrorMessage = "لینک دسته‌بندی نمی‌تواند بیشتر از ۱۰۰ کاراکتر باشد.")]
+        public string Slug { get; set; } = string.Empty;
 
-        [Display(Name = "دسته پدر")]
+        [Display(Name = "دسته‌بندی والد")]
+        [Range(1, int.MaxValue, ErrorMessage = "شناسه دسته‌بندی والد معتبر نیست.")]
         public int? ParentCategoryId { get; set; }
 
         [ValidateNever]

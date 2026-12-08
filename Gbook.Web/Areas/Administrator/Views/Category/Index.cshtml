@@ -1,4 +1,7 @@
-﻿@model IEnumerable<Gbook.Web.Areas.Administrator.Models.CategoryListViewModel>
+﻿@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
+@model IEnumerable<Gbook.Web.Areas.Administrator.Models.CategoryListViewModel>
+@inject IAuthorizationService CategoryAuthorizationService
 
 @{
     ViewData["Title"] = "مدیریت دسته‌بندی‌ها";
@@ -6,12 +9,27 @@
 
 @{
     int trashCount = ViewBag.TrashCount ?? 0;
+    var canCreate = (await CategoryAuthorizationService.AuthorizeAsync(User, Permissions.Categories.Create)).Succeeded;
+    var canEdit = (await CategoryAuthorizationService.AuthorizeAsync(User, Permissions.Categories.Edit)).Succeeded;
+    var canToggleStatus = (await CategoryAuthorizationService.AuthorizeAsync(User, Permissions.Categories.ToggleStatus)).Succeeded;
+    var canDelete = (await CategoryAuthorizationService.AuthorizeAsync(User, Permissions.Categories.Delete)).Succeeded;
+    // Existing server contract: Restore shares the Delete policy.
+    var canRestore = canDelete;
 }
 
-@Html.AntiForgeryToken()
+<div id="categoryAntiForgeryTokenProvider" class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+<div id="categoryModuleConfiguration" class="d-none"
+     data-can-create="@canCreate.ToString().ToLowerInvariant()"
+     data-can-edit="@canEdit.ToString().ToLowerInvariant()"
+     data-can-toggle-status="@canToggleStatus.ToString().ToLowerInvariant()"
+     data-can-delete="@canDelete.ToString().ToLowerInvariant()"
+     data-can-restore="@canRestore.ToString().ToLowerInvariant()">
+</div>
 
 <!-- مودال اصلی جهت لود کردن فرم‌های Create و Edit -->
-<div class="modal fade" id="mainModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+<div class="modal fade" id="mainModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog mw-650px">
         <div class="modal-content" id="modalContent">
             <!-- محتوای فرم به صورت Ajax اینجا لود می‌شود -->
@@ -40,9 +58,12 @@
                     <!-- toolbar for add/search/filter -->
                     <div class="card-header border-0 pt-6 px-0 d-flex flex-wrap gap-2">
                         <div class="card-title d-flex flex-wrap gap-3">
-                            <a href="javascript:void(0)" onclick="loadModal('@Url.Action("Create", "Category")')" class="btn btn-sm btn-outline btn-outline-dashed btn-outline-primary btn-active-light-primary fw-bold">
-                                <i class="ki-duotone ki-plus fs-2"></i> دسته بندی جدید
-                            </a>
+                            @if (canCreate)
+                            {
+                                <a href="javascript:void(0)" onclick="window.categoryLoadModal('@Url.Action("Create", "Category", new { area = "Administrator" })')" class="btn btn-sm btn-outline btn-outline-dashed btn-outline-primary btn-active-light-primary fw-bold">
+                                    <i class="ki-duotone ki-plus fs-2"></i> دسته‌بندی جدید
+                                </a>
+                            }
 
                             <!-- Search -->
                             <div class="d-flex align-items-center position-relative my-1">
@@ -61,7 +82,7 @@
                                     {
                                         foreach (var parent in ViewBag.ParentCategories)
                                         {
-                                            <option value="@parent.Name">زیردسته‌های "@parent.Name"</option>
+                                            <option value="@parent.Id">زیردسته‌های "@parent.Name"</option>
                                         }
                                     }
                                 </select>
@@ -71,7 +92,7 @@
                         <div class="card-toolbar">
                             <div class="d-flex justify-content-end">
                                 <!-- دکمه زباله دان با اتصال به تابع openTrashModal -->
-                                <button type="button" onclick="openTrashModal()" class="btn btn-sm btn-light-danger me-3" data-bs-toggle="tooltip" title="بازگردانی اطلاعات">
+                                <button type="button" onclick="window.categoryOpenTrashModal()" class="btn btn-sm btn-light-danger me-3" data-bs-toggle="tooltip" title="بازگردانی اطلاعات">
                                     <i class="ki-duotone ki-trash fs-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i> بازگردانی
 
                                     <!-- حذف کلاس d-none و استفاده از مقدار ViewBag -->
@@ -79,7 +100,7 @@
                                 </button>
 
                                 <!-- دکمه بروزرسانی -->
-                                <button type="button" id="kt_refresh_datatable" class="btn btn-sm btn-light-primary" data-bs-toggle="tooltip" title="بروزرسانی لیست برندها">
+                                <button type="button" id="kt_refresh_datatable" class="btn btn-sm btn-light-primary" data-bs-toggle="tooltip" title="به‌روزرسانی فهرست دسته‌بندی‌ها">
                                     <i class="ki-duotone ki-arrows-circle fs-2"><span class="path1"></span><span class="path2"></span></i> بروزرسانی
                                 </button>
                             </div>
@@ -143,64 +164,9 @@
     <script src="~/Admin/assets/plugins/custom/datatables/datatables.bundle.js"></script>
 
     <!-- فراخوانی فایل جاوااسکریپت اختصاصی دسته‌بندی -->
-    <script src="~/admin/js/js_category/category-ajax.js"></script>
-    <script>
-             $(document).ready(function() {
-            // ترجمه سراسری پیام‌های Select2
-            $.fn.select2.defaults.set("language", {
-                noResults: function () {
-                    return "هیچ نتیجه‌ای یافت نشد";
-                },
-                searching: function () {
-                    return "در حال جستجو...";
-                },
-                errorLoading: function () {
-                    return "امکان بارگذاری نتایج وجود ندارد.";
-                },
-                inputTooShort: function (args) {
-                    var remainingChars = args.minimum - args.input.length;
-                    return "لطفاً " + remainingChars + " کاراکتر دیگر وارد کنید";
-                }
-            });
-        });
-                function moveToTrash(id) {
-            Swal.fire({
-                title: 'انتقال به زباله‌دان',
-                text: "آیا از انتقال این اسلایدر به زباله‌دان اطمینان دارید؟",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#f1416c',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'بله، منتقل شود',
-                cancelButtonText: 'انصراف',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        type: "POST",
-                        url: "/Administrator/Slider/Delete/" + id,
-                        success: function (res) {
-                            if (res.success) {
-                                toastr.success(res.message, 'عملیات موفق');
-                                dataTable.ajax.reload(null, false);
-                            } else {
-                                toastr.error(res.message, 'خطا در عملیات');
-                            }
-                        },
-                        error: function () {
-                            toastr.error('مشکلی در ارتباط با سرور رخ داده است.', 'خطای شبکه');
-                        }
-                    });
-                }
-            });
-        }
-    </script>
-    <style>
-        .menu-item-delete {
-            transition: all 0.2s ease-in-out;
-            border-radius: 6px;
-        }
+    <script src="~/admin/js/js_category/category-ajax.js" asp-append-version="true" defer></script>
 
+    <style>
         .menu-item-delete {
             color: #f1416c !important;
             transition: all 0.2s ease-in-out;

@@ -8,11 +8,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace Gbook.Web.Areas.Administrator.Controllers
 {
     [Area("Administrator")]
     [Authorize]
+    [AutoValidateAntiforgeryToken]
     public class CategoryController : Controller
     {
         private readonly IUnitOfWork _unitOfWork;
@@ -26,1078 +28,595 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             _context = context;
         }
 
-        // --------------------------------------------------
-        // 1. اکشن اصلی (نمایش دسته‌بندی‌های موجود و حذف نشده)
-        // --------------------------------------------------
+        // D.14.9-B.2.3 - Keep existing routes, policies and JSON contracts.
+        [HttpGet]
         [Authorize(Policy = Permissions.Categories.View)]
         public async Task<IActionResult> Index()
         {
-            // دریافت تعداد رکوردهای زباله‌دان برای لود اولیه
-            int trashCount = await _context.Categories.IgnoreQueryFilters().CountAsync(c => c.IsDeleted);
-            ViewBag.TrashCount = trashCount;
-
-            var activeCategories = await _unitOfWork.Repository<Category>()
-                .GetAllAsync(
-                    filter: c => c.IsDeleted == false,
-                    includeProperties: "ParentCategory,SubCategories"
-                );
-
-            var sortedList = new List<CategoryListViewModel>();
-            FlattenCategories(activeCategories, null, 0, sortedList);
-
-            ViewBag.ParentCategories = sortedList.Where(c => c.Depth == 0).ToList();
-
+            var categories = await ReadHierarchyAsync();
+            ViewBag.TrashCount = categories.Count(c => c.IsDeleted);
+            ViewBag.ParentCategories = FlattenCategories(categories)
+                .Where(c => c.Depth == 0 && c.RootCategoryId == c.Id).ToList();
             return View();
         }
 
-        //[Authorize(Policy = Permissions.Categories.View)]
-        //public async Task<IActionResult> Index()
-        //{
-        //    // فقط برای پر کردن دراپ‌دان فیلتر والد در هدر صفحه
-        //    var activeCategories = await _unitOfWork.Repository<Category>()
-        //        .GetAllAsync(
-        //            filter: c => c.IsDeleted == false,
-        //            includeProperties: "ParentCategory,SubCategories"
-        //        );
-
-        //    var sortedList = new List<CategoryListViewModel>();
-        //    FlattenCategories(activeCategories, null, 0, sortedList);
-
-        //    ViewBag.ParentCategories = sortedList.Where(c => c.Depth == 0).ToList();
-
-        //    // بدون پاس دادن Model صفحه را لود می‌کنیم
-        //    return View();
-        //}
-
         [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Categories.View)]
         public async Task<IActionResult> LoadCategories()
         {
-            var activeCategories = await _unitOfWork.Repository<Category>()
-                .GetAllAsync(
-                    filter: c => c.IsDeleted == false,
-                    includeProperties: "ParentCategory,SubCategories"
-                );
-
-            var sortedList = new List<CategoryListViewModel>();
-            FlattenCategories(activeCategories, null, 0, sortedList);
-
-            // ارسال داده‌ها به صورت JSON برای DataTable
-            return Json(new { data = sortedList });
+            try
+            {
+                var categories = await ReadHierarchyAsync();
+                return Json(new
+                {
+                    data = FlattenCategories(categories),
+                    trashCount = categories.Count(c => c.IsDeleted)
+                });
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(LoadCategories), ex);
+                return StatusCode(500, new { message = "خطا در دریافت فهرست دسته‌بندی‌ها." });
+            }
         }
 
         [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Categories.Create)]
         public async Task<IActionResult> Create()
         {
-            var model = new CategoryFormViewModel
+            try
             {
-                IsActive = true,
-                AvailableParentCategories = await GetCategorySelectListAsync()
-            };
-            return PartialView("_Create", model);
+                return PartialView("_Create", new CategoryFormViewModel
+                {
+                    IsActive = true,
+                    AvailableParentCategories = await GetCategorySelectListAsync()
+                });
+            }
+            catch (Exception ex)
+            {
+                LogError("Create GET", ex);
+                return StatusCode(500, "خطا در بارگذاری فرم دسته‌بندی.");
+            }
         }
-
-        // ==========================================
-        // Create Category - POST
-        // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Categories.Create)]
         public async Task<IActionResult> Create(CategoryFormViewModel model)
         {
-            // ==========================================
-            // 1. Validate Model
-            // ==========================================
+            if (!TryNormalizeModel(model, true, out var name, out var slug, out var error))
+                return Failure(error);
 
-            if (!ModelState.IsValid)
+            return await ExecuteMutationAsync("Create POST", async () =>
             {
-                var errors = string.Join(
-                    "، ",
-                    ModelState.Values
-                        .SelectMany(v => v.Errors)
-                        .Select(e => e.ErrorMessage)
-                );
+                var categories = await ReadHierarchyAsync();
+                var lookup = categories.ToDictionary(c => c.Id);
+                if (!IsValidParent(lookup, null, model.ParentCategoryId, requireActive: true))
+                    return Failure("دسته‌بندی والد یا یکی از اجداد آن معتبر و فعال نیست.");
 
-                return Json(new
+                if (await SlugExistsAsync(slug, 0))
+                    return Failure("این لینک (Slug) قبلاً ثبت شده است؛ رکوردهای زباله‌دان نیز بررسی می‌شوند.");
+                if (await NameExistsAsync(name, model.ParentCategoryId, 0))
+                    return Failure("دسته‌بندی دیگری با این نام در همین شاخه یا زباله‌دان وجود دارد.");
+
+                // Explicit mapping: no unrelated entity property is changed.
+                var category = new Category
                 {
-                    success = false,
-                    message = errors
-                });
-            }
-
-            // ==========================================
-            // 2. Normalize Input
-            // ==========================================
-
-            var normalizedName = model.Name.Trim();
-            var normalizedSlug = model.Slug.Trim();
-
-            // ==========================================
-            // 3. Validate Normalized Values
-            // ==========================================
-
-            if (string.IsNullOrWhiteSpace(normalizedName))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "نام دسته‌بندی نمی‌تواند خالی باشد."
-                });
-            }
-
-            if (string.IsNullOrWhiteSpace(normalizedSlug))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "لینک دسته‌بندی (Slug) نمی‌تواند خالی باشد."
-                });
-            }
-
-            // ==========================================
-            // 4. Validate Parent Category
-            // ==========================================
-
-            if (!await IsValidCategoryParentAsync(
-                null,
-                model.ParentCategoryId))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "دسته‌بندی والد انتخاب‌شده معتبر نیست."
-                });
-            }
-
-            // ==========================================
-            // 5. Validate Unique Slug
-            // ==========================================
-
-            var slugExists = await _context.Categories
-                .IgnoreQueryFilters()
-                .AsNoTracking()
-                .AnyAsync(c => c.Slug == normalizedSlug);
-
-            if (slugExists)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "این لینک (Slug) قبلاً برای دسته‌بندی دیگری ثبت شده است."
-                });
-            }
-
-            // ==========================================
-            // 6. Prepare Normalized Model
-            // ==========================================
-
-            model.Name = normalizedName;
-            model.Slug = normalizedSlug;
-
-            // ==========================================
-            // 7. Map ViewModel To Entity
-            // ==========================================
-
-            var category = _mapper.Map<Category>(model);
-
-            // ==========================================
-            // 8. Ensure Title And Name Consistency
-            // ==========================================
-
-            category.Name = normalizedName;
-            category.Title = normalizedName;
-            category.Slug = normalizedSlug;
-
-            // ==========================================
-            // 9. Set Parent And Active Status
-            // ==========================================
-
-            category.ParentCategoryId = model.ParentCategoryId;
-            category.IsActive = model.IsActive;
-
-            // ==========================================
-            // 10. Save Category
-            // ==========================================
-
-            await _unitOfWork
-                .Repository<Category>()
-                .AddAsync(category);
-
-            await _unitOfWork.SaveChangesAsync();
-
-            // ==========================================
-            // 11. Success Response
-            // ==========================================
-
-            return Json(new
-            {
-                success = true,
-                message = "دسته‌بندی جدید با موفقیت ثبت شد.",
-                id = category.Id,
-                text = category.Name
+                    Name = name,
+                    Title = name,
+                    Slug = slug,
+                    ParentCategoryId = model.ParentCategoryId,
+                    IsActive = model.IsActive,
+                    IsDeleted = false
+                };
+                await _unitOfWork.Repository<Category>().AddAsync(category);
+                await _unitOfWork.SaveChangesAsync();
+                // Preserve id/text for Product Quick Add.
+                return Json(new { success = true, message = "دسته‌بندی جدید با موفقیت ثبت شد.", id = category.Id, text = category.Name });
             });
         }
 
         [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Categories.Edit)]
         public async Task<IActionResult> Edit(int id)
         {
-            var category = await _unitOfWork.Repository<Category>().GetByIdAsync(id);
-            if (category == null) return Json(new { success = false, message = "دسته‌بندی مورد نظر یافت نشد." });
-
-            var model = new CategoryFormViewModel
+            if (!ModelState.IsValid || id <= 0) return BadRequest("شناسه دسته‌بندی معتبر نیست.");
+            try
             {
-                Id = category.Id,
-                Name = category.Name,
-                Slug = category.Slug,
-                IsActive = category.IsActive,
-                ParentCategoryId = category.ParentCategoryId,
-                AvailableParentCategories = await GetCategorySelectListAsync(category.Id)
-            };
-            return PartialView("_Edit", model);
+                var category = await _context.Categories.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
+                if (category == null) return NotFound("دسته‌بندی موردنظر یافت نشد.");
+                return PartialView("_Edit", new CategoryFormViewModel
+                {
+                    Id = category.Id,
+                    Name = CategoryName(category),
+                    Slug = category.Slug,
+                    IsActive = category.IsActive,
+                    ParentCategoryId = category.ParentCategoryId,
+                    AvailableParentCategories = await GetCategorySelectListAsync(category.Id, category.ParentCategoryId)
+                });
+            }
+            catch (Exception ex)
+            {
+                LogError("Edit GET", ex);
+                return StatusCode(500, "خطا در بارگذاری فرم ویرایش دسته‌بندی.");
+            }
         }
-
-        // ==========================================
-        // Edit Category - POST
-        // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Categories.Edit)]
         public async Task<IActionResult> Edit(CategoryFormViewModel model)
         {
-            // ==========================================
-            // 1. Validate Model
-            // ==========================================
+            if (!TryNormalizeModel(model, false, out var name, out var slug, out var error))
+                return Failure(error);
 
-            if (!ModelState.IsValid)
+            return await ExecuteMutationAsync("Edit POST", async () =>
             {
-                var errors = string.Join(
-                    "<br/>",
-                    ModelState.Values
-                        .SelectMany(v => v.Errors)
-                        .Select(e => e.ErrorMessage)
-                );
+                var categories = await ReadHierarchyAsync(tracking: true);
+                var lookup = categories.ToDictionary(c => c.Id);
+                if (!lookup.TryGetValue(model.Id, out var category) || category.IsDeleted)
+                    return Failure("دسته‌بندی موردنظر یافت نشد یا در زباله‌دان قرار دارد.");
 
-                return Json(new
+                bool statusChanged = category.IsActive != model.IsActive;
+                bool parentChanged = category.ParentCategoryId != model.ParentCategoryId;
+                // Existing inactive children can be edited without forcing a parent move.
+                // New parent assignments and active categories require an active ancestor chain.
+                if (!IsValidParent(lookup, category.Id, model.ParentCategoryId,
+                    requireActive: parentChanged || model.IsActive))
+                    return Failure("والد انتخاب‌شده معتبر نیست یا باعث رابطه حلقه‌ای می‌شود.");
+
+                if (!TryGetSubtree(categories, category.Id, out var subtree, ignoreIncomingRootEdge: parentChanged))
+                    return Failure("ساختار زیرشاخه دارای رابطه حلقه‌ای است و باید اصلاح شود.");
+
+                if (statusChanged)
                 {
-                    success = false,
-                    message = errors
-                });
-            }
+                    var authorizationService = HttpContext.RequestServices.GetRequiredService<IAuthorizationService>();
+                    var permission = await authorizationService.AuthorizeAsync(User, Permissions.Categories.ToggleStatus);
+                    if (!permission.Succeeded)
+                        return Failure("شما مجوز تغییر وضعیت فعالیت دسته‌بندی را ندارید.");
+                    if (!model.IsActive && await HasActiveProductsAsync(subtree))
+                        return Failure("امکان غیرفعال‌سازی وجود ندارد؛ در این دسته‌بندی یا زیرشاخه‌های آن محصول فعال وجود دارد.");
+                }
+                // Do not move an already-inconsistent inactive branch with active descendants.
+                if (parentChanged && !model.IsActive && !statusChanged &&
+                    (subtree.Any(c => c.Id != category.Id && !c.IsDeleted && c.IsActive) || await HasActiveProductsAsync(subtree)))
+                    return Failure("ابتدا وضعیت محصولات و زیردسته‌های فعال این شاخه را تعیین تکلیف کنید.");
 
-            // ==========================================
-            // 2. Find Existing Category
-            // ==========================================
+                if (await SlugExistsAsync(slug, category.Id))
+                    return Failure("این لینک (Slug) قبلاً ثبت شده است؛ رکوردهای زباله‌دان نیز بررسی می‌شوند.");
+                if (await NameExistsAsync(name, model.ParentCategoryId, category.Id))
+                    return Failure("دسته‌بندی دیگری با این نام در همین شاخه یا زباله‌دان وجود دارد.");
 
-            var categoryToUpdate = await _unitOfWork
-                .Repository<Category>()
-                .GetByIdAsync(model.Id);
-
-            if (categoryToUpdate == null)
-            {
-                return Json(new
+                category.Name = name;
+                category.Title = name;
+                category.Slug = slug;
+                category.ParentCategoryId = model.ParentCategoryId;
+                category.IsActive = model.IsActive;
+                if (statusChanged && !model.IsActive)
                 {
-                    success = false,
-                    message = "دسته‌بندی مورد نظر یافت نشد."
-                });
-            }
-
-            // ==========================================
-            // 3. Validate Parent Category
-            // ==========================================
-
-            if (!await IsValidCategoryParentAsync(
-                categoryToUpdate.Id,
-                model.ParentCategoryId))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "دسته‌بندی والد نامعتبر است یا باعث ایجاد رابطه حلقه‌ای می‌شود."
-                });
-            }
-
-            // ==========================================
-            // 4. Normalize Input
-            // ==========================================
-
-            var normalizedName = model.Name.Trim();
-            var normalizedSlug = model.Slug.Trim();
-
-            // ==========================================
-            // 5. Validate Unique Slug
-            // ==========================================
-
-            var existingCategory = await _unitOfWork
-                .Repository<Category>()
-                .GetAsync(c =>
-                    c.Slug == normalizedSlug &&
-                    c.Id != model.Id);
-
-            if (existingCategory != null)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "این لینک (Slug) توسط دسته‌بندی دیگری استفاده شده است."
-                });
-            }
-
-            // ==========================================
-            // 6. Update Category
-            // ==========================================
-
-            categoryToUpdate.Name = normalizedName;
-            categoryToUpdate.Title = normalizedName;
-            categoryToUpdate.Slug = normalizedSlug;
-            categoryToUpdate.ParentCategoryId =model.ParentCategoryId;
-            categoryToUpdate.IsActive =model.IsActive;
-
-            // ==========================================
-            // 7. Save Changes
-            // ==========================================
-
-            _unitOfWork
-                .Repository<Category>()
-                .Update(categoryToUpdate);
-
-            await _unitOfWork.SaveChangesAsync();
-
-            // ==========================================
-            // 8. Success Response
-            // ==========================================
-
-            return Json(new
-            {
-                success = true,
-                message = "تغییرات دسته‌بندی با موفقیت ذخیره شد."
+                    foreach (var item in subtree.Where(c => !c.IsDeleted)) item.IsActive = false;
+                }
+                // Tracked entities: preserve other fields, including legacy ParentId.
+                await _unitOfWork.SaveChangesAsync();
+                return Json(new { success = true, message = "تغییرات دسته‌بندی با موفقیت ذخیره شد.", id = category.Id, text = category.Name, isActive = category.IsActive });
             });
         }
 
-        // ==========================================
-        // Delete Category - POST
-        // ==========================================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = Permissions.Categories.ToggleStatus)]
+        public async Task<IActionResult> ToggleStatus(int id, bool? isActive = null)
+        {
+            if (!ModelState.IsValid || id <= 0) return Failure("شناسه یا وضعیت دسته‌بندی معتبر نیست.");
+            return await ExecuteMutationAsync(nameof(ToggleStatus), async () =>
+            {
+                var categories = await ReadHierarchyAsync(tracking: true);
+                var lookup = categories.ToDictionary(c => c.Id);
+                if (!lookup.TryGetValue(id, out var category) || category.IsDeleted)
+                    return Failure("دسته‌بندی موردنظر یافت نشد یا در زباله‌دان قرار دارد.");
+
+                // New client sends the desired state; legacy callers may still toggle.
+                bool desired = isActive ?? !category.IsActive;
+                if (desired)
+                {
+                    if (!IsValidParent(lookup, id, category.ParentCategoryId, requireActive: true))
+                        return Failure("ابتدا تمام والدهای این دسته‌بندی را فعال کنید و ساختار آن را بررسی کنید.");
+                    category.IsActive = true;
+                }
+                else
+                {
+                    if (!TryGetSubtree(categories, id, out var subtree))
+                        return Failure("ساختار زیرشاخه دارای رابطه حلقه‌ای است و باید اصلاح شود.");
+                    if (await HasActiveProductsAsync(subtree))
+                        return Failure("امکان غیرفعال‌سازی وجود ندارد؛ در این دسته‌بندی یا زیرشاخه‌های آن محصول فعال وجود دارد.");
+                    foreach (var item in subtree.Where(c => !c.IsDeleted)) item.IsActive = false;
+                }
+                await _unitOfWork.SaveChangesAsync();
+                return Json(new
+                {
+                    success = true,
+                    isActive = category.IsActive,
+                    message = category.IsActive ? "دسته‌بندی فعال شد." : "دسته‌بندی و زیردسته‌های حذف‌نشده آن غیرفعال شدند."
+                });
+            });
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Categories.Delete)]
         public async Task<IActionResult> Delete(int id, int? newParentId = null, bool moveToRoot = false)
         {
-            // ==========================================
-            // 1. Validate Category Id
-            // ==========================================
-
-            if (id <= 0)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "شناسه دسته‌بندی معتبر نیست."
-                });
-            }
-
-            // ==========================================
-            // 2. Find Category
-            // ==========================================
-
-            var category = await _context.Categories
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (category == null)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "دسته‌بندی مورد نظر یافت نشد."
-                });
-            }
-
-            // ==========================================
-            // 3. Validate Transfer Options
-            // ==========================================
-
+            if (!ModelState.IsValid || id <= 0 || (newParentId.HasValue && newParentId.Value <= 0))
+                return Failure("شناسه دسته‌بندی یا مقصد انتقال معتبر نیست.");
             if (moveToRoot && newParentId.HasValue)
+                return Failure("انتقال به ریشه و انتخاب والد جدید نباید هم‌زمان انجام شوند.");
+
+            return await ExecuteMutationAsync(nameof(Delete), async () =>
             {
-                return Json(new
+                var categories = await ReadHierarchyAsync(tracking: true);
+                var lookup = categories.ToDictionary(c => c.Id);
+                if (!lookup.TryGetValue(id, out var category) || category.IsDeleted)
+                    return Failure("دسته‌بندی یافت نشد یا قبلاً به زباله‌دان منتقل شده است.");
+
+                // Preserve the existing conservative rule, including soft-deleted products.
+                if (await _context.Products.IgnoreQueryFilters().AnyAsync(p => p.CategoryId == id))
+                    return Failure("این دسته‌بندی دارای محصول (حتی در زباله‌دان) است. ابتدا ارتباط محصولات را تعیین تکلیف کنید.");
+
+                if (!TryGetSubtree(categories, id, out _))
+                    return Failure("ساختار زیرشاخه دارای رابطه حلقه‌ای است و باید اصلاح شود.");
+                var children = categories.Where(c => !c.IsDeleted && c.ParentCategoryId == id).ToList();
+                if (children.Count > 0)
                 {
-                    success = false,
-                    message = "انتقال به دسته اصلی و انتخاب والد جدید نباید هم‌زمان انجام شوند."
-                });
-            }
-
-            // ==========================================
-            // 4. Protect Linked Products
-            // ==========================================
-
-            var hasLinkedProducts = await _context.Categories
-                .IgnoreQueryFilters()
-                .Where(c => c.Id == id)
-                .SelectMany(c => c.Products)
-                .IgnoreQueryFilters()
-                .AnyAsync();
-
-            if (hasLinkedProducts)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "این دسته‌بندی دارای محصول است. ابتدا محصولات مرتبط را به دسته‌بندی دیگری منتقل کنید."
-                });
-            }
-
-            // ==========================================
-            // 5. Load Direct Subcategories
-            // ==========================================
-
-            var children = await _context.Categories
-                .Where(c => c.ParentCategoryId == id)
-                .ToListAsync();
-
-            bool hasChildren = children.Count > 0;
-
-            // ==========================================
-            // 6. Validate Transfer Destination
-            // ==========================================
-
-            if (hasChildren)
-            {
-                if (!moveToRoot && !newParentId.HasValue)
-                {
-                    return Json(new
+                    if (!moveToRoot && !newParentId.HasValue)
+                        return Failure("این دسته‌بندی دارای زیردسته است. مقصد انتقال را انتخاب کنید.", true);
+                    int? destination = moveToRoot ? null : newParentId;
+                    if (!IsValidParent(lookup, id, destination, requireActive: true))
+                        return Failure("مقصد انتقال معتبر نیست یا در زیرشاخه دسته‌بندی قرار دارد.");
+                    // Validate all moves before changing any tracked entity.
+                    // Existing names at destination (including trash) remain reserved.
+                    var movingIds = children.Select(c => c.Id).ToList();
+                    foreach (var child in children)
                     {
-                        success = false,
-                        requiresNewParent = true,
-                        message = "این دسته‌بندی دارای زیردسته است. لطفاً مقصد انتقال زیردسته‌ها را مشخص کنید."
-                    });
-                }
-
-                if (newParentId.HasValue)
-                {
-                    bool isValidParent =
-                        await IsValidCategoryParentAsync(
-                            category.Id,
-                            newParentId);
-
-                    if (!isValidParent)
-                    {
-                        return Json(new
-                        {
-                            success = false,
-                            message = "دسته‌بندی مقصد معتبر نیست یا باعث ایجاد رابطه حلقه‌ای می‌شود."
-                        });
+                        string childName = CategoryName(child).Trim();
+                        if (string.IsNullOrWhiteSpace(childName))
+                            return Failure("نام یکی از زیردسته‌ها معتبر نیست؛ ابتدا آن را اصلاح کنید.");
+                        if (await NameExistsAsync(childName, destination, child.Id, movingIds))
+                            return Failure("انتقال زیردسته‌ها موجب تداخل نام در مقصد می‌شود. مقصد دیگری انتخاب کنید.");
                     }
+                    foreach (var child in children) child.ParentCategoryId = destination;
                 }
-            }
-
-            // ==========================================
-            // 7. Validate Optional Destination
-            // ==========================================
-
-            if (!hasChildren && newParentId.HasValue)
-            {
-                return Json(new
+                else if (newParentId.HasValue || moveToRoot)
                 {
-                    success = false,
-                    message = "این دسته‌بندی زیردسته‌ای برای انتقال ندارد."
-                });
-            }
+                    return Failure("این دسته‌بندی دیگر زیردسته‌ای برای انتقال ندارد. فهرست را به‌روزرسانی کنید.");
+                }
 
-            // ==========================================
-            // 8. Transfer Direct Subcategories
-            // ==========================================
-
-            foreach (var child in children)
-            {
-                child.ParentCategoryId =
-                    moveToRoot ? null : newParentId;
-
-                // EF Core tracks these entities.
-                // No explicit Update call is required.
-            }
-
-            // ==========================================
-            // 9. Logical Delete
-            // ==========================================
-
-            _unitOfWork
-                .Repository<Category>()
-                .Delete(category);
-
-            // ==========================================
-            // 10. Save All Changes
-            // ==========================================
-
-            try
-            {
+                // Preserve Repository soft-delete/audit convention. Deleted children keep their old parent.
+                category.IsActive = false;
+                _unitOfWork.Repository<Category>().Delete(category);
                 await _unitOfWork.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
                 return Json(new
                 {
-                    success = false,
-                    message = "اطلاعات دسته‌بندی توسط کاربر دیگری تغییر کرده است. صفحه را به‌روزرسانی کنید."
+                    success = true,
+                    message = children.Count > 0
+                        ? "دسته‌بندی به زباله‌دان منتقل شد و زیردسته‌ها به مقصد انتخاب‌شده انتقال یافتند."
+                        : "دسته‌بندی با موفقیت به زباله‌دان منتقل شد."
                 });
-            }
-            catch (DbUpdateException)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "ذخیره تغییرات امکان‌پذیر نبود. ارتباط دسته‌بندی با سایر اطلاعات فروشگاه را بررسی کنید."
-                });
-            }
-
-            // ==========================================
-            // 11. Success Response
-            // ==========================================
-
-            return Json(new
-            {
-                success = true,
-                message = hasChildren
-                    ? "دسته‌بندی حذف شد و زیردسته‌های آن به مقصد انتخاب‌شده منتقل شدند."
-                    : "دسته‌بندی با موفقیت به زباله‌دان منتقل شد."
             });
         }
 
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //[Authorize(Policy = Permissions.Categories.Delete)]
-        //public async Task<IActionResult> Delete(int id, int? newParentId = null, bool moveToRoot = false)
-        //{
-        //    var categories = await _unitOfWork.Repository<Category>().GetAllAsync(includeProperties: "SubCategories");
-        //    var category = categories.FirstOrDefault(c => c.Id == id);
-
-        //    if (category == null)
-        //    {
-        //        return Json(new { success = false, message = "دسته‌بندی مورد نظر یافت نشد." });
-        //    }
-
-        //    bool hasChildren = category.SubCategories != null && category.SubCategories.Any();
-
-        //    if (hasChildren)
-        //    {
-        //        if (!moveToRoot && newParentId == null)
-        //        {
-        //            return Json(new { success = false, message = "لطفاً دسته‌بندی جایگزین را انتخاب کنید یا گزینه انتقال به دسته اصلی را فعال نمایید." });
-        //        }
-
-        //        foreach (var child in category.SubCategories)
-        //        {
-        //            child.ParentCategoryId = moveToRoot ? null : newParentId;
-        //            _unitOfWork.Repository<Category>().Update(child);
-        //        }
-        //    }
-
-        //    _unitOfWork.Repository<Category>().Delete(category);
-        //    await _unitOfWork.SaveChangesAsync();
-
-        //    return Json(new { success = true, message = "دسته‌بندی با موفقیت حذف شد و زیردسته‌ها تعیین تکلیف شدند." });
-        //}
-
-        // --------------------------------------------------
-        // 2. اکشن زباله‌دان (نمایش موارد حذف شده) - اصلاح شد
-        // --------------------------------------------------
-
+        // Preserve the existing standalone Trash route and view.
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Categories.View)]
         public async Task<IActionResult> Trash()
         {
-            // استفاده از _context برای غیرفعال کردن فیلترهای سراسری
-            var deletedCategories = await _context.Categories
-                .IgnoreQueryFilters()
-                .Include(c => c.ParentCategory)
-                .Where(c => c.IsDeleted == true)
-                .ToListAsync();
-
+            var deletedCategories = await _context.Categories.IgnoreQueryFilters().AsNoTracking()
+                .Include(c => c.ParentCategory).Where(c => c.IsDeleted)
+                .OrderBy(c => c.Name).ThenBy(c => c.Id).ToListAsync();
             return View(deletedCategories);
         }
-
-        // --------------------------------------------------
-        // 3. اکشن بازیابی (Restore) با Ajax - اصلاح شد
-        // --------------------------------------------------
-        // ==========================================
-        // Restore Category - POST
-        // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Categories.Delete)]
         public async Task<IActionResult> Restore(int id, int? newParentId = null, bool moveToRoot = false)
         {
-            // ==========================================
-            // 1. Validate Category Id
-            // ==========================================
-
-            if (id <= 0)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "شناسه دسته‌بندی معتبر نیست."
-                });
-            }
-
-            // ==========================================
-            // 2. Find Category Including Deleted Records
-            // ==========================================
-
-            var category = await _context.Categories
-                .IgnoreQueryFilters()
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (category == null)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "دسته‌بندی مورد نظر یافت نشد."
-                });
-            }
-
-            // ==========================================
-            // 3. Check Current Delete Status
-            // ==========================================
-
-            if (!category.IsDeleted)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "این دسته‌بندی قبلاً بازیابی شده است."
-                });
-            }
-
-            // ==========================================
-            // 4. Validate Transfer Options
-            // ==========================================
-
+            if (!ModelState.IsValid || id <= 0 || (newParentId.HasValue && newParentId.Value <= 0))
+                return Failure("شناسه دسته‌بندی یا والد معتبر نیست.");
             if (moveToRoot && newParentId.HasValue)
+                return Failure("انتقال به ریشه و انتخاب والد جدید نباید هم‌زمان انجام شوند.");
+
+            return await ExecuteMutationAsync(nameof(Restore), async () =>
             {
-                return Json(new
-                {
-                    success = false,
-                    message = "انتقال به دسته اصلی و انتخاب والد جدید نباید هم‌زمان انتخاب شوند."
-                });
-            }
+                var categories = await ReadHierarchyAsync(tracking: true);
+                var lookup = categories.ToDictionary(c => c.Id);
+                if (!lookup.TryGetValue(id, out var category) || !category.IsDeleted)
+                    return Failure("دسته‌بندی موردنظر در زباله‌دان یافت نشد.");
+                int? destination = moveToRoot ? null : (newParentId ?? category.ParentCategoryId);
+                if (!IsValidParent(lookup, id, destination, requireActive: true))
+                    return Failure("والد قبلی یا مقصد انتخاب‌شده معتبر و فعال نیست. والد جدید یا ریشه را انتخاب کنید.", true);
 
-            // ==========================================
-            // 5. Determine Final Parent
-            // ==========================================
+                string name = CategoryName(category).Trim();
+                string slug = (category.Slug ?? string.Empty).Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(slug))
+                    return Failure("نام یا لینک دسته‌بندی حذف‌شده معتبر نیست و نیاز به اصلاح اطلاعات دارد.");
+                if (await SlugExistsAsync(slug, id))
+                    return Failure("لینک این دسته‌بندی با رکورد دیگری تداخل دارد و بازیابی امکان‌پذیر نیست.");
+                if (await NameExistsAsync(name, destination, id))
+                    return Failure("دسته‌بندی دیگری با همین نام در شاخه مقصد یا زباله‌دان وجود دارد.", true);
+                if (!TryGetSubtree(categories, id, out var subtree, ignoreIncomingRootEdge: destination != category.ParentCategoryId))
+                    return Failure("ساختار زیرشاخه دارای رابطه حلقه‌ای است و باید اصلاح شود.");
+                // Legacy inconsistent records cannot be restored as inactive with active products/descendants.
+                if (subtree.Any(c => c.Id != id && !c.IsDeleted && c.IsActive) ||
+                    await HasActiveProductsAsync(subtree, includeRootId: id))
+                    return Failure("ابتدا محصولات یا زیردسته‌های فعال مرتبط با این دسته‌بندی را تعیین تکلیف کنید.");
 
-            int? finalParentId;
-
-            if (moveToRoot)
-            {
-                finalParentId = null;
-            }
-            else if (newParentId.HasValue)
-            {
-                finalParentId = newParentId.Value;
-            }
-            else
-            {
-                finalParentId = category.ParentCategoryId;
-            }
-
-            // ==========================================
-            // 6. Validate Parent Hierarchy
-            // ==========================================
-
-            bool isValidParent =
-                await IsValidCategoryParentAsync(
-                    category.Id,
-                    finalParentId);
-
-            if (!isValidParent)
-            {
-                return Json(new
-                {
-                    success = false,
-                    requiresNewParent = true,
-                    message = "والد قبلی این دسته‌بندی معتبر یا فعال نیست. لطفاً والد جدیدی انتخاب کنید یا دسته‌بندی را به ریشه منتقل کنید."
-                });
-            }
-
-            // ==========================================
-            // 7. Restore Category
-            // ==========================================
-
-            category.ParentCategoryId = finalParentId;
-
-            category.IsDeleted = false;
-
-            category.IsActive = true;
-
-            category.DeletedAt = null;
-
-            // ==========================================
-            // 8. Save Changes
-            // ==========================================
-
-            try
-            {
+                category.ParentCategoryId = destination;
+                category.IsDeleted = false;
+                category.IsActive = false;
+                category.DeletedAt = null;
+                // Preserve historical name/slug during restoration, without silently renaming the record.
                 await _unitOfWork.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "اطلاعات دسته‌بندی تغییر کرده است. لطفاً صفحه را به‌روزرسانی کنید."
-                });
-            }
-            catch (DbUpdateException)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "بازیابی دسته‌بندی امکان‌پذیر نبود. اطلاعات والد و ارتباطات را بررسی کنید."
-                });
-            }
-
-            // ==========================================
-            // 9. Success Response
-            // ==========================================
-
-            return Json(new
-            {
-                success = true,
-                message = "دسته‌بندی با موفقیت بازیابی شد و به فهرست اصلی بازگشت."
+                return Json(new { success = true, isActive = false, message = "دسته‌بندی با موفقیت بازیابی شد و در وضعیت غیرفعال قرار گرفت." });
             });
         }
 
         [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Categories.View)]
         public async Task<IActionResult> GetDeletedCategories()
         {
-            // اصلاح شده جهت دور زدن فیلتر سراسری IsDeleted
-            var deletedCategories = await _context.Categories
-                .IgnoreQueryFilters()
-                .Include(c => c.ParentCategory)
-                .Where(c => c.IsDeleted == true)
-                .ToListAsync();
-
-            // اصلاح نام پراپرتی از Title به Name
-            var data = deletedCategories.Select(c => new {
-                id = c.Id,
-                title = c.Name,
-                parentTitle = c.ParentCategory != null ? c.ParentCategory.Name : "---"
-            }).ToList();
-
-            return Json(data);
+            try
+            {
+                var categories = await ReadHierarchyAsync();
+                var lookup = categories.ToDictionary(c => c.Id);
+                return Json(categories.Where(c => c.IsDeleted).OrderBy(CategoryName).ThenBy(c => c.Id)
+                    .Select(c => new
+                    {
+                        id = c.Id,
+                        title = CategoryName(c),
+                        parentTitle = c.ParentCategoryId.HasValue && lookup.TryGetValue(c.ParentCategoryId.Value, out var parent)
+                            ? CategoryName(parent) : "---"
+                    }).ToList());
+            }
+            catch (Exception ex)
+            {
+                LogError(nameof(GetDeletedCategories), ex);
+                return StatusCode(500, new { message = "خطا در دریافت اطلاعات زباله‌دان." });
+            }
         }
 
-        // ==========================================
-        // Get Valid Categories For Transfer
-        // ==========================================
-
         [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Categories.Delete)]
         public async Task<IActionResult> GetCategoriesForTransfer(int excludeId)
         {
-            // ==========================================
-            // 1. Validate Id
-            // ==========================================
-
-            if (excludeId <= 0)
+            if (!ModelState.IsValid || excludeId <= 0) return BadRequest(new { message = "شناسه دسته‌بندی معتبر نیست." });
+            try
             {
-                return BadRequest(new
-                {
-                    success = false,
-                    message = "شناسه دسته‌بندی معتبر نیست."
-                });
+                var categories = await ReadHierarchyAsync();
+                var lookup = categories.ToDictionary(c => c.Id);
+                if (!lookup.ContainsKey(excludeId)) return NotFound(new { message = "دسته‌بندی یافت نشد." });
+                var valid = categories.Where(c => IsValidParent(lookup, excludeId, c.Id, true))
+                    .Select(c => new { id = c.Id, name = CategoryPath(lookup, c.Id) })
+                    .OrderBy(c => c.name).ThenBy(c => c.id).ToList();
+                return Json(valid);
             }
-
-            // ==========================================
-            // 2. Load All Categories
-            // ==========================================
-
-            var categories = await _context.Categories
-                .IgnoreQueryFilters()
-                .AsNoTracking()
-                .Select(c => new
-                {
-                    c.Id,
-                    c.Name,
-                    c.ParentCategoryId,
-                    c.IsActive,
-                    c.IsDeleted
-                })
-                .ToListAsync();
-
-            // ==========================================
-            // 3. Build Lookup
-            // ==========================================
-
-            var categoryLookup = categories.ToDictionary(
-                c => c.Id
-            );
-
-            // ==========================================
-            // 4. Validate Candidate
-            // ==========================================
-
-            bool IsValidCandidate(int candidateId)
+            catch (Exception ex)
             {
-                var visited = new HashSet<int>();
-
-                int? currentId = candidateId;
-
-                while (currentId.HasValue)
-                {
-                    int id = currentId.Value;
-
-                    // Cannot transfer into the source category
-                    // or any of its descendants.
-                    if (id == excludeId)
-                        return false;
-
-                    // Reject circular relationships
-                    if (!visited.Add(id))
-                        return false;
-
-                    if (!categoryLookup.TryGetValue(
-                        id,
-                        out var category))
-                    {
-                        return false;
-                    }
-
-                    // Candidate and its ancestors
-                    // must be active and not deleted.
-                    if (category.IsDeleted || !category.IsActive)
-                        return false;
-
-                    currentId = category.ParentCategoryId;
-                }
-
-                return true;
+                LogError(nameof(GetCategoriesForTransfer), ex);
+                return StatusCode(500, new { message = "خطا در دریافت مقصدهای انتقال." });
             }
-
-            // ==========================================
-            // 5. Filter Valid Destinations
-            // ==========================================
-
-            var validCategories = categories
-                .Where(c =>
-                    c.Id != excludeId &&
-                    c.IsActive &&
-                    !c.IsDeleted &&
-                    IsValidCandidate(c.Id))
-                .OrderBy(c => c.Name)
-                .Select(c => new
-                {
-                    id = c.Id,
-                    name = c.Name
-                })
-                .ToList();
-
-            // ==========================================
-            // 6. Return JSON
-            // ==========================================
-
-            return Json(validCategories);
         }
 
-        // --------------------------------------------------
-        // دریافت تعداد رکوردهای موجود در زباله‌دان
-        // --------------------------------------------------
         [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Authorize(Policy = Permissions.Categories.GetDeletedCount)]
         public async Task<IActionResult> GetDeletedCount()
         {
             var count = await _context.Categories.IgnoreQueryFilters().CountAsync(c => c.IsDeleted);
-            return Json(new { count = count });
+            return Json(new { count });
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize(Policy = Permissions.Categories.ToggleStatus)]
-        public async Task<IActionResult> ToggleStatus(int id)
+        // ------------------------------------------
+        // Local helpers (no new service or migration)
+        // ------------------------------------------
+        private JsonResult Failure(string message, bool requiresNewParent = false)
+            => Json(new { success = false, message, requiresNewParent });
+
+        private static void LogError(string operation, Exception ex)
+            => System.Diagnostics.Trace.TraceError("Category {0} failed: {1}", operation, ex);
+
+        private async Task<IActionResult> ExecuteMutationAsync(string operation, Func<Task<IActionResult>> action)
         {
-            try
+            try { return await action(); }
+            catch (DbUpdateConcurrencyException ex)
             {
-                var category = await _unitOfWork.Repository<Category>().GetByIdAsync(id);
-                if (category == null)
-                {
-                    return Json(new { success = false, message = "دسته‌بندی مورد نظر یافت نشد." });
-                }
-
-                category.IsActive = !category.IsActive;
-                _unitOfWork.Repository<Category>().Update(category);
-
-                if (!category.IsActive)
-                {
-                    await DeactivateSubCategoriesAsync(category.Id);
-                }
-
-                await _unitOfWork.SaveChangesAsync();
-
-                string stateMessage = category.IsActive ? "فعال" : "غیرفعال";
-                return Json(new { success = true, message = $"دسته‌بندی با موفقیت {stateMessage} شد." });
+                LogError(operation, ex);
+                return Failure("اطلاعات توسط کاربر دیگری تغییر کرده است. فهرست را به‌روزرسانی کنید.");
             }
-            catch (Exception)
+            catch (DbUpdateException ex)
             {
-                return Json(new { success = false, message = "خطایی در عملیات رخ داد." });
+                LogError(operation, ex);
+                return Failure("ذخیره اطلاعات امکان‌پذیر نبود. عنوان، لینک و ارتباطات دسته‌بندی را بررسی کنید.");
+            }
+            catch (Exception ex)
+            {
+                LogError(operation, ex);
+                return Failure("خطایی هنگام انجام عملیات رخ داد. وضعیت اطلاعات را بررسی کنید.");
             }
         }
 
-        private async Task DeactivateSubCategoriesAsync(int parentId)
+        private bool TryNormalizeModel(CategoryFormViewModel model, bool isCreate,
+            out string name, out string slug, out string error)
         {
-            var children = await _unitOfWork.Repository<Category>()
-                .GetAllAsync(c => c.ParentCategoryId == parentId);
-
-            foreach (var child in children)
+            name = model?.Name?.Trim() ?? string.Empty;
+            slug = model?.Slug?.Trim().ToLowerInvariant() ?? string.Empty;
+            error = "اطلاعات واردشده نامعتبر است. لطفاً فرم را بررسی کنید.";
+            if (model == null || !ModelState.IsValid || (isCreate ? model.Id != 0 : model.Id <= 0) ||
+                (model.ParentCategoryId.HasValue && model.ParentCategoryId.Value <= 0)) return false;
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
             {
-                if (child.IsActive)
-                {
-                    child.IsActive = false;
-                    _unitOfWork.Repository<Category>().Update(child);
-                    await DeactivateSubCategoriesAsync(child.Id);
-                }
+                error = "نام دسته‌بندی باید بین ۱ تا ۱۰۰ کاراکتر باشد.";
+                return false;
             }
+            if (slug.Length > 100 || !Regex.IsMatch(slug, @"\A[a-z0-9]+(?:-[a-z0-9]+)*\z"))
+            {
+                error = "لینک دسته‌بندی باید حداکثر ۱۰۰ کاراکتر و شامل حروف انگلیسی، اعداد و خط تیره میان بخش‌ها باشد.";
+                return false;
+            }
+            return true;
         }
 
-        private void FlattenCategories(IEnumerable<Category> allCategories, int? parentId, int depth, List<CategoryListViewModel> result, string rootCategoryName = null)
+        private Task<List<Category>> ReadHierarchyAsync(bool tracking = false)
         {
-            var children = allCategories.Where(c => c.ParentCategoryId == parentId).ToList();
-
-            foreach (var child in children)
-            {
-                var viewModel = _mapper.Map<CategoryListViewModel>(child);
-                string currentRootName = (depth == 0) ? child.Name : rootCategoryName;
-
-                viewModel.Depth = depth;
-                viewModel.ParentCategoryName = child.ParentCategory?.Name;
-                viewModel.RootCategoryName = currentRootName;
-                viewModel.HasChildren = child.SubCategories != null && child.SubCategories.Any();
-
-                result.Add(viewModel);
-
-                FlattenCategories(allCategories, child.Id, depth + 1, result, currentRootName);
-            }
+            var query = _context.Categories.IgnoreQueryFilters();
+            return (tracking ? query.AsTracking() : query.AsNoTracking()).ToListAsync();
         }
 
-        private async Task PopulateCategoriesDropDownListAsync(int? selectedParentId = null, int? currentCategoryId = null)
+        private static string CategoryName(Category c)
+            => string.IsNullOrWhiteSpace(c.Name) ? (c.Title ?? string.Empty) : c.Name;
+
+        private Task<bool> SlugExistsAsync(string slug, int excludeId)
+            => _context.Categories.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(c => c.Id != excludeId && c.Slug.Trim().ToLower() == slug);
+
+        private Task<bool> NameExistsAsync(string name, int? parentId, int excludeId, List<int>? movingIds = null)
         {
-            var categories = await _unitOfWork.Repository<Category>().GetAllAsync();
-            if (currentCategoryId.HasValue)
-            {
-                categories = categories.Where(c => c.Id != currentCategoryId.Value).ToList();
-            }
-            ViewBag.ParentCategories = new SelectList(categories, "Id", "Name", selectedParentId);
+            var query = _context.Categories.IgnoreQueryFilters().AsNoTracking().Where(c => c.Id != excludeId);
+            if (movingIds != null && movingIds.Count > 0)
+                query = query.Where(c => c.ParentCategoryId == parentId || movingIds.Contains(c.Id));
+            else
+                query = query.Where(c => c.ParentCategoryId == parentId);
+            return query.AnyAsync(c => c.Name.Trim() == name ||
+                ((c.Name == null || c.Name.Trim() == "") && c.Title.Trim() == name));
         }
 
-        private async Task<List<SelectListItem>> GetCategorySelectListAsync(int? excludeId = null)
+        private async Task<bool> HasActiveProductsAsync(IEnumerable<Category> subtree, int? includeRootId = null)
         {
-            var categories = await _unitOfWork.Repository<Category>().GetAllAsync();
+            var ids = subtree.Where(c => !c.IsDeleted || c.Id == includeRootId).Select(c => c.Id).Distinct().ToList();
+            if (ids.Count == 0) return false;
+            return await _context.Products.IgnoreQueryFilters()
+                .AnyAsync(p => ids.Contains(p.CategoryId) && !p.IsDeleted && p.IsActive);
+        }
 
-            if (excludeId.HasValue)
+        private static bool IsValidParent(IReadOnlyDictionary<int, Category> lookup, int? categoryId,
+            int? parentId, bool requireActive)
+        {
+            var visited = new HashSet<int>();
+            while (parentId.HasValue)
             {
-                categories = categories.Where(c => c.Id != excludeId.Value).ToList();
+                int id = parentId.Value;
+                if (id <= 0 || id == categoryId || !visited.Add(id) || !lookup.TryGetValue(id, out var parent)) return false;
+                if (parent.IsDeleted || (requireActive && !parent.IsActive)) return false;
+                parentId = parent.ParentCategoryId;
+            }
+            return true;
+        }
+
+        private static bool TryGetSubtree(IEnumerable<Category> categories, int rootId, out List<Category> subtree,
+            bool ignoreIncomingRootEdge = false)
+        {
+            subtree = new List<Category>();
+            var lookup = categories.ToDictionary(c => c.Id);
+            if (!lookup.TryGetValue(rootId, out var root)) return false;
+            var byParent = lookup.Values.Where(c => c.ParentCategoryId.HasValue && (!ignoreIncomingRootEdge || c.Id != rootId))
+                .ToLookup(c => c.ParentCategoryId!.Value);
+            var stack = new Stack<Category>();
+            var visited = new HashSet<int>();
+            stack.Push(root);
+            while (stack.Count > 0)
+            {
+                var item = stack.Pop();
+                if (!visited.Add(item.Id)) return false;
+                subtree.Add(item);
+                // Traverse even inactive/deleted intermediates; only live entities are changed.
+                foreach (var child in byParent[item.Id]) stack.Push(child);
+            }
+            return true;
+        }
+
+        private List<CategoryListViewModel> FlattenCategories(IEnumerable<Category> all)
+        {
+            var live = all.Where(c => !c.IsDeleted).OrderBy(c => c.DisplayOrder).ThenBy(CategoryName).ThenBy(c => c.Id).ToList();
+            var lookup = live.ToDictionary(c => c.Id);
+            var children = live.Where(c => c.ParentCategoryId.HasValue).ToLookup(c => c.ParentCategoryId!.Value);
+            var result = new List<CategoryListViewModel>();
+            var visited = new HashSet<int>();
+            var stack = new Stack<(Category Item, int Depth, int RootId, string RootName)>();
+            foreach (var root in live.Where(c => !c.ParentCategoryId.HasValue).Reverse())
+                stack.Push((root, 0, root.Id, CategoryName(root)));
+
+            CategoryListViewModel Map(Category item, int depth, int rootId, string rootName)
+            {
+                var model = _mapper.Map<CategoryListViewModel>(item);
+                model.Id = item.Id;
+                model.Name = CategoryName(item);
+                model.Slug = item.Slug ?? string.Empty;
+                model.IsActive = item.IsActive;
+                model.Depth = depth;
+                model.RootCategoryId = rootId;
+                model.RootCategoryName = rootName;
+                model.ParentCategoryName = item.ParentCategoryId.HasValue && lookup.TryGetValue(item.ParentCategoryId.Value, out var parent)
+                    ? CategoryName(parent) : string.Empty;
+                model.HasChildren = children[item.Id].Any();
+                return model;
             }
 
-            var selectList = new List<SelectListItem>
+            while (stack.Count > 0)
+            {
+                var node = stack.Pop();
+                if (!visited.Add(node.Item.Id)) continue;
+                result.Add(Map(node.Item, node.Depth, node.RootId, node.RootName));
+                foreach (var child in children[node.Item.Id].Reverse())
+                    stack.Push((child, node.Depth + 1, node.RootId, node.RootName));
+            }
+            // Legacy orphans/cycles remain visible for repair, not silently hidden.
+            foreach (var item in live.Where(c => !visited.Contains(c.Id)))
+                result.Add(Map(item, 0, 0, string.Empty));
+            return result;
+        }
+
+        private static string CategoryPath(IReadOnlyDictionary<int, Category> lookup, int id)
+        {
+            var names = new Stack<string>();
+            var visited = new HashSet<int>();
+            int? current = id;
+            while (current.HasValue && visited.Add(current.Value) && lookup.TryGetValue(current.Value, out var item))
+            {
+                names.Push(CategoryName(item));
+                current = item.ParentCategoryId;
+            }
+            return string.Join(" / ", names);
+        }
+
+        private async Task<List<SelectListItem>> GetCategorySelectListAsync(int? excludeId = null, int? currentParentId = null)
+        {
+            var categories = await ReadHierarchyAsync();
+            var lookup = categories.ToDictionary(c => c.Id);
+            var items = new List<SelectListItem>
             {
                 new SelectListItem { Value = "", Text = "--- دسته اصلی (بدون والد) ---" }
             };
-
-            selectList.AddRange(categories.Select(c => new SelectListItem
+            items.AddRange(categories.Where(c => IsValidParent(lookup, excludeId, c.Id, true))
+                .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = CategoryPath(lookup, c.Id) })
+                .OrderBy(c => c.Text).ThenBy(c => c.Value));
+            // Preserve an existing inactive/invalid parent visibly instead of silently selecting root.
+            if (currentParentId.HasValue && !items.Any(i => i.Value == currentParentId.Value.ToString()))
             {
-                Value = c.Id.ToString(),
-                Text = c.Name
-            }));
-
-            return selectList;
-        }
-
-        private void GenerateCategoryHierarchy(IEnumerable<Category> allCategories, int? parentId, string prefix, List<SelectListItem> result, int? excludeId)
-        {
-            var children = allCategories.Where(c => c.ParentCategoryId == parentId && c.Id != excludeId).ToList();
-
-            foreach (var child in children)
-            {
-                // اصلاح Title به Name
-                string currentName = string.IsNullOrEmpty(prefix) ? child.Name : $"{prefix} -> {child.Name}";
-                result.Add(new SelectListItem { Value = child.Id.ToString(), Text = currentName });
-                GenerateCategoryHierarchy(allCategories, child.Id, currentName, result, excludeId);
+                string currentName = lookup.TryGetValue(currentParentId.Value, out var currentParent)
+                    ? CategoryName(currentParent) : $"شناسه {currentParentId.Value}";
+                items.Add(new SelectListItem
+                {
+                    Value = currentParentId.Value.ToString(),
+                    Text = $"{currentName} (والد فعلی؛ غیرفعال یا نامعتبر)"
+                });
             }
-        }
-
-        // ==========================================
-        // Validate Category Parent Hierarchy
-        // ==========================================
-
-        private async Task<bool> IsValidCategoryParentAsync(int? categoryId, int? parentCategoryId)
-        {
-            // Root category
-            if (!parentCategoryId.HasValue)
-                return true;
-
-            // ==========================================
-            // 1. Load Active Categories
-            // ==========================================
-
-            var categories = await _context.Categories
-                .AsNoTracking()
-                .Where(c => c.IsActive)
-                .Select(c => new
-                {
-                    c.Id,
-                    c.ParentCategoryId
-                })
-                .ToListAsync();
-
-            // ==========================================
-            // 2. Build Parent Lookup
-            // ==========================================
-
-            var categoryParents = categories.ToDictionary(
-                c => c.Id,
-                c => c.ParentCategoryId
-            );
-
-            // ==========================================
-            // 3. Detect Invalid Relationships
-            // ==========================================
-
-            var visited = new HashSet<int>();
-
-            int? currentParentId = parentCategoryId;
-
-            while (currentParentId.HasValue)
-            {
-                int currentId = currentParentId.Value;
-
-                // Prevent assigning category to itself
-                if (categoryId.HasValue &&
-                    currentId == categoryId.Value)
-                {
-                    return false;
-                }
-
-                // Prevent circular relationships
-                if (!visited.Add(currentId))
-                {
-                    return false;
-                }
-
-                // Parent must exist, be active and not deleted
-                if (!categoryParents.TryGetValue(
-                    currentId,
-                    out int? nextParentId))
-                {
-                    return false;
-                }
-
-                currentParentId = nextParentId;
-            }
-
-            return true;
+            return items;
         }
     }
 }
