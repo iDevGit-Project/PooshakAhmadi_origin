@@ -1,13 +1,20 @@
 ﻿@using Gbook.Web.Areas.Administrator.Models
+@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService FeatureAuthorizationService
 @model ProductFeaturesViewModel
 
 @{
+    var canAdd = (await FeatureAuthorizationService.AuthorizeAsync(User, Permissions.ProductPropertyValue.AddProperty)).Succeeded;
+    var canEdit = (await FeatureAuthorizationService.AuthorizeAsync(User, Permissions.ProductPropertyValue.EditProperty)).Succeeded;
+    var canDelete = (await FeatureAuthorizationService.AuthorizeAsync(User, Permissions.ProductPropertyValue.DeleteProperty)).Succeeded;
+    var canToggle = (await FeatureAuthorizationService.AuthorizeAsync(User, Permissions.ProductPropertyValue.ChangeStatusProperty)).Succeeded;
     ViewData["Title"] = "مدیریت ویژگی‌های کالا: " + Model.ProductTitle;
 }
 <!--begin::content container-->
 <div id="kt_app_content_container" class="app-container container-xxl">
     <input type="hidden" id="ProductId" value="@Model.ProductId" />
-    @Html.AntiForgeryToken()
+    <div id="feature-antiforgery" class="d-none">@Html.AntiForgeryToken()</div>
     <!--begin::row-->
     <div class="row gy-5 g-xl-10">
         <!--begin::col-->
@@ -61,40 +68,43 @@
                     </div>
 
                     <!--begin::details نمایش-->
-                    <div class="card mb-5 d-flex flex-column nav-group nav-group-outline mx-auto" id="myForm">
-                        <!--begin::کارت body-->
-                        <div class="card-body p-2">
-                            <!--begin::Row-->
-                            <div class="row mb-5">
-                                <!--begin::Col-->
-                                <div class="col-lg-6">
-                                    <div class="input-group input-group-sm">
-                                        <span class="input-group-text text-dark fw-bold fs-6">عنوان ویژگی </span>
-                                        <input type="text" id="FeatureTitle" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: جنس پارچه، نوع یقه" />
+                    @if (canAdd)
+                    {
+                        <div class="card mb-5 d-flex flex-column nav-group nav-group-outline mx-auto" id="myForm">
+                            <!--begin::کارت body-->
+                            <div class="card-body p-2">
+                                <!--begin::Row-->
+                                <div class="row mb-5">
+                                    <!--begin::Col-->
+                                    <div class="col-lg-6">
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text text-dark fw-bold fs-6">عنوان ویژگی </span>
+                                            <input type="text" id="FeatureTitle" maxlength="150" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: جنس پارچه، نوع یقه" />
+                                        </div>
                                     </div>
-                                </div>
-                                <!--end::Col-->
-                                <!--begin::Col-->
-                                <div class="col-lg-6">
-                                    <div class="input-group input-group-sm">
-                                        <span class="input-group-text text-dark fw-bold fs-6"> مقدار ویژگی</span>
-                                        <input type="text" id="FeatureValue" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: نخ پنبه، یقه کلاسیک" />
+                                    <!--end::Col-->
+                                    <!--begin::Col-->
+                                    <div class="col-lg-6">
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text text-dark fw-bold fs-6"> مقدار ویژگی</span>
+                                            <input type="text" id="FeatureValue" maxlength="500" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: نخ پنبه، یقه کلاسیک" />
+                                        </div>
                                     </div>
+                                    <!--end::Col-->
                                 </div>
-                                <!--end::Col-->
+                                <!--end::Row-->
+                                <!--start::Actions-->
+                                <button type="button" id="addFeatureButton" class="btn btn-sm btn-success me-3 hover-elevate-down fs-6"><i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت ویژگی برای محصول</span></button>
+                                <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به لیست محصولات ">
+                                    انصراف و بازگشت
+                                    <i class="ki-duotone ki-home fs-2">
+                                    </i>
+                                </a>
+                                <!--end::Actions-->
                             </div>
-                            <!--end::Row-->
-                            <!--start::Actions-->
-                            <button type="button" id="addFeatureButton" class="btn btn-sm btn-success me-3 hover-elevate-down fs-6"><i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت ویژگی برای محصول</span></button>
-                            <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به لیست محصولات ">
-                                انصراف و بازگشت
-                                <i class="ki-duotone ki-home fs-2">
-                                </i>
-                            </a>
-                            <!--end::Actions-->
+                            <!--end::کارت body-->
                         </div>
-                        <!--end::کارت body-->
-                    </div>
+                    }
                     <!--end::details نمایش-->
                     <!-- انیمیشن Loader -->
                     <div id="table-loader" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; background: rgba(255,255,255,0.9); padding: 15px 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
@@ -136,24 +146,37 @@
                                                 </span>
                                             </td>
                                             <td class="text-end justify-content-start flex-shrink-0  fs-6">
-                                                <div class="card-toolbar">
-                                                    <button class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
-                                                        <i class="ki-outline ki-dots-vertical fs-3"></i>
-                                                    </button>
-                                                    <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold w-175px py-4" data-kt-menu="true">
-                                                        <div class="menu-item px-3">
-                                                            <a href="javascript:void(0)" class="menu-link px-3 js-edit-feature" data-id="@item.Id" data-title="@item.Title" data-value="@item.Value">ویرایش</a>
-                                                        </div>
-                                                        <div class="menu-item px-3">
-                                                            <a href="javascript:void(0)" class="menu-link px-3 js-toggle-feature" data-id="@item.Id">تغییر وضعیت</a>
-                                                        </div>
-                                                        <div class="menu-item px-3">
-                                                            <a href="javascript:void(0)" class="menu-link px-3 text-danger bg-light-danger menu-item-delete js-delete-feature" data-id="@item.Id">
-                                                                <i class="ki-outline ki-trash text-danger fs-4 me-2"></i>
-                                                                حذف ویژگی</a>
+                                                @if (canEdit || canToggle || canDelete)
+                                                {
+                                                    <div class="card-toolbar">
+                                                        <button class="btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
+                                                            <i class="ki-outline ki-dots-vertical fs-3"></i>
+                                                        </button>
+                                                        <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold w-175px py-4" data-kt-menu="true">
+                                                            @if (canEdit)
+                                                            {
+                                                                <div class="menu-item px-3">
+                                                                    <a href="javascript:void(0)" class="menu-link px-3 js-edit-feature" data-id="@item.Id" data-title="@item.Title" data-value="@item.Value">ویرایش</a>
+                                                                </div>
+                                                            }
+                                                            @if (canToggle)
+                                                            {
+                                                                <div class="menu-item px-3">
+                                                                    <a href="javascript:void(0)" class="menu-link px-3 js-toggle-feature" data-id="@item.Id">تغییر وضعیت</a>
+                                                                </div>
+                                                            }
+                                                            @if (canDelete)
+                                                            {
+                                                                <div class="menu-item px-3">
+                                                                    <a href="javascript:void(0)" class="menu-link px-3 text-danger bg-light-danger menu-item-delete js-delete-feature" data-id="@item.Id">
+                                                                        <i class="ki-outline ki-trash text-danger fs-4 me-2"></i>
+                                                                        حذف ویژگی
+                                                                    </a>
+                                                                </div>
+                                                            }
                                                         </div>
                                                     </div>
-                                                </div>
+                                                }
                                             </td>
                                         </tr>
                                     }
@@ -174,7 +197,7 @@
                                         <span id="features-count" class="badge badge-light-primary fw-bold fs-6">@Model.Features.Count()</span>
                                     </div>
                                     <div class="text-muted fs-7">
-                                        پس از این مرحله، تعریف رنگ، سایز، SKU و موجودی انبار ضروری است.
+                                        در صورت نیاز، رنگ، سایز، SKU و موجودی انبار را از مدیریت محصولات بررسی کنید.
                                         این دکمه محصول را فعال یا آماده فروش نمی‌کند.
                                     </div>
                                 </div>
@@ -220,7 +243,7 @@
                     ویژگی توصیفی ثبت شده است.
                 </div>
                 <p class="mb-2">مرحله بعد: مدیریت رنگ، سایز، SKU، قیمت هر تنوع و موجودی انبار.</p>
-                <p class="mb-0 text-muted">تا تکمیل این مراحل، محصول باید غیرفعال باقی بماند. زدن این دکمه به معنی فعال‌سازی محصول نیست.</p>
+                <p class="mb-0 text-muted">این اقدام وضعیت فعلی محصول را تغییر نمی‌دهد. برای محصول جدید، پیش از فعال‌سازی شرایط انتشار را بررسی کنید.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-sm btn-light-dark" data-bs-dismiss="modal">ادامه ویرایش ویژگی‌ها</button>
@@ -244,11 +267,11 @@
                 <input type="hidden" id="editFeatureId" />
                 <div class="mb-4">
                     <label for="editFeatureTitle" class="form-label fw-bold">عنوان ویژگی</label>
-                    <input id="editFeatureTitle" type="text" class="form-control" autocomplete="off" />
+                    <input id="editFeatureTitle" maxlength="150" type="text" class="form-control" autocomplete="off" />
                 </div>
                 <div class="mb-2">
                     <label for="editFeatureValue" class="form-label fw-bold">مقدار ویژگی</label>
-                    <input id="editFeatureValue" type="text" class="form-control" autocomplete="off" />
+                    <input id="editFeatureValue" maxlength="500" type="text" class="form-control" autocomplete="off" />
                 </div>
             </div>
             <div class="modal-footer">
@@ -264,11 +287,19 @@
     <script src="~/admin/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script>
         $(function () {
-            const token = $('input[name="__RequestVerificationToken"]').val();
+            const token = $('#feature-antiforgery input[name="__RequestVerificationToken"]').val();
+            const canAdd = @Html.Raw(canAdd ? "true" : "false");
+            const canEdit = @Html.Raw(canEdit ? "true" : "false");
+            const canDelete = @Html.Raw(canDelete ? "true" : "false");
+            const canToggle = @Html.Raw(canToggle ? "true" : "false");
+            let busy = false;
+            let tableReady = false;
             const productId = Number($('#ProductId').val());
             const tableSelector = '#kt_ecommerce_products_table';
             const table = $(tableSelector).DataTable({
                 destroy: true,
+                drawCallback: function () { refreshMenus(); },
+                initComplete: function () { tableReady = true; },
                 ordering: false,
                 paging: true,
                 info: true,
@@ -280,13 +311,14 @@
                 }
             });
 
-            toastr.options = {
+            const toastOptions = {
                 positionClass: 'toastr-top-center',
                 preventDuplicates: true,
                 closeButton: true,
                 timeOut: 3000,
                 extendedTimeOut: 1000,
-                progressBar: true
+                progressBar: true,
+                escapeHtml: true
             };
 
             function syncFeatureCount() {
@@ -295,15 +327,16 @@
             }
 
             $('#finish-descriptive-features').on('click', function () {
+                if (!tableReady || busy) return;
                 syncFeatureCount();
                 if (table.rows().count() === 0) {
-                    toastr.warning('هنوز هیچ ویژگی توصیفی ثبت نشده است. در صورت نیاز ابتدا ویژگی‌ها را ثبت کنید.');
+                    toastr.warning('هنوز هیچ ویژگی توصیفی ثبت نشده است. در صورت نیاز ابتدا ویژگی‌ها را ثبت کنید.', '', toastOptions);
                 }
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('featureCompletionModal')).show();
             });
 
-            function notifyError(message) { toastr.error(message || 'عملیات با خطا مواجه شد.'); }
-            function notifySuccess(message) { toastr.success(message || 'عملیات با موفقیت انجام شد.'); }
+            function notifyError(message) { toastr.error(message || 'عملیات با خطا مواجه شد.', '', toastOptions); }
+            function notifySuccess(message) { toastr.success(message || 'عملیات با موفقیت انجام شد.', '', toastOptions); }
 
             function showLoading() {
                 Swal.fire({
@@ -314,28 +347,65 @@
                 });
             }
 
+            function validId(id) { return Number.isInteger(id) && id > 0 && id <= 2147483647; }
+
+            function validFeature(title, value) {
+                if (!title.replace(/[:：]/g, '').trim() || !value) {
+                    notifyError('عنوان و مقدار ویژگی الزامی است.'); return false;
+                }
+                if (title.length > 150 || value.length > 500) {
+                    notifyError('حداکثر طول عنوان ۱۵۰ و مقدار ۵۰۰ کاراکتر است.'); return false;
+                }
+                return true;
+            }
+
             function post(url, data, onSuccess) {
+                if (!tableReady || busy) return;
+                if (!token || !validId(productId)) { notifyError('درخواست معتبر نیست. صفحه را تازه‌سازی کنید.'); return; }
+                busy = true;
+                const buttons = $('#addFeatureButton, #saveEditedFeature, #kt_refresh_datatable, #finish-descriptive-features').filter(':enabled');
+                buttons.prop('disabled', true);
                 showLoading();
                 $.ajax({
                     url: url,
                     method: 'POST',
+                    dataType: 'json',
+                    timeout: 30000,
                     data: Object.assign({}, data, { __RequestVerificationToken: token }),
                     success: function (res) {
                         Swal.close();
-                        if (res && res.success) {
-                            onSuccess(res);
-                            notifySuccess(res.message);
+                        if (res && res.success === true) {
+                            try { onSuccess(res); notifySuccess(res.message); }
+                            catch (error) { notifyError('عملیات ثبت شد؛ برای همگام‌سازی جدول صفحه را تازه‌سازی کنید.'); }
                         } else {
                             notifyError(res && res.message);
                         }
                     },
-                    error: function (xhr) {
+                    error: function (xhr, status) {
                         Swal.close();
-                        notifyError(xhr.status === 400
-                            ? 'درخواست معتبر نیست. صفحه را تازه‌سازی و مجدداً تلاش کنید.'
-                            : 'ارتباط با سرور برقرار نشد.');
-                    }
+                        if (status === 'timeout' || status === 'parsererror' || xhr.status === 0 || xhr.status >= 500) {
+                            notifyError('نتیجه درخواست مشخص نیست. پیش از تکرار عملیات صفحه را تازه‌سازی کنید.');
+                        } else if (xhr.status === 401 || xhr.status === 403) {
+                            notifyError('نشست یا مجوز دسترسی معتبر نیست.');
+                        } else if (xhr.status === 400) {
+                            notifyError('درخواست معتبر نیست. صفحه را تازه‌سازی کنید.');
+                        } else {
+                            notifyError('درخواست با خطا مواجه شد.');
+                        }
+                    },
+                    complete: function () { busy = false; buttons.prop('disabled', false); }
                 });
+            }
+
+            async function confirmAction(title, text) {
+                if (busy) return false;
+                busy = true;
+                try {
+                    const result = await Swal.fire({ title: title, text: text, icon: 'warning',
+                        showCancelButton: true, confirmButtonText: 'تأیید', cancelButtonText: 'انصراف',
+                        reverseButtons: true });
+                    return result.isConfirmed === true;
+                } finally { busy = false; }
             }
 
             function makeRow(id, title, value, isActive) {
@@ -347,6 +417,7 @@
                     .text(isActive ? 'فعال شده' : 'غیرفعال شده').appendTo(statusCell);
 
                 const action = $('<td>').addClass('text-end fs-6').appendTo(row);
+                if (!canEdit && !canToggle && !canDelete) return row[0];
                 const toolbar = $('<div>').addClass('card-toolbar').appendTo(action);
                 $('<button type="button">').addClass('btn-icon btn btn-outline btn-sm btn-outline-solid btn-outline-gray btn-active-light-primary')
                     .attr('data-kt-menu-trigger', 'click').attr('data-kt-menu-placement', 'bottom-end')
@@ -359,9 +430,9 @@
                     return $('<a href="javascript:void(0)">').addClass('menu-link px-3 ' + cssClass)
                         .attr('data-id', id).text(label).appendTo(item);
                 }
-                menuAction('ویرایش', 'js-edit-feature').attr('data-title', title).attr('data-value', value);
-                menuAction('تغییر وضعیت', 'js-toggle-feature');
-                menuAction('حذف ویژگی', 'js-delete-feature text-danger');
+                if (canEdit) menuAction('ویرایش', 'js-edit-feature').attr('data-title', title).attr('data-value', value);
+                if (canToggle) menuAction('تغییر وضعیت', 'js-toggle-feature');
+                if (canDelete) menuAction('حذف ویژگی', 'js-delete-feature text-danger bg-light-danger menu-item-delete');
                 return row[0];
             }
 
@@ -372,39 +443,48 @@
             }
 
             $('#ProductPropertieValuesSearch').on('input', function () {
-                table.search(this.value).draw();
+                if (tableReady) table.search(this.value).draw();
             });
 
             $('#kt_refresh_datatable').on('click', function () { window.location.reload(); });
 
             $('#addFeatureButton').on('click', function () {
+                if (!tableReady || busy || !canAdd) return;
                 const title = $('#FeatureTitle').val().trim();
                 const value = $('#FeatureValue').val().trim();
-                if (!title || !value) { notifyError('عنوان و مقدار ویژگی الزامی است.'); return; }
+                if (!validFeature(title, value)) return;
 
                 post('@Url.Action("AddProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { productId: productId, title: title, value: value }, function (res) {
-                        table.row.add(makeRow(res.id, title, value, true)).draw(false);
+                        if (!validId(Number(res.id))) throw new Error('Invalid feature id');
+                        // Preserve server ordering (newest first), without a new table column.
+                        const nodes = table.rows({ order: 'index', search: 'none' }).nodes().toArray();
+                        table.clear();
+                        table.rows.add([makeRow(res.id, title, value, true)].concat(nodes)).draw();
                         syncFeatureCount();
-                        refreshMenus();
                         $('#FeatureTitle, #FeatureValue').val('');
                     });
             });
 
-            $(tableSelector).on('click', '.js-edit-feature', function (event) {
+            $(document).on('click', '.js-edit-feature', function (event) {
                 event.preventDefault();
-                const button = $(this);
-                $('#editFeatureId').val(button.attr('data-id'));
-                $('#editFeatureTitle').val(button.attr('data-title'));
-                $('#editFeatureValue').val(button.attr('data-value'));
+                if (!tableReady || busy || !canEdit) return;
+                const featureId = Number($(this).attr('data-id'));
+                if (!validId(featureId) || !table.row('#row-' + featureId).any()) return;
+                const node = $(table.row('#row-' + featureId).node());
+                $('#editFeatureId').val(featureId);
+                $('#editFeatureTitle').val(node.find('.feature-title').text());
+                $('#editFeatureValue').val(node.find('.feature-value').text());
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('editFeatureModal')).show();
             });
 
             $('#saveEditedFeature').on('click', function () {
+                if (!tableReady || busy || !canEdit) return;
                 const id = Number($('#editFeatureId').val());
+                if (!validId(id) || !table.row('#row-' + id).any()) return;
                 const title = $('#editFeatureTitle').val().trim();
                 const value = $('#editFeatureValue').val().trim();
-                if (!title || !value) { notifyError('عنوان و مقدار ویژگی الزامی است.'); return; }
+                if (!validFeature(title, value)) return;
 
                 post('@Url.Action("EditProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { id: id, title: title, value: value }, function () {
@@ -415,13 +495,16 @@
                         node.find('.feature-value').text(value);
                         node.find('.js-edit-feature').attr('data-title', title).attr('data-value', value);
                         row.invalidate('dom').draw(false);
-                        refreshMenus();
                     });
             });
 
-            $(tableSelector).on('click', '.js-toggle-feature', function (event) {
+            $(document).on('click', '.js-toggle-feature', async function (event) {
                 event.preventDefault();
-                const id = Number($(this).attr('data-id'));
+                if (!tableReady || busy || !canToggle) return;
+                const featureId = Number($(this).attr('data-id'));
+                if (!validId(featureId) || !table.row('#row-' + featureId).any()) return;
+                const id = featureId;
+                if (!await confirmAction('تغییر وضعیت ویژگی', 'آیا از تغییر وضعیت این ویژگی اطمینان دارید؟')) return;
                 post('@Url.Action("ChangeStatusProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { id: id }, function (res) {
                         const row = table.row('#row-' + id);
@@ -430,14 +513,16 @@
                              .toggleClass('badge-light-danger', !res.isActive)
                              .text(res.isActive ? 'فعال شده' : 'غیرفعال شده');
                         row.invalidate('dom').draw(false);
-                        refreshMenus();
                     });
             });
 
-            $(tableSelector).on('click', '.js-delete-feature', function (event) {
+            $(document).on('click', '.js-delete-feature', async function (event) {
                 event.preventDefault();
-                const id = Number($(this).attr('data-id'));
-                if (!window.confirm('آیا از حذف منطقی این ویژگی اطمینان دارید؟')) return;
+                if (!tableReady || busy || !canDelete) return;
+                const featureId = Number($(this).attr('data-id'));
+                if (!validId(featureId) || !table.row('#row-' + featureId).any()) return;
+                const id = featureId;
+                if (!await confirmAction('حذف ویژگی', 'آیا از حذف منطقی این ویژگی اطمینان دارید؟')) return;
                 post('@Url.Action("DeleteProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { id: id }, function () {
                         table.row('#row-' + id).remove().draw(false);

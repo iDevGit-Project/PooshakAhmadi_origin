@@ -33,11 +33,19 @@
         <div class="card-body">
             @if (Model.ProductActive)
             {
-                <div class="alert alert-warning" role="alert">این محصول فعال است. پیش از افزودن تنوع جدید، آن را در مدیریت محصولات غیرفعال کنید.</div>
+                <div class="alert alert-danger" role="alert">
+                    وضعیت محصول اصلی: فعال. ثبت تنوع جدید در این وضعیت مجاز نیست.
+                    <a class="alert-link" href="@Url.Action("Index", "Product", new { area = "Administrator" })">به مدیریت محصولات بازگردید</a>، محصول را غیرفعال کنید و مجدداً وارد مدیریت تنوع شوید.
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-light-success" role="status">وضعیت محصول اصلی: غیرفعال. فرم ثبت تنوع جدید در دسترس است.</div>
             }
 
             <form id="variant-create-form" asp-area="Administrator" asp-controller="ProductVariantManagement" asp-action="Create"
-                  method="post" class="row g-4 mb-8" data-admin-loading="true" data-loading-title="در حال ثبت تنوع محصول">
+                  method="post" class="row g-4 mb-8" data-admin-loading="true" data-loading-title="در حال ثبت تنوع محصول"
+                  data-decimal-separator="@CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="Input.ProductId" />
                 <div class="col-xl-3 col-md-6">
@@ -56,18 +64,25 @@
                     <label for="variant-price-display" class="form-label fw-bold">قیمت پایه (تومان) *</label>
                     <input id="variant-price-display" type="text" class="form-control form-control-solid" dir="ltr"
                            inputmode="decimal" autocomplete="off" required placeholder="850,000" aria-describedby="price-help" />
-                    <input type="hidden" asp-for="Input.Price" />
+                    <input type="hidden" id="Input_Price" name="Input.Price" value="@Model.Input.Price.ToString(CultureInfo.InvariantCulture)" />
                     <div id="price-help" class="form-text">مبلغ را به تومان وارد کنید؛ جداکننده هزارگان خودکار است.</div>
                 </div>
                 <div class="col-xl-4 col-md-6">
                     <label for="variant-discount-display" class="form-label fw-bold">قیمت تخفیف‌خورده (تومان)</label>
                     <input id="variant-discount-display" type="text" class="form-control form-control-solid" dir="ltr"
                            inputmode="decimal" autocomplete="off" placeholder="790,000" />
-                    <input type="hidden" asp-for="Input.DiscountedPrice" />
+                    <input type="hidden" id="Input_DiscountedPrice" name="Input.DiscountedPrice" value="@(Model.Input.DiscountedPrice?.ToString(CultureInfo.InvariantCulture) ?? "")" />
                 </div>
                 <div class="col-12 d-flex flex-wrap gap-3 align-items-center justify-content-between">
                     <span class="text-muted fs-7">موجودی هر تنوع از طریق مدیریت انبار ثبت می‌شود. برای ایجاد تنوع، محصول باید غیرفعال باشد.</span>
-                    <button type="submit" class="btn btn-sm btn-success" disabled="@(Model.ProductActive ? "disabled" : null)">ثبت تنوع و قیمت پایه</button>
+                    @if (Model.ProductActive)
+                    {
+                        <button id="variant-create-submit" type="button" class="btn btn-sm btn-success" disabled aria-disabled="true">ثبت تنوع و قیمت پایه</button>
+                    }
+                    else
+                    {
+                        <button id="variant-create-submit" type="submit" class="btn btn-sm btn-success" autocomplete="off">ثبت تنوع و قیمت پایه</button>
+                    }
                 </div>
             </form>
 
@@ -101,8 +116,8 @@
                                 <td dir="ltr" class="text-start">@variant.SKU</td>
                                 <td>@variant.Color</td>
                                 <td>@variant.Size</td>
-                                <td dir="ltr" class="text-center">@variant.Price.ToString("N0", moneyCulture)</td>
-                                <td dir="ltr" class="text-center">@(variant.DiscountedPrice?.ToString("N0", moneyCulture) ?? "—")</td>
+                                <td dir="ltr" class="text-center">@variant.Price.ToString("#,##0.##", moneyCulture)</td>
+                                <td dir="ltr" class="text-center">@(variant.DiscountedPrice?.ToString("#,##0.##", moneyCulture) ?? "—")</td>
                                 <td><span class="badge badge-light-primary">@variant.AvailableStock</span></td>
                                 <td>@(variant.IsDefault ? "بله" : "خیر")</td>
                                 <td><span class="badge @(isActive ? "badge-light-success" : "badge-light-secondary")">@(hasState ? (isActive ? "فعال" : "غیرفعال") : "نامشخص")</span></td>
@@ -114,7 +129,7 @@
                                             data-price="@variant.Price.ToString(CultureInfo.InvariantCulture)"
                                             data-discount="@(variant.DiscountedPrice?.ToString(CultureInfo.InvariantCulture) ?? "")"
                                             data-version="@(rowVersions.TryGetValue(variant.Id, out var currentVersion) ? currentVersion : "")"
-                                            disabled="@(rowVersions.TryGetValue(variant.Id, out var rv) && !string.IsNullOrWhiteSpace(rv) ? null : "disabled")">
+                                            disabled="@(!ready || !isActive ? "disabled" : null)">
                                         <i class="ki-duotone ki-pencil fs-5"></i> ویرایش قیمت
                                     </button>
                                     <form asp-area="Administrator" asp-controller="ProductVariantManagement" asp-action="SetDefaultVariant" method="post" class="d-inline-block js-sku-action" data-confirm="تنوع پیش‌فرض تغییر کند؟">
@@ -161,7 +176,7 @@
                             var version = archivedVersions.TryGetValue(variant.Id, out var token) ? token : "";
                             <tr>
                                 <td dir="ltr">@variant.SKU</td>
-                                <td dir="ltr">@variant.Price.ToString("N0", moneyCulture)</td>
+                                <td dir="ltr">@variant.Price.ToString("#,##0.##", moneyCulture)</td>
                                 <td>
                                     <form asp-area="Administrator" asp-controller="ProductVariantManagement" asp-action="RestoreVariant" method="post" class="js-sku-action" data-confirm="تنوع در وضعیت غیرفعال بازیابی شود؟">
                                         @Html.AntiForgeryToken()
@@ -267,361 +282,141 @@
 
             const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
             const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+            const decimalSeparator = form.dataset.decimalSeparator || '.';
+            const maxCents = 999999999999999999n;
+
             function normalizeDigits(text) {
                 return String(text ?? '')
                     .replace(/[۰-۹]/g, c => String(persianDigits.indexOf(c)))
                     .replace(/[٠-٩]/g, c => String(arabicDigits.indexOf(c)))
-                    .replace(/[٬،\s\u00a0]/g, '')
-                    .replace(/,/g, '')
+                    .replace(/[٬،\s\u00a0,]/g, '')
                     .replace(/٫/g, '.');
             }
+            // Keep money as exact decimal text; BigInt is used only for comparisons.
             function parseMoney(text) {
-                const normalized = normalizeDigits(text);
-                if (normalized === '') return null;
-                if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return NaN;
-                const number = Number(normalized);
-                return Number.isFinite(number) ? number : NaN;
+                const raw = normalizeDigits(text);
+                if (raw === '') return null;
+                if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return undefined;
+                const [whole, fraction = ''] = raw.split('.');
+                const integer = whole.replace(/^0+(?=\d)/, '');
+                if (integer.length > 16) return undefined;
+                const cents = BigInt(integer + fraction.padEnd(2, '0'));
+                if (cents > maxCents) return undefined;
+                return { text: integer + (fraction ? '.' + fraction : ''), cents };
             }
-            function renderMoney(value) {
-                if (value === null || !Number.isFinite(value)) return '';
-                return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(value);
+            function renderMoney(text) {
+                const raw = normalizeDigits(text);
+                if (!/^\d+(?:\.\d{0,2})?$/.test(raw)) return raw;
+                const [whole, fraction] = raw.split('.');
+                return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+                    (fraction === undefined ? '' : '.' + fraction);
             }
-            function syncMoney(display, hidden, allowBlank) {
-                const value = parseMoney(display.value);
-                if (value === null) {
-                    hidden.value = '';
-                    return allowBlank;
-                }
-                if (!Number.isFinite(value)) {
-                    hidden.value = '';
-                    return false;
-                }
-                hidden.value = normalizeDigits(display.value);
-                return true;
+            function bindingValue(amount) {
+                return amount === null ? '' : amount.text.replace('.', decimalSeparator);
+            }
+            function syncMoney(display, hidden) {
+                const amount = parseMoney(display.value);
+                hidden.value = amount === undefined ? '' : bindingValue(amount);
+                return amount;
             }
             function showMessage(type, message) {
                 if (window.AdminFeedback && typeof window.AdminFeedback.toast === 'function') {
                     window.AdminFeedback.toast(type, message);
+                } else if (window.toastr && typeof window.toastr.error === 'function') {
+                    window.toastr.error(message);
+                } else {
+                    window.alert(message);
                 }
             }
-            function refresh(display, hidden) {
-                const value = parseMoney(display.value);
-                if (value === null) {
-                    hidden.value = '';
-                    return;
-                }
-                if (!Number.isFinite(value)) {
-                    hidden.value = '';
-                    return;
-                }
-                hidden.value = normalizeDigits(display.value);
-                display.value = renderMoney(value);
-            }
-
-            // Initial model amounts come from the server; display them with grouping.
-            // Assign initial formatted text directly to avoid relying on browser number-input formatting.
-            priceDisplay.value = renderMoney(parseMoney(priceHidden.value));
-            discountDisplay.value = renderMoney(parseMoney(discountHidden.value));
-
-            [[priceDisplay, priceHidden], [discountDisplay, discountHidden]].forEach(([display, hidden]) => {
+            function bindMoney(display, hidden) {
                 display.addEventListener('input', () => {
-                    const cursor = display.selectionStart;
-                    const before = display.value.substring(0, cursor);
-                    const beforeDigits = normalizeDigits(before).length;
-                    const parsed = parseMoney(display.value);
-                    if (Number.isFinite(parsed) && parsed !== null) {
-                        display.value = renderMoney(parsed);
+                    const cursor = display.selectionStart ?? display.value.length;
+                    const before = normalizeDigits(display.value.substring(0, cursor)).length;
+                    const raw = normalizeDigits(display.value);
+                    if (/^\d+(?:\.\d{0,2})?$/.test(raw)) {
+                        display.value = renderMoney(raw);
                         let pos = 0;
                         let seen = 0;
-                        while (pos < display.value.length && seen < beforeDigits) {
+                        while (pos < display.value.length && seen < before) {
                             if (/[0-9.]/.test(display.value.charAt(pos))) seen++;
                             pos++;
                         }
                         display.setSelectionRange(pos, pos);
                     }
-                    syncMoney(display, hidden, true);
+                    syncMoney(display, hidden);
                 });
-                display.addEventListener('blur', () => refresh(display, hidden));
-            });
+                display.addEventListener('blur', () => {
+                    // An unfinished decimal point is equivalent to the whole amount.
+                    const raw = normalizeDigits(display.value);
+                    if (/^\d+\.$/.test(raw)) display.value = renderMoney(raw.slice(0, -1));
+                    const amount = syncMoney(display, hidden);
+                    if (amount) display.value = renderMoney(amount.text);
+                });
+            }
+            function initializeMoney(display, hidden, text) {
+                display.value = renderMoney(text);
+                syncMoney(display, hidden);
+            }
+            function bindSubmit(target, priceField, priceValue, discountField, discountValue, message) {
+                let pending = false;
+                // Do not bypass the shared AdminFeedback / loader submit handler.
+                target.addEventListener('submit', event => {
+                    if (pending) {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        return;
+                    }
+                    const price = syncMoney(priceField, priceValue);
+                    const discount = syncMoney(discountField, discountValue);
+                    if (!price || price.cents <= 0n || discount === undefined ||
+                        (discount !== null && (discount.cents <= 0n || discount.cents > price.cents))) {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        showMessage('error', message);
+                        priceField.focus();
+                        return;
+                    }
+                    pending = true;
+                    // A shared handler may cancel the submit. Release the local lock in that case.
+                    setTimeout(() => { if (event.defaultPrevented) pending = false; }, 0);
+                }, true);
+                window.addEventListener('pageshow', event => {
+                    pending = false;
+                    if (event.persisted && target === form) {
+                        const button = target.querySelector('#variant-create-submit');
+                        // Only the server-rendered submit branch can be enabled.
+                        if (button && button.type === 'submit') button.disabled = false;
+                    }
+                });
+            }
 
-            form.addEventListener('submit', function (event) {
-                const validPrice = syncMoney(priceDisplay, priceHidden, false);
-                const validDiscount = syncMoney(discountDisplay, discountHidden, true);
-                const price = parseMoney(priceDisplay.value);
-                const discount = parseMoney(discountDisplay.value);
+            initializeMoney(priceDisplay, priceHidden, priceHidden.value);
+            initializeMoney(discountDisplay, discountHidden, discountHidden.value);
+            bindMoney(priceDisplay, priceHidden);
+            bindMoney(discountDisplay, discountHidden);
+            bindSubmit(form, priceDisplay, priceHidden, discountDisplay, discountHidden,
+                'قیمت پایه باید مثبت و در محدوده مجاز باشد؛ قیمت تخفیف‌خورده نیز باید مثبت و حداکثر برابر قیمت پایه باشد.');
 
-                if (!validPrice || !validDiscount || price === null || !Number.isFinite(price) || price <= 0 ||
-                    (discount !== null && (!Number.isFinite(discount) || discount <= 0 || discount > price))) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    showMessage('error', 'قیمت پایه باید بیشتر از صفر باشد و قیمت تخفیف‌خورده نباید بیشتر از قیمت پایه باشد.');
-                    priceDisplay.focus();
-                }
-            }, true);
-
-            // Price editing uses the same amount normalization as variant creation.
             const editForm = document.getElementById('variant-price-edit-form');
             if (editForm) {
                 const editPriceDisplay = document.getElementById('edit-price-display');
                 const editDiscountDisplay = document.getElementById('edit-discount-display');
                 const editPriceHidden = document.getElementById('edit-price-hidden');
                 const editDiscountHidden = document.getElementById('edit-discount-hidden');
-                const refreshEdit = (display, hidden) => {
-                    const value = parseMoney(display.value);
-                    hidden.value = value === null || !Number.isFinite(value) ? '' : normalizeDigits(display.value);
-                    if (value !== null && Number.isFinite(value)) display.value = renderMoney(value);
-                };
                 document.querySelectorAll('.js-edit-variant-price').forEach(button => {
                     button.addEventListener('click', () => {
                         document.getElementById('edit-variant-id').value = button.dataset.variantId || '';
                         document.getElementById('edit-variant-version').value = button.dataset.version || '';
                         document.getElementById('edit-variant-sku').value = button.dataset.sku || '';
-                        editPriceDisplay.value = renderMoney(parseMoney(button.dataset.price));
-                        editDiscountDisplay.value = renderMoney(parseMoney(button.dataset.discount));
-                        editPriceHidden.value = button.dataset.price || '';
-                        editDiscountHidden.value = button.dataset.discount || '';
+                        initializeMoney(editPriceDisplay, editPriceHidden, button.dataset.price || '');
+                        initializeMoney(editDiscountDisplay, editDiscountHidden, button.dataset.discount || '');
                     });
                 });
-                [[editPriceDisplay, editPriceHidden], [editDiscountDisplay, editDiscountHidden]].forEach(([display, hidden]) => {
-                    display.addEventListener('input', () => {
-                        const value = parseMoney(display.value);
-                        if (value !== null && Number.isFinite(value)) display.value = renderMoney(value);
-                        syncMoney(display, hidden, true);
-                    });
-                    display.addEventListener('blur', () => refreshEdit(display, hidden));
-                });
-                editForm.addEventListener('submit', event => {
-                    const validPrice = syncMoney(editPriceDisplay, editPriceHidden, false);
-                    const validDiscount = syncMoney(editDiscountDisplay, editDiscountHidden, true);
-                    const price = parseMoney(editPriceDisplay.value);
-                    const discount = parseMoney(editDiscountDisplay.value);
-                    if (!validPrice || !validDiscount || price === null || !Number.isFinite(price) || price <= 0 ||
-                        (discount !== null && (!Number.isFinite(discount) || discount <= 0 || discount > price))) {
-                        event.preventDefault();
-                        event.stopImmediatePropagation();
-                        showMessage('error', 'قیمت پایه و قیمت تخفیف‌خورده را بررسی کنید.');
-                        editPriceDisplay.focus();
-                    }
-                }, true);
+                bindMoney(editPriceDisplay, editPriceHidden);
+                bindMoney(editDiscountDisplay, editDiscountHidden);
+                bindSubmit(editForm, editPriceDisplay, editPriceHidden, editDiscountDisplay, editDiscountHidden,
+                    'قیمت پایه و قیمت تخفیف‌خورده را بررسی کنید؛ حداکثر دو رقم اعشار مجاز است.');
             }
         })();
     </script>
 }
-
-@* @using System.Globalization
-@using Gbook.Web.Areas.Administrator.Models
-@model VariantManagementPage
-@{
-    ViewData["Title"] = "تنوع‌های محصول: " + Model.ProductTitle;
-
-    if (TempData["VariantSuccess"] is string variantSuccess && !string.IsNullOrWhiteSpace(variantSuccess))
-    {
-        TempData["SuccessMessage"] = variantSuccess;
-    }
-    if (TempData["VariantError"] is string variantError && !string.IsNullOrWhiteSpace(variantError))
-    {
-        TempData["ErrorMessage"] = variantError;
-    }
-    var moneyCulture = CultureInfo.GetCultureInfo("en-US");
-}
-<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
-    <div class="card shadow-sm">
-        <div class="card-header border-0 align-items-center py-5">
-            <div class="card-title d-flex flex-column align-items-start">
-                <h3 class="fw-bold fs-4 mb-2">رنگ، سایز، SKU و قیمت پایه</h3>
-                <span class="text-muted fs-6">@Model.ProductTitle — شناسه @Model.ProductId</span>
-            </div>
-            <div class="card-toolbar">
-                <a class="btn btn-sm btn-light-primary" href="@Url.Action("Index", "Product", new { area = "Administrator" })">بازگشت به محصولات</a>
-            </div>
-        </div>
-        <div class="card-body">
-            @if (Model.ProductActive)
-            {
-                <div class="alert alert-warning" role="alert">این محصول فعال است. پیش از افزودن تنوع جدید، آن را در مدیریت محصولات غیرفعال کنید.</div>
-            }
-
-            <form id="variant-create-form" asp-area="Administrator" asp-controller="ProductVariantManagement" asp-action="Create"
-                  method="post" class="row g-4 mb-8" data-admin-loading="true" data-loading-title="در حال ثبت تنوع محصول">
-                @Html.AntiForgeryToken()
-                <input type="hidden" asp-for="Input.ProductId" />
-                <div class="col-xl-3 col-md-6">
-                    <label class="form-label fw-bold" asp-for="Input.Color">رنگ *</label>
-                    <input asp-for="Input.Color" class="form-control form-control-solid" required maxlength="100" placeholder="مثلاً مشکی" />
-                </div>
-                <div class="col-xl-3 col-md-6">
-                    <label class="form-label fw-bold" asp-for="Input.Size">سایز *</label>
-                    <input asp-for="Input.Size" class="form-control form-control-solid" required maxlength="100" placeholder="مثلاً M" />
-                </div>
-                <div class="col-xl-3 col-md-6">
-                    <label class="form-label fw-bold" asp-for="Input.SKU">SKU یکتا *</label>
-                    <input asp-for="Input.SKU" class="form-control form-control-solid" required maxlength="100" dir="ltr" placeholder="SHIRT-BLK-M" />
-                </div>
-                <div class="col-xl-4 col-md-6">
-                    <label for="variant-price-display" class="form-label fw-bold">قیمت پایه (تومان) *</label>
-                    <input id="variant-price-display" type="text" class="form-control form-control-solid" dir="ltr"
-                           inputmode="decimal" autocomplete="off" required placeholder="850,000" aria-describedby="price-help" />
-                    <input type="hidden" asp-for="Input.Price" />
-                    <div id="price-help" class="form-text">مبلغ را به تومان وارد کنید؛ جداکننده هزارگان خودکار است.</div>
-                </div>
-                <div class="col-xl-4 col-md-6">
-                    <label for="variant-discount-display" class="form-label fw-bold">قیمت تخفیف‌خورده (تومان)</label>
-                    <input id="variant-discount-display" type="text" class="form-control form-control-solid" dir="ltr"
-                           inputmode="decimal" autocomplete="off" placeholder="790,000" />
-                    <input type="hidden" asp-for="Input.DiscountedPrice" />
-                </div>
-                <div class="col-12 d-flex flex-wrap gap-3 align-items-center justify-content-between">
-                    <span class="text-muted fs-7">مرحله جاری فقط تنوع و قیمت پایه را ثبت می‌کند. موجودی در مرحله بعد از طریق سرویس مرکزی ثبت می‌شود. محصول غیرفعال بماند.</span>
-                    <button type="submit" class="btn btn-sm btn-success" disabled="@(Model.ProductActive ? "disabled" : null)">ثبت تنوع و قیمت پایه</button>
-                </div>
-            </form>
-
-            <h4 class="fw-bold mb-4">تنوع‌های ثبت‌شده</h4>
-            <div class="table-responsive">
-                <table class="table table-row-bordered align-middle gy-4 gs-5">
-                    <thead>
-                        <tr class="fw-bold text-gray-700 bg-light-primary">
-                            <th>SKU</th>
-                            <th>رنگ</th>
-                            <th>سایز</th>
-                            <th>قیمت پایه (تومان)</th>
-                            <th>قیمت تخفیف‌خورده (تومان)</th>
-                            <th>موجودی انبار</th>
-                            <th>پیش‌فرض</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (!Model.Variants.Any())
-                        {
-                            <tr><td colspan="7" class="text-center text-muted py-6">هنوز تنوعی ثبت نشده است.</td></tr>
-                        }
-                        @foreach (var variant in Model.Variants)
-                        {
-                            <tr>
-                                <td dir="ltr" class="text-start">@variant.SKU</td>
-                                <td>@variant.Color</td>
-                                <td>@variant.Size</td>
-                                <td dir="ltr" class="text-center">@variant.Price.ToString("N0", moneyCulture)</td>
-                                <td dir="ltr" class="text-center">@(variant.DiscountedPrice?.ToString("N0", moneyCulture) ?? "—")</td>
-                                <td><span class="badge badge-light-warning">ثبت‌نشده</span></td>
-                                <td>@(variant.IsDefault ? "بله" : "خیر")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="alert alert-info mt-5 mb-0">
-                قیمت‌های فوق قیمت پایه هر SKU هستند. موجودی افتتاحیه هنوز ثبت نشده است و محصول تا تأیید اطلاعات قیمت و انبار باید غیرفعال بماند.
-            </div>
-        </div>
-    </div>
-</div>
-@section scripts {
-    <script>
-        (function () {
-            'use strict';
-            const form = document.getElementById('variant-create-form');
-            if (!form) return;
-
-            const priceDisplay = document.getElementById('variant-price-display');
-            const discountDisplay = document.getElementById('variant-discount-display');
-            const priceHidden = document.getElementById('Input_Price');
-            const discountHidden = document.getElementById('Input_DiscountedPrice');
-            if (!priceDisplay || !discountDisplay || !priceHidden || !discountHidden) return;
-
-            const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
-            const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
-            function normalizeDigits(text) {
-                return String(text ?? '')
-                    .replace(/[۰-۹]/g, c => String(persianDigits.indexOf(c)))
-                    .replace(/[٠-٩]/g, c => String(arabicDigits.indexOf(c)))
-                    .replace(/[٬،\s\u00a0]/g, '')
-                    .replace(/,/g, '')
-                    .replace(/٫/g, '.');
-            }
-            function parseMoney(text) {
-                const normalized = normalizeDigits(text);
-                if (normalized === '') return null;
-                if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return NaN;
-                const number = Number(normalized);
-                return Number.isFinite(number) ? number : NaN;
-            }
-            function renderMoney(value) {
-                if (value === null || !Number.isFinite(value)) return '';
-                return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(value);
-            }
-            function syncMoney(display, hidden, allowBlank) {
-                const value = parseMoney(display.value);
-                if (value === null) {
-                    hidden.value = '';
-                    return allowBlank;
-                }
-                if (!Number.isFinite(value)) {
-                    hidden.value = '';
-                    return false;
-                }
-                hidden.value = normalizeDigits(display.value);
-                return true;
-            }
-            function showMessage(type, message) {
-                if (window.AdminFeedback && typeof window.AdminFeedback.toast === 'function') {
-                    window.AdminFeedback.toast(type, message);
-                }
-            }
-            function refresh(display, hidden) {
-                const value = parseMoney(display.value);
-                if (value === null) {
-                    hidden.value = '';
-                    return;
-                }
-                if (!Number.isFinite(value)) {
-                    hidden.value = '';
-                    return;
-                }
-                hidden.value = normalizeDigits(display.value);
-                display.value = renderMoney(value);
-            }
-
-            // Initial model amounts come from the server; display them with grouping.
-            // Assign initial formatted text directly to avoid relying on browser number-input formatting.
-            priceDisplay.value = renderMoney(parseMoney(priceHidden.value));
-            discountDisplay.value = renderMoney(parseMoney(discountHidden.value));
-
-            [[priceDisplay, priceHidden], [discountDisplay, discountHidden]].forEach(([display, hidden]) => {
-                display.addEventListener('input', () => {
-                    const cursor = display.selectionStart;
-                    const before = display.value.substring(0, cursor);
-                    const beforeDigits = normalizeDigits(before).length;
-                    const parsed = parseMoney(display.value);
-                    if (Number.isFinite(parsed) && parsed !== null) {
-                        display.value = renderMoney(parsed);
-                        let pos = 0;
-                        let seen = 0;
-                        while (pos < display.value.length && seen < beforeDigits) {
-                            if (/[0-9.]/.test(display.value.charAt(pos))) seen++;
-                            pos++;
-                        }
-                        display.setSelectionRange(pos, pos);
-                    }
-                    syncMoney(display, hidden, true);
-                });
-                display.addEventListener('blur', () => refresh(display, hidden));
-            });
-
-            form.addEventListener('submit', function (event) {
-                const validPrice = syncMoney(priceDisplay, priceHidden, false);
-                const validDiscount = syncMoney(discountDisplay, discountHidden, true);
-                const price = parseMoney(priceDisplay.value);
-                const discount = parseMoney(discountDisplay.value);
-
-                if (!validPrice || !validDiscount || price === null || !Number.isFinite(price) || price <= 0 ||
-                    (discount !== null && (!Number.isFinite(discount) || discount <= 0 || discount > price))) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    showMessage('error', 'قیمت پایه باید بیشتر از صفر باشد و قیمت تخفیف‌خورده نباید بیشتر از قیمت پایه باشد.');
-                    priceDisplay.focus();
-                }
-            }, true);
-        })();
-    </script>
-} *@

@@ -458,17 +458,13 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
                     // Ensure Product Attribute Assignments
                     // ======================================
 
-                    await EnsureAssignmentAsync(
-                        product.Id,
-                        colorAttr.Id,
-                        colorValue.Id,
-                        ct);
-
-                    await EnsureAssignmentAsync(
-                        product.Id,
-                        sizeAttr.Id,
-                        sizeValue.Id,
-                        ct);
+                    if (!await EnsureAssignmentAsync(product.Id, colorAttr.Id, colorValue.Id, ct) ||
+                        !await EnsureAssignmentAsync(product.Id, sizeAttr.Id, sizeValue.Id, ct))
+                    {
+                        TempData["VariantError"] =
+                            "ارتباط رنگ یا سایز با محصول غیرفعال یا آرشیوشده است. ابتدا وضعیت ارتباط را تعیین تکلیف کنید.";
+                        return RedirectToAction(nameof(Index), new { id = input.ProductId });
+                    }
 
                     // ======================================
                     // Update Product Variant Status
@@ -1050,26 +1046,33 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
                 // Structured Configuration Logging
                 // ======================================
 
-                _logger.LogInformation(
-                    "Default product variant updated. " +
-                    "EventName: {EventName}, " +
-                    "ActorUserId: {ActorUserId}, " +
-                    "ProductId: {ProductId}, " +
-                    "PreviousDefaultVariantIds: {PreviousDefaultVariantIds}, " +
-                    "NewDefaultVariantId: {NewDefaultVariantId}, " +
-                    "ChangedAtUtc: {ChangedAtUtc}",
+                try
+                {
+                    _logger.LogInformation(
+                        "Default product variant updated. " +
+                        "EventName: {EventName}, " +
+                        "ActorUserId: {ActorUserId}, " +
+                        "ProductId: {ProductId}, " +
+                        "PreviousDefaultVariantIds: {PreviousDefaultVariantIds}, " +
+                        "NewDefaultVariantId: {NewDefaultVariantId}, " +
+                        "ChangedAtUtc: {ChangedAtUtc}",
 
-                    "ProductDefaultVariantUpdated",
+                        "ProductDefaultVariantUpdated",
 
-                    actorUserId,
+                        actorUserId,
 
-                    productId,
+                        productId,
 
-                    string.Join(",", previousDefaultVariantIds),
+                        string.Join(",", previousDefaultVariantIds),
 
-                    variantId,
+                        variantId,
 
-                    DateTime.UtcNow);
+                        DateTime.UtcNow);
+                }
+                catch
+                {
+                    // Database transaction has already committed.
+                }
 
                 // ======================================
                 // Success Notification
@@ -1332,6 +1335,13 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
                             TempData["ErrorMessage"] =
                                 "شناسه SKU یا اطلاعات قیمت‌گذاری تنوع معتبر نیست.";
 
+                            return Back();
+                        }
+
+                        if (!await HasValidActivationAttributesAsync(productId, variantId, ct))
+                        {
+                            TempData["ErrorMessage"] =
+                                "رنگ، سایز یا ارتباط ویژگی‌های تنوع معتبر نیست یا ترکیب تکراری است. ابتدا اطلاعات مرتبط را بررسی کنید.";
                             return Back();
                         }
 
@@ -2383,12 +2393,15 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             return value;
         }
 
-        private async Task EnsureAssignmentAsync(
+        private async Task<bool> EnsureAssignmentAsync(
             int productId, int attributeId, int valueId, CancellationToken ct)
         {
-            if (await _db.ProductAttributeAssignments.IgnoreQueryFilters().AnyAsync(x =>
-                x.ProductId == productId && x.ProductAttributeId == attributeId &&
-                x.ProductAttributeValueId == valueId, ct)) return;
+            var existing = await _db.ProductAttributeAssignments.IgnoreQueryFilters()
+                .AsNoTracking()
+                .SingleOrDefaultAsync(x => x.ProductId == productId &&
+                    x.ProductAttributeId == attributeId && x.ProductAttributeValueId == valueId, ct);
+            if (existing != null)
+                return existing.IsActive && !existing.IsDeleted;
             _db.ProductAttributeAssignments.Add(new ProductAttributeAssignment
             {
                 ProductId = productId,
@@ -2398,6 +2411,66 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
                 IsActive = true,
                 IsDeleted = false
             });
+            return true;
+        }
+
+        // PVM-S02: validate current color/size links before activation.
+        // Read-only: do not repair or reactivate archived attributes/assignments.
+        private async Task<bool> HasValidActivationAttributesAsync(
+            int productId, int variantId, CancellationToken ct)
+        {
+            var links = await _db.VariantAttributeValues
+                .IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.ProductVariantId == variantId && !x.IsDeleted)
+                .Select(x => new
+                {
+                    x.ProductAttributeId,
+                    x.ProductAttributeValueId,
+                    x.IsActive,
+                    AttributeCode = x.ProductAttribute.Code,
+                    AttributeValid = x.ProductAttribute.IsActive &&
+                        !x.ProductAttribute.IsDeleted && x.ProductAttribute.IsVariantAttribute,
+                    ValueValid = x.ProductAttributeValue.IsActive &&
+                        !x.ProductAttributeValue.IsDeleted &&
+                        x.ProductAttributeValue.ProductAttributeId == x.ProductAttributeId
+                }).ToListAsync(ct);
+
+            var colors = links.Where(x => string.Equals(x.AttributeCode, "color",
+                StringComparison.OrdinalIgnoreCase)).ToList();
+            var sizes = links.Where(x => string.Equals(x.AttributeCode, "size",
+                StringComparison.OrdinalIgnoreCase)).ToList();
+            if (colors.Count != 1 || sizes.Count != 1)
+                return false;
+
+            var color = colors[0];
+            var size = sizes[0];
+            if (!color.IsActive || !color.AttributeValid || !color.ValueValid ||
+                !size.IsActive || !size.AttributeValid || !size.ValueValid)
+                return false;
+
+            var validAssignments = await _db.ProductAttributeAssignments
+                .IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.ProductId == productId && x.IsActive && !x.IsDeleted &&
+                    ((x.ProductAttributeId == color.ProductAttributeId &&
+                      x.ProductAttributeValueId == color.ProductAttributeValueId) ||
+                     (x.ProductAttributeId == size.ProductAttributeId &&
+                      x.ProductAttributeValueId == size.ProductAttributeValueId)))
+                .Select(x => new { x.ProductAttributeId, x.ProductAttributeValueId })
+                .ToListAsync(ct);
+            if (!validAssignments.Any(x => x.ProductAttributeId == color.ProductAttributeId &&
+                    x.ProductAttributeValueId == color.ProductAttributeValueId) ||
+                !validAssignments.Any(x => x.ProductAttributeId == size.ProductAttributeId &&
+                    x.ProductAttributeValueId == size.ProductAttributeValueId))
+                return false;
+
+            return !await _db.ProductVariants.IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.ProductId == productId && x.Id != variantId && !x.IsDeleted)
+                .AnyAsync(x => x.VariantAttributeValues.Any(a => !a.IsDeleted &&
+                    a.ProductAttributeId == color.ProductAttributeId &&
+                    a.ProductAttributeValueId == color.ProductAttributeValueId) &&
+                    x.VariantAttributeValues.Any(a => !a.IsDeleted &&
+                    a.ProductAttributeId == size.ProductAttributeId &&
+                    a.ProductAttributeValueId == size.ProductAttributeValueId), ct);
         }
 
         // ==========================================
