@@ -48,11 +48,11 @@
                   data-decimal-separator="@CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="Input.ProductId" />
-                <div class="col-xl-3 col-md-6">
+                <div class="col-xl-2 col-md-6">
                     <label class="form-label fw-bold" asp-for="Input.Color">رنگ *</label>
                     <input asp-for="Input.Color" class="form-control form-control-solid" required maxlength="100" placeholder="مثلاً مشکی" />
                 </div>
-                <div class="col-xl-3 col-md-6">
+                <div class="col-xl-2 col-md-6">
                     <label class="form-label fw-bold" asp-for="Input.Size">سایز *</label>
                     <input asp-for="Input.Size" class="form-control form-control-solid" required maxlength="100" placeholder="مثلاً M" />
                 </div>
@@ -60,17 +60,17 @@
                     <label class="form-label fw-bold" asp-for="Input.SKU">SKU یکتا *</label>
                     <input asp-for="Input.SKU" class="form-control form-control-solid" required maxlength="100" dir="ltr" placeholder="SHIRT-BLK-M" />
                 </div>
-                <div class="col-xl-4 col-md-6">
+                <div class="col-xl-2 col-md-6">
                     <label for="variant-price-display" class="form-label fw-bold">قیمت پایه (تومان) *</label>
                     <input id="variant-price-display" type="text" class="form-control form-control-solid" dir="ltr"
-                           inputmode="decimal" autocomplete="off" required placeholder="850,000" aria-describedby="price-help" />
+                           inputmode="decimal" autocomplete="off" required placeholder="قیمت پایه کالا" aria-describedby="price-help" />
                     <input type="hidden" id="Input_Price" name="Input.Price" value="@Model.Input.Price.ToString(CultureInfo.InvariantCulture)" />
-                    <div id="price-help" class="form-text">مبلغ را به تومان وارد کنید؛ جداکننده هزارگان خودکار است.</div>
+                    <div id="price-help" class="form-text">مبالغ به تومان است.</div>
                 </div>
-                <div class="col-xl-4 col-md-6">
+                <div class="col-xl-3 col-md-6">
                     <label for="variant-discount-display" class="form-label fw-bold">قیمت تخفیف‌خورده (تومان)</label>
                     <input id="variant-discount-display" type="text" class="form-control form-control-solid" dir="ltr"
-                           inputmode="decimal" autocomplete="off" placeholder="790,000" />
+                           inputmode="decimal" autocomplete="off" placeholder="قیمت با تخفیف" />
                     <input type="hidden" id="Input_DiscountedPrice" name="Input.DiscountedPrice" value="@(Model.Input.DiscountedPrice?.ToString(CultureInfo.InvariantCulture) ?? "")" />
                 </div>
                 <div class="col-12 d-flex flex-wrap gap-3 align-items-center justify-content-between">
@@ -87,19 +87,19 @@
             </form>
 
             <h4 class="fw-bold mb-4">تنوع‌های ثبت‌شده</h4>
-            <div class="table-responsive">
-                <table class="table table-row-bordered align-middle gy-4 gs-5">
+            <div class="table-responsive position-relative">
+                <table class="table table-hover table-rounded border gy-3 gs-5 no-footer align-middle table-row-dashed">
                     <thead>
-                        <tr class="fw-bold text-gray-700 bg-light-primary">
-                            <th>SKU</th>
-                            <th>رنگ</th>
-                            <th>سایز</th>
-                            <th>قیمت پایه (تومان)</th>
-                            <th>قیمت تخفیف‌خورده (تومان)</th>
-                            <th>موجودی آزاد انبار</th>
-                            <th>پیش‌فرض</th>
-                            <th>وضعیت</th>
-                            <th class="text-center">عملیات</th>
+                        <tr class="fw-bold bg-light-primary fs-6">
+                            <th class="fw-semibold text-center fs-6 FEN">SKU</th>
+                            <th class="fw-semibold text-center fs-6">رنگ</th>
+                            <th class="fw-semibold text-center fs-6">سایز</th>
+                            <th class="fw-semibold text-center fs-6">قیمت پایه</th>
+                            <th class="fw-semibold text-center fs-6">قیمت تخفیف‌</th>
+                            <th class="fw-semibold text-center fs-6">موجودی</th>
+                            <th class="fw-semibold text-center fs-6">پیش‌فرض</th>
+                            <th class="fw-semibold text-center fs-6">وضعیت</th>
+                            <th class="fw-semibold text-center fs-6">عملیات</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -113,15 +113,15 @@
                             var hasState = activeStates.TryGetValue(variant.Id, out var isActive);
                             var ready = hasState && !string.IsNullOrWhiteSpace(version);
                             <tr>
-                                <td dir="ltr" class="text-start">@variant.SKU</td>
-                                <td>@variant.Color</td>
-                                <td>@variant.Size</td>
-                                <td dir="ltr" class="text-center">@variant.Price.ToString("#,##0.##", moneyCulture)</td>
-                                <td dir="ltr" class="text-center">@(variant.DiscountedPrice?.ToString("#,##0.##", moneyCulture) ?? "—")</td>
-                                <td><span class="badge badge-light-primary">@variant.AvailableStock</span></td>
-                                <td>@(variant.IsDefault ? "بله" : "خیر")</td>
-                                <td><span class="badge @(isActive ? "badge-light-success" : "badge-light-secondary")">@(hasState ? (isActive ? "فعال" : "غیرفعال") : "نامشخص")</span></td>
-                                <td class="text-center">
+                                <td dir="ltr" class="text-end fs-6 FEN">@variant.SKU</td>
+                                <td  class="text-center fs-6">@variant.Color</td>
+                                <td class="text-end fs-6">@variant.Size</td>
+                                <td dir="ltr" class="text-center fs-6">@variant.Price.ToString("#,##0.##", moneyCulture)</td>
+                                <td dir="ltr" class="text-center fs-6">@(variant.DiscountedPrice?.ToString("#,##0.##", moneyCulture) ?? "—")</td>
+                                <td  class="text-center fs-6"><span class="badge badge-light-primary">@variant.AvailableStock</span></td>
+                                <td  class="text-center fs-6">@(variant.IsDefault ? "بله" : "خیر")</td>
+                                <td  class="text-center fs-6"><span class="badge @(isActive ? "badge-light-success" : "badge-light-secondary")">@(hasState ? (isActive ? "فعال" : "غیرفعال") : "نامشخص")</span></td>
+                                <td class="text-end fs-6">
                                     <button type="button" class="btn btn-sm btn-light-primary js-edit-variant-price"
                                             data-bs-toggle="modal" data-bs-target="#variant-price-edit-modal"
                                             data-variant-id="@variant.Id"
@@ -130,21 +130,21 @@
                                             data-discount="@(variant.DiscountedPrice?.ToString(CultureInfo.InvariantCulture) ?? "")"
                                             data-version="@(rowVersions.TryGetValue(variant.Id, out var currentVersion) ? currentVersion : "")"
                                             disabled="@(!ready || !isActive ? "disabled" : null)">
-                                        <i class="ki-duotone ki-pencil fs-5"></i> ویرایش قیمت
+                                        <i class="ki-duotone ki-pencil fs-5"></i> ویرایش
                                     </button>
                                     <form asp-area="Administrator" asp-controller="ProductVariantManagement" asp-action="SetDefaultVariant" method="post" class="d-inline-block js-sku-action" data-confirm="تنوع پیش‌فرض تغییر کند؟">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="productId" value="@Model.ProductId" />
                                         <input type="hidden" name="variantId" value="@variant.Id" />
                                         <input type="hidden" name="rowVersion" value="@version" />
-                                        <button type="submit" class="btn btn-sm btn-light-info my-1" disabled="@(!ready || !isActive || variant.IsDefault ? "disabled" : null)">تعیین پیش‌فرض</button>
+                                        <button type="submit" class="btn btn-sm btn-light-info my-1" disabled="@(!ready || !isActive || variant.IsDefault ? "disabled" : null)">پیش‌ فرض</button>
                                     </form>
                                     <form asp-area="Administrator" asp-controller="ProductVariantManagement" asp-action="ToggleVariantStatus" method="post" class="d-inline-block js-sku-action" data-confirm="وضعیت تنوع تغییر کند؟">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="productId" value="@Model.ProductId" />
                                         <input type="hidden" name="variantId" value="@variant.Id" />
                                         <input type="hidden" name="rowVersion" value="@version" />
-                                        <button type="submit" class="btn btn-sm btn-light-warning my-1" disabled="@(!ready || (isActive && (variant.IsDefault || (Model.ProductActive && activeCount <= 1))) ? "disabled" : null)">@(isActive ? "غیرفعال‌سازی" : "فعال‌سازی")</button>
+                                        <button type="submit" class="btn btn-sm btn-light-warning my-1" disabled="@(!ready || (isActive && (variant.IsDefault || (Model.ProductActive && activeCount <= 1))) ? "disabled" : null)">@(isActive ? "غیرفعال‌" : "فعال")</button>
                                     </form>
                                     <form asp-area="Administrator" asp-controller="ProductVariantManagement" asp-action="DeleteVariant" method="post" class="d-inline-block js-sku-action" data-confirm="تنوع به زباله‌دان منتقل شود؟">
                                         @Html.AntiForgeryToken()
@@ -163,13 +163,13 @@
                 موجودی آزاد انبار برابر موجودی منهای رزرو در انبارهای فعال است و به‌تنهایی مجوز فروش نیست. اعتبارسنجی نهایی عملیات در سرور انجام می‌شود.
             </div>
             <h4 class="fw-bold mt-8 mb-4">زباله‌دان تنوع‌ها (@archivedVariants.Count)</h4>
-            <div class="table-responsive">
-                <table class="table table-row-bordered align-middle gy-4 gs-5">
-                    <thead><tr class="fw-bold text-gray-700 bg-light-danger"><th>SKU</th><th>قیمت پایه (تومان)</th><th>عملیات</th></tr></thead>
+            <div class="table-responsive position-relative">
+                <table class="table table-hover table-rounded border gy-3 gs-5 no-footer align-middle table-row-dashed">
+                    <thead><tr class="fw-bold text-danger-700 bg-light-danger"><th>SKU</th><th>قیمت پایه (تومان)</th><th>عملیات</th></tr></thead>
                     <tbody>
                         @if (!archivedVariants.Any())
                         {
-                            <tr><td colspan="3" class="text-center text-muted">زباله‌دان خالی است.</td></tr>
+                            <tr><td colspan="3" class="text-center text-danger">زباله‌دان خالی است.</td></tr>
                         }
                         @foreach (var variant in archivedVariants)
                         {
