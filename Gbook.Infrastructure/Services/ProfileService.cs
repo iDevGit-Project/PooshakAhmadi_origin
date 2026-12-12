@@ -14,28 +14,16 @@ namespace Gbook.Infrastructure.Services
     {
         private readonly UserManager<ApplicationUser> _userManager;
 
-        public ProfileService(
-            UserManager<ApplicationUser> userManager)
+        public ProfileService(UserManager<ApplicationUser> userManager)
         {
             _userManager = userManager;
         }
 
-        // ==========================================
-        // Get Current User Profile
-        // ==========================================
-
-        public async Task<UserProfileDto?> GetProfileAsync(
-            int userId)
+        public async Task<UserProfileDto?> GetProfileAsync(int userId)
         {
-            if (userId <= 0)
-                return null;
-
-            var user = await _userManager.FindByIdAsync(
-                userId.ToString());
-
-            if (user == null || !user.IsActive)
-                return null;
-
+            if (userId <= 0) return null;
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null || !user.IsActive) return null;
             return new UserProfileDto
             {
                 PhoneNumber = user.PhoneNumber ?? string.Empty,
@@ -45,33 +33,17 @@ namespace Gbook.Infrastructure.Services
             };
         }
 
-        // ==========================================
-        // Update Current User Profile
-        // ==========================================
-
-        public async Task<bool> UpdateProfileAsync(
-            int userId,
-            UpdateProfileDto dto)
+        public async Task<bool> UpdateProfileAsync(int userId, UpdateProfileDto dto)
         {
-            if (userId <= 0 || dto == null)
-                return false;
-
-            var user = await _userManager.FindByIdAsync(
-                userId.ToString());
-
-            if (user == null || !user.IsActive)
-                return false;
-
-            // Only editable profile fields.
-            // Role, UserName, Password and IsActive
-            // cannot be modified by this method.
-
+            if (userId <= 0 || dto == null) return false;
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null || !user.IsActive) return false;
             user.FirstName = dto.FirstName;
             user.LastName = dto.LastName;
+            if (!string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+                user.EmailConfirmed = false;
             user.Email = dto.Email;
-
             var result = await _userManager.UpdateAsync(user);
-
             return result.Succeeded;
         }
     }

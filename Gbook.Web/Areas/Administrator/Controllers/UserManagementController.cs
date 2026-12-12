@@ -24,15 +24,21 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             _developerProtection;
 
         private readonly ILogger<UserManagementController> _logger;
+        private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
+        private readonly Gbook.Domain.Context.ApplicationDbContext _db;
 
         public UserManagementController(
             UserManager<ApplicationUser> userManager,
             DeveloperAccountProtectionService developerProtection,
-            ILogger<UserManagementController> logger)
+            ILogger<UserManagementController> logger,
+            Microsoft.Extensions.Configuration.IConfiguration configuration,
+            Gbook.Domain.Context.ApplicationDbContext db)
         {
             _userManager = userManager;
             _developerProtection = developerProtection;
             _logger = logger;
+            _configuration = configuration;
+            _db = db;
         }
 
         // ==========================================
@@ -64,6 +70,8 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
             var isDeveloper =
                 await _developerProtection.IsDeveloperAsync(User);
+            if (!isDeveloper && !await _userManager.IsInRoleAsync(currentUser, Constants.SystemRoles.SuperAdmin))
+                return Forbid();
 
             // --------------------------------------
             // 2. Prepare users query
@@ -114,6 +122,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             if (!string.IsNullOrWhiteSpace(search))
             {
                 search = search.Trim();
+                if (search.Length > 256) return BadRequest("عبارت جستجو بیش از حد طولانی است.");
 
                 query = query.Where(x =>
                     (x.UserName != null &&
@@ -134,6 +143,8 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             // --------------------------------------
 
             var totalUsers = await query.CountAsync();
+            var lastPage = Math.Max(1, (int)Math.Ceiling(totalUsers / (double)pageSize));
+            page = Math.Min(page, lastPage);
 
             var users = await query
                 .OrderBy(x => x.Id)
@@ -225,7 +236,8 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 var currentUser =
                     await _userManager.GetUserAsync(User);
 
-                if (currentUser == null || !currentUser.IsActive)
+                if (currentUser == null || !currentUser.IsActive ||
+                    !await _userManager.IsInRoleAsync(currentUser, Constants.SystemRoles.SuperAdmin))
                     return Forbid();
 
                 var targetIsSuperAdmin =
@@ -283,6 +295,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         // ==========================================
 
         [HttpPost("ResetSuperAdminPassword")]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("AdminReauthenticationPolicy")]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Constants.SystemRoles.Developer)]
         public async Task<IActionResult> ResetSuperAdminPassword(
@@ -320,8 +333,12 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
 
             // 3. Locate the existing SuperAdmin account
-            var targetUser = await _userManager.FindByNameAsync(
-                "superadmin_username");
+            var configuredName = _configuration["BootstrapUsers:SuperAdmin:UserName"];
+            // Preserve the previous fixed account identity if a deployment has no bootstrap configuration.
+            if (string.IsNullOrWhiteSpace(configuredName)) configuredName = "superadmin_username";
+
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var targetUser = await _userManager.FindByNameAsync(configuredName);
 
             if (targetUser == null)
                 return NotFound();
@@ -366,6 +383,21 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 return View(model);
             }
 
+            // Revoke refresh tokens in the same transaction as the password reset.
+            var refreshTokens = await _db.RefreshTokens.Where(t => t.UserId == targetUser.Id && !t.IsRevoked).ToListAsync();
+            foreach (var refresh in refreshTokens) refresh.IsRevoked = true;
+            targetUser.TwoFactorCode = null;
+            targetUser.TwoFactorCodeExpiry = null;
+            targetUser.RefreshToken = null;
+            targetUser.RefreshTokenExpiryTime = null;
+            var clearResult = await _userManager.UpdateAsync(targetUser);
+            if (!clearResult.Succeeded)
+            {
+                ModelState.AddModelError(string.Empty, "بازنشانی رمز به دلیل خطای ذخیره‌سازی انجام نشد.");
+                return View(model);
+            }
+            await _db.SaveChangesAsync();
+
             // 7. Clear previous failed attempts
             var resetAttempts = await _userManager
                 .ResetAccessFailedCountAsync(targetUser);
@@ -377,11 +409,17 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     targetUser.Id);
             }
 
+            await transaction.CommitAsync();
+
             // 8. Audit without recording passwords
-            _logger.LogInformation(
+            try
+            {
+                _logger.LogInformation(
                 "SuperAdmin password reset completed. ActorId: {ActorId}, TargetId: {TargetId}",
                 developer.Id,
                 targetUser.Id);
+            }
+            catch { /* Do not report a committed operation as failed. */ }
 
             TempData["SuccessMessage"] =
                 "رمز عبور حساب SuperAdmin با موفقیت بازنشانی شد.";

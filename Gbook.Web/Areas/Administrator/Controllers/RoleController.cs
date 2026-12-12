@@ -15,26 +15,26 @@ namespace Gbook.Web.Areas.Administrator.Controllers
     {
         private readonly RoleManager<ApplicationRole> _roleManager;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly Gbook.Domain.Context.ApplicationDbContext _db;
+        private readonly Microsoft.Extensions.Logging.ILogger<RoleController> _logger;
 
-        public RoleController(RoleManager<ApplicationRole> roleManager, UserManager<ApplicationUser> userManager)
+        public RoleController(RoleManager<ApplicationRole> roleManager, UserManager<ApplicationUser> userManager,
+            Gbook.Domain.Context.ApplicationDbContext db,
+            Microsoft.Extensions.Logging.ILogger<RoleController> logger)
         {
             _roleManager = roleManager;
             _userManager = userManager;
+            _db = db;
+            _logger = logger;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            bool isCurrentUserDeveloper = User.IsInRole(Constants.SystemRoles.Developer);
-
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
             ViewBag.TotalUsers = await _userManager.Users.CountAsync(u => u.IsActive);
 
             var query = _roleManager.Roles.AsQueryable();
-
-            if (!isCurrentUserDeveloper)
-            {
-                query = query.Where(r => r.Name != Constants.SystemRoles.Developer);
-            }
 
             var roles = await query
                 .Select(r => new RoleViewModel
@@ -68,6 +68,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [HttpGet]
         public IActionResult Create()
         {
+            // The Administrator cookie has been validated and refreshed before role authorization.
             return View();
         }
 
@@ -75,6 +76,21 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(RoleViewModel model)
         {
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
+            // The existing Create view posts RoleViewModel; Id is not an input for creation.
+            ModelState.Remove(nameof(RoleViewModel.Id));
+            if (model == null || string.IsNullOrWhiteSpace(model.Name) || string.IsNullOrWhiteSpace(model.DisplayName))
+            {
+                TempData["ErrorMessage"] = "نام سیستمی و عنوان نقش الزامی است.";
+                return RedirectToAction(nameof(Index));
+            }
+            model.Name = model.Name.Trim();
+            model.DisplayName = model.DisplayName.Trim();
+            if (model.Name.Length > 256 || model.DisplayName.Length > 100 || model.Name.Any(char.IsWhiteSpace))
+            {
+                TempData["ErrorMessage"] = "نام سیستمی بدون فاصله و عنوان نقش حداکثر ۱۰۰ کاراکتر باشد.";
+                return RedirectToAction(nameof(Index));
+            }
             if (ModelState.IsValid)
             {
                 if (model.Name.Equals(Constants.SystemRoles.Developer, StringComparison.OrdinalIgnoreCase) && !User.IsInRole(Constants.SystemRoles.Developer))
@@ -95,6 +111,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     var result = await _roleManager.CreateAsync(role);
                     if (result.Succeeded)
                     {
+                        AuditRole("Created", role.Id);
                         TempData["SuccessMessage"] = $"نقش '{model.DisplayName}' با موفقیت ساخته شد.";
                         return RedirectToAction(nameof(Index));
                     }
@@ -106,13 +123,15 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     TempData["ErrorMessage"] = "این نام سیستمی تکراری است.";
                 }
             }
+            if (!ModelState.IsValid) TempData["ErrorMessage"] = "اطلاعات نقش نامعتبر است.";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            if (string.IsNullOrEmpty(id))
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
+            if (!int.TryParse(id, out var parsedId) || parsedId <= 0)
                 return NotFound();
 
             var role = await _roleManager.FindByIdAsync(id);
@@ -139,9 +158,18 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(EditRoleViewModel model)
         {
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
+            if (model == null || !int.TryParse(model.Id, out var roleId) || roleId <= 0) return NotFound();
+            ModelState.Remove(nameof(EditRoleViewModel.Name));
+            var originalRole = await _roleManager.FindByIdAsync(model.Id);
+            if (originalRole == null) return NotFound();
+            model.Name = originalRole.Name;
+            model.DisplayName = model.DisplayName?.Trim();
+            if (string.IsNullOrWhiteSpace(model.DisplayName) || model.DisplayName.Length > 100)
+                ModelState.AddModelError(nameof(EditRoleViewModel.DisplayName), "عنوان نقش الزامی و حداکثر ۱۰۰ کاراکتر است.");
             if (ModelState.IsValid)
             {
-                var role = await _roleManager.FindByIdAsync(model.Id);
+                var role = originalRole;
                 if (role == null)
                     return NotFound();
 
@@ -159,6 +187,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
                 if (result.Succeeded)
                 {
+                    AuditRole("Edited", role.Id);
                     TempData["SuccessMessage"] = "نقش با موفقیت ویرایش شد.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -177,9 +206,11 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(string id)
         {
-            if (string.IsNullOrWhiteSpace(id))
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
+            if (!int.TryParse(id, out var roleId) || roleId <= 0)
                 return NotFound();
 
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
             var role = await _roleManager.FindByIdAsync(id);
 
             if (role == null)
@@ -238,6 +269,8 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            await transaction.CommitAsync();
+            AuditRole("Deleted", role.Id);
             TempData["SuccessMessage"] =
                 "نقش سفارشی با موفقیت حذف شد.";
 
@@ -276,41 +309,90 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         //}
 
         [HttpPost]
+        [Microsoft.AspNetCore.Mvc.RequestSizeLimit(6 * 1024 * 1024)]
         public async Task<IActionResult> UploadProfileImage(IFormFile profileImage)
         {
-            if (profileImage != null && profileImage.Length > 0)
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
+            // Legacy AJAX may not send a token. Accept only a verified exact-origin browser POST in that case.
+            var antiforgery = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>();
+            if (Request.Headers.ContainsKey("RequestVerificationToken") ||
+                (Request.HasFormContentType && (await Request.ReadFormAsync()).ContainsKey("__RequestVerificationToken")))
             {
-                string uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "assets", "media", "avatars");
+                if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            }
+            else if (!IsSameOriginUpload()) return BadRequest();
 
-                if (!Directory.Exists(uploadsFolder))
+            if (profileImage == null || profileImage.Length < 12 || profileImage.Length > 5 * 1024 * 1024)
+                return Json(new { success = false, message = "یک تصویر معتبر با حجم حداکثر ۵ مگابایت انتخاب کنید." });
+
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null || !user.IsActive) return Forbid();
+            string? filePath = null;
+            bool saved = false;
+            bool created = false;
+            try
+            {
+                await using var input = profileImage.OpenReadStream();
+                var header = new byte[12];
+                var offset = 0;
+                while (offset < header.Length)
                 {
-                    Directory.CreateDirectory(uploadsFolder);
+                    var count = await input.ReadAsync(header.AsMemory(offset, header.Length - offset));
+                    if (count == 0) break;
+                    offset += count;
                 }
+                var extension = Path.GetExtension(profileImage.FileName).ToLowerInvariant();
+                bool png = header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+                bool jpeg = header[0] == 255 && header[1] == 216 && header[2] == 255;
+                bool webp = header.AsSpan(0, 4).SequenceEqual(new byte[] { 82, 73, 70, 70 }) &&
+                    header.AsSpan(8, 4).SequenceEqual(new byte[] { 87, 69, 66, 80 });
+                if (offset != 12 || !((png && extension == ".png") || (jpeg && (extension == ".jpg" || extension == ".jpeg")) || (webp && extension == ".webp")))
+                    return Json(new { success = false, message = "فقط تصویر معتبر PNG، JPG یا WebP مجاز است." });
 
-                string uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(profileImage.FileName);
-                string filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                var environment = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+                var directory = Path.Combine(environment.WebRootPath, "assets", "media", "avatars");
+                Directory.CreateDirectory(directory);
+                var fileName = Guid.NewGuid().ToString("N") + (jpeg ? ".jpg" : extension);
+                filePath = Path.Combine(directory, fileName);
+                await using (var stream = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    await profileImage.CopyToAsync(fileStream);
+                    created = true;
+                    await stream.WriteAsync(header.AsMemory());
+                    await input.CopyToAsync(stream);
+                    if (stream.Length != profileImage.Length || stream.Length > 5 * 1024 * 1024)
+                        throw new IOException("Invalid image length.");
                 }
-
-                string dbPath = $"/assets/media/avatars/{uniqueFileName}";
-
-                // --- بخش اضافه‌شده: ذخیره مسیر در دیتابیس ---
-                var user = await _userManager.GetUserAsync(User);
-                if (user != null)
-                {
-                    // نکته: نام "ProfileImage" باید دقیقاً مطابق با نام پراپرتی عکس در مدل کاربر (ApplicationUser) شما باشد
-                    user.ProfileImage = dbPath;
-                    await _userManager.UpdateAsync(user);
-                }
-
-                // ارسال dbPath به فرانت‌اند برای آپدیت لحظه‌ای تصویر
+                var dbPath = $"/assets/media/avatars/{fileName}";
+                user.ProfileImage = dbPath;
+                var result = await _userManager.UpdateAsync(user);
+                if (!result.Succeeded)
+                    return Json(new { success = false, message = "ذخیره مسیر تصویر انجام نشد." });
+                saved = true;
                 return Json(new { success = true, message = "تصویر پروفایل بروزرسانی شد.", imagePath = dbPath });
             }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Profile image upload failed. UserId: {UserId}", user.Id);
+                return Json(new { success = false, message = "ذخیره تصویر با خطا مواجه شد." });
+            }
+            finally
+            {
+                if (!saved && created && filePath != null)
+                {
+                    try { System.IO.File.Delete(filePath); } catch { }
+                }
+            }
+        }
 
-            return Json(new { success = false, message = "لطفاً یک تصویر انتخاب کنید." });
+        private bool IsSameOriginUpload()
+        {
+            var fetchSite = Request.Headers["Sec-Fetch-Site"].ToString();
+            if (!string.IsNullOrEmpty(fetchSite) && !string.Equals(fetchSite, "same-origin", StringComparison.Ordinal)) return false;
+            var source = Request.Headers["Origin"].ToString();
+            if (string.IsNullOrWhiteSpace(source)) source = Request.Headers["Referer"].ToString();
+            if (!Uri.TryCreate(source, UriKind.Absolute, out var origin) || !Uri.TryCreate($"{Request.Scheme}://{Request.Host}", UriKind.Absolute, out var expected)) return false;
+            return string.Equals(origin.Scheme, expected.Scheme, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(origin.IdnHost, expected.IdnHost, StringComparison.OrdinalIgnoreCase) && origin.Port == expected.Port;
         }
 
         // ==========================================
@@ -322,11 +404,12 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Roles = Constants.SystemRoles.Developer)]
         public async Task<IActionResult> ManagePermissions(string id)
         {
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
             // ======================================
             // 1. Validate Role ID
             // ======================================
 
-            if (string.IsNullOrWhiteSpace(id))
+            if (!int.TryParse(id, out var parsedId) || parsedId <= 0)
                 return NotFound();
 
             // ======================================
@@ -405,8 +488,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
                         GroupName = permission.GroupName,
 
-                        Selected = existingPermissions.Contains(
-                                                   permission.PolicyName)
+                        Selected = isDeveloperRole || existingPermissions.Contains(permission.PolicyName)
                     });
             }
 
@@ -433,223 +515,89 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [Authorize(Roles = Constants.SystemRoles.Developer)]
         public async Task<IActionResult> ManagePermissions(ManagePermissionsViewModel model)
         {
-            // ======================================
-            // 1. Validate Request
-            // ======================================
-
-            if (model == null ||
-                string.IsNullOrWhiteSpace(model.RoleId))
-            {
+            if (!await IsCurrentDeveloperAsync()) return Forbid();
+            if (model == null || !int.TryParse(model.RoleId, out var roleId) || roleId <= 0)
                 return BadRequest();
-            }
 
-            // ======================================
-            // 2. Find Target Role
-            // ======================================
+            var allowed = Permissions.GenerateAllPermissions(isDeveloper: false)
+                .Select(p => p.PolicyName).ToHashSet(StringComparer.Ordinal);
+            // The existing view posts Type and Value for every row, including unchecked rows.
+            // Distinguish an intentionally empty selection from an incomplete submission.
+            var submitted = model.RoleClaims;
+            if (submitted == null || submitted.Count != allowed.Count ||
+                ModelState.Any(x => x.Key.StartsWith("RoleClaims", StringComparison.OrdinalIgnoreCase) && x.Value.Errors.Count != 0))
+                return PermissionFormError();
 
-            var role = await _roleManager.FindByIdAsync(
-                model.RoleId);
+            if (!Request.HasFormContentType) return PermissionFormError();
+            var form = await Request.ReadFormAsync();
+            for (var i = 0; i < submitted.Count; i++)
+                if (!form.ContainsKey($"RoleClaims[{i}].Selected")) return PermissionFormError();
 
-            if (role == null)
-                return NotFound();
-
-            // ======================================
-            // 3. Protect Developer Role
-            // ======================================
-
-            bool isDeveloperRole = string.Equals(
-                role.Name,
-                Constants.SystemRoles.Developer,
-                StringComparison.OrdinalIgnoreCase);
-
-            if (isDeveloperRole)
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var selected = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var claim in submitted)
             {
-                // Developer permissions cannot be
-                // modified through this endpoint.
-
-                return Forbid();
+                if (claim == null || claim.Type != "Permission" || string.IsNullOrWhiteSpace(claim.Value) ||
+                    !allowed.Contains(claim.Value) || !seen.Add(claim.Value))
+                    return PermissionFormError();
+                if (claim.Selected) selected.Add(claim.Value);
             }
+            if (!seen.SetEquals(allowed)) return PermissionFormError();
 
-            // ======================================
-            // 4. Define Allowed Permissions
-            // ======================================
-
-            // Only non-DeveloperOnly permissions
-            // are allowed for other roles.
-
-            var allowedPermissions =
-                Permissions.GenerateAllPermissions(
-                    isDeveloper: false)
-                .Select(x => x.PolicyName)
-                .ToHashSet(StringComparer.Ordinal);
-
-            // ======================================
-            // 5. Read Submitted Permissions
-            // ======================================
-
-            var submittedClaims =
-                model.RoleClaims ??
-                new List<RoleClaimViewModel>();
-
-            var selectedClaims = submittedClaims
-                .Where(x => x != null && x.Selected)
-                .ToList();
-
-            // ======================================
-            // 6. Validate Submitted Claims
-            // ======================================
-
-            // Reject unknown permissions,
-            // DeveloperOnly permissions,
-            // and malformed permission claims.
-
-            foreach (var claim in selectedClaims)
+            try
             {
-                if (!string.Equals(
-                        claim.Type,
-                        "Permission",
-                        StringComparison.Ordinal))
+                await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+                var role = await _roleManager.FindByIdAsync(model.RoleId);
+                if (role == null) return NotFound();
+                if (string.Equals(role.Name, Constants.SystemRoles.Developer, StringComparison.OrdinalIgnoreCase)) return Forbid();
+                var existing = (await _roleManager.GetClaimsAsync(role)).Where(c => c.Type == "Permission").ToList();
+                var retained = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var group in existing.GroupBy(c => c.Value, StringComparer.Ordinal))
                 {
-                    return BadRequest(
-                        "Invalid permission claim type.");
+                    if (selected.Contains(group.Key) && group.Count() == 1)
+                    {
+                        retained.Add(group.Key);
+                        continue;
+                    }
+                    // RoleStore removes all matching type/value rows; restore one below if selected.
+                    var result = await _roleManager.RemoveClaimAsync(role, group.First());
+                    if (!result.Succeeded) throw new InvalidOperationException("Permission removal failed.");
                 }
-
-                if (string.IsNullOrWhiteSpace(
-                        claim.Value))
+                foreach (var permission in selected.Except(retained))
                 {
-                    return BadRequest(
-                        "Invalid permission value.");
+                    var result = await _roleManager.AddClaimAsync(role, new System.Security.Claims.Claim("Permission", permission));
+                    if (!result.Succeeded) throw new InvalidOperationException("Permission assignment failed.");
                 }
-
-                if (!allowedPermissions.Contains(
-                        claim.Value))
-                {
-                    return BadRequest(
-                        "Unauthorized permission assignment.");
-                }
+                await transaction.CommitAsync();
+                AuditRole("PermissionsUpdated", role.Id);
             }
-
-            // ======================================
-            // 7. Detect Duplicate Permissions
-            // ======================================
-
-            var selectedPermissions = selectedClaims
-                .Select(x => x.Value)
-                .ToList();
-
-            if (selectedPermissions.Count !=
-                selectedPermissions.Distinct(
-                    StringComparer.Ordinal).Count())
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return BadRequest(
-                    "Duplicate permissions are not allowed.");
+                _logger.LogWarning(ex, "Role permission update failed. RoleId: {RoleId}", roleId);
+                TempData["ErrorMessage"] = "ذخیره دسترسی‌ها انجام نشد؛ تغییرات ناقص ثبت نمی‌شوند.";
+                return RedirectToAction(nameof(ManagePermissions), new { id = model.RoleId });
             }
-
-            // ======================================
-            // 8. Load Existing Claims
-            // ======================================
-
-            var existingClaims =
-                await _roleManager.GetClaimsAsync(role);
-
-            var existingPermissionClaims =
-                existingClaims
-                .Where(x => x.Type == "Permission")
-                .ToList();
-
-            var selectedPermissionSet =
-                selectedPermissions.ToHashSet(
-                    StringComparer.Ordinal);
-
-            // ======================================
-            // 9. Calculate Claims To Remove
-            // ======================================
-
-            // Remove:
-            // - Unselected permissions
-            // - Unauthorized permissions
-            // - Any previously assigned
-            //   DeveloperOnly permission
-
-            var claimsToRemove =
-                existingPermissionClaims
-                .Where(x =>
-                    !allowedPermissions.Contains(x.Value) ||
-                    !selectedPermissionSet.Contains(x.Value))
-                .ToList();
-
-            // ======================================
-            // 10. Calculate Claims To Add
-            // ======================================
-
-            var existingPermissionSet =
-                existingPermissionClaims
-                .Select(x => x.Value)
-                .ToHashSet(StringComparer.Ordinal);
-
-            var claimsToAdd =
-                selectedPermissionSet
-                .Except(existingPermissionSet)
-                .ToList();
-
-            // ======================================
-            // 11. Remove Obsolete Claims
-            // ======================================
-
-            foreach (var claim in claimsToRemove)
-            {
-                var result =
-                    await _roleManager.RemoveClaimAsync(
-                        role,
-                        claim);
-
-                if (!result.Succeeded)
-                {
-                    var errors = string.Join(
-                        " | ",
-                        result.Errors.Select(
-                            x => x.Description));
-
-                    throw new InvalidOperationException(
-                        $"Remove permission failed: {errors}");
-                }
-            }
-
-            // ======================================
-            // 12. Add Selected Claims
-            // ======================================
-
-            foreach (var permission in claimsToAdd)
-            {
-                var result =
-                    await _roleManager.AddClaimAsync(
-                        role,
-                        new System.Security.Claims.Claim(
-                            "Permission",
-                            permission));
-
-                if (!result.Succeeded)
-                {
-                    var errors = string.Join(
-                        " | ",
-                        result.Errors.Select(
-                            x => x.Description));
-
-                    throw new InvalidOperationException(
-                        $"Add permission failed: {errors}");
-                }
-            }
-
-            // ======================================
-            // 13. Success
-            // ======================================
-
-            TempData["SuccessMessage"] =
-                "دسترسی‌های نقش با موفقیت به‌روزرسانی شد.";
-
+            TempData["SuccessMessage"] = "دسترسی‌های نقش با موفقیت به‌روزرسانی شد.";
             TempData["PermissionsUpdated"] = true;
-
             return RedirectToAction(nameof(Index));
+        }
+
+        private IActionResult PermissionFormError()
+        {
+            TempData["ErrorMessage"] = "اطلاعات فرم دسترسی‌ها ناقص یا نامعتبر است. هیچ تغییری ثبت نشد.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<bool> IsCurrentDeveloperAsync()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            return user != null && user.IsActive && await _userManager.IsInRoleAsync(user, Constants.SystemRoles.Developer);
+        }
+
+        private void AuditRole(string operation, int roleId)
+        {
+            try { _logger.LogInformation("Role operation {Operation}. ActorId: {ActorId}; RoleId: {RoleId}", operation, _userManager.GetUserId(User), roleId); }
+            catch { /* Logging must not alter a committed result. */ }
         }
     }
 }

@@ -19,11 +19,6 @@ namespace Gbook.Application.Interfaces.Services
         Task<ServiceResult<AdminLoginStepOneResponseDto>> InitiateAdminLoginAsync(AdminLoginStepOneRequestDto request);
         Task<ServiceResult<AuthResponseDto>> CompleteAdminLoginAsync(AdminLoginStepTwoRequestDto request);
         Task<ServiceResult<bool>> ResendAdminTwoFactorCodeAsync(int userId);
-
-        //Task<ServiceResult<AdminLoginApiResponse>> AdminLoginAsync(AdminLoginRequestDto request);
-        //Task<ServiceResult<AuthResponseDto>> VerifyAdminTwoFactorAsync(VerifyAdminTwoFactorDto request);
-        //Task<ServiceResult<bool>> ResendAdminTwoFactorCodeAsync(int userId);
-
         Task<AuthResponseDto> RefreshTokenAsync(string refreshToken);
         Task<AuthResponseDto> RevokeUserTokensAsync(int userId);
 
@@ -39,5 +34,4 @@ namespace Gbook.Application.Interfaces.Services
         public static ServiceResult<T> Success(T data) => new ServiceResult<T> { IsSuccess = true, Data = data };
         public static ServiceResult<T> Failure(string errorMessage) => new ServiceResult<T> { IsSuccess = false, ErrorMessage = errorMessage };
     }
-
 }

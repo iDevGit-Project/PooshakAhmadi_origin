@@ -9,5 +9,6 @@ namespace Gbook.Infrastructure.Security
     [AttributeUsage(AttributeTargets.Field)]
     public class DeveloperOnlyAttribute : Attribute
     {
+
     }
 }
