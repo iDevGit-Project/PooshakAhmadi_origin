@@ -484,3 +484,150 @@ table.dataTable.table-hover > tbody > tr.even:hover > td {
             line-height: 1.9 !important;
         }
     }
+
+/* Administrator: compact viewports and touch tablets. Keep desktop theme tokens. */
+@media (max-width:1199.98px), (max-width:1366px) and (pointer:coarse) {
+    :is(#kt_app_body, #kt_body) { --pa-gutter: clamp(12px, 2.4vw, 22px); }
+    #kt_app_body :is(.app-main,.app-content,.app-container,.card,.card-header,.card-body,.card-title,.card-toolbar,.row > *,form,.modal-content,.modal-body,.dataTables_wrapper,.tab-pane),
+    #kt_body :is(.flex-root,.flex-column,form,.fv-row) { min-width: 0; }
+    #kt_app_main .app-container { padding-inline: var(--pa-gutter) !important; }
+    #kt_app_body :is(.card-header,.card-title,.card-toolbar,.modal-header,.modal-footer,#kt_app_toolbar_container,.card-footer) {
+        flex-wrap: wrap; gap: .65rem; height: auto; min-height: 0;
+    }
+    #kt_app_body :is(.card-title,.card-label,.card-toolbar,.card-header > *, .modal-title,.page-title,.alert, .alert > div,.form-label,.form-text,.validation-summary-errors,.field-validation-error,.badge:not(.badge-circle),.pa-news,.pa-board > *) {
+        min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal;
+    }
+    #kt_app_body :is(.card-toolbar,.card-title) > :is(div,input,select,.btn) {max-width:100% !important;min-width:0 !important}
+    #kt_app_body :is(.card-header,.card-body,.modal-body, .card-footer) :is(.form-control,.form-select,textarea,input[type=file],.select2-container,.input-group) {max-width:100%; min-width:0}
+    #kt_app_body :is(.card-body,.modal-body,.tab-pane) img:not(.symbol img) {max-width:100%}
+    #kt_app_body :is(.card-body,.modal-body) pre {max-width:100%;overflow:auto}
+    #kt_app_body .select2-container {max-width:100% !important}
+    #kt_app_body .select2-container .select2-selection__rendered {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    #kt_app_body .select2-results__option {overflow-wrap:anywhere;white-space:normal}
+    #kt_app_body .select2-results__options {max-height: min(45dvh, 20rem)}
+    #kt_app_body .modal-dialog {max-width:calc(100% - 1.5rem);width:min(var(--bs-modal-width, 100%), calc(100% - 1.5rem));margin-inline:auto}
+    #kt_app_body .modal-header {flex-wrap:nowrap; padding:1.15rem}
+    #kt_app_body .modal-header .btn-icon {flex-shrink:0}
+    #kt_app_body .modal-body {padding:1.15rem; overflow-wrap:anywhere}
+    #kt_app_body .modal-footer {padding:.85rem}
+    #kt_app_body .modal-dialog-scrollable .modal-body {overflow-y:auto;overscroll-behavior:contain}
+    #kt_app_body :is(.table-responsive,.table-responsive-lg,.dataTables_scrollBody,#table-container) {
+        max-width:100%; min-width:0; overflow-x:auto; overscroll-behavior-x:contain;
+        -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+    }
+    #kt_app_body #table-container:has(.table-responsive) {overflow:visible}
+    #kt_app_body :is(.table-responsive,.dataTables_scrollBody) table {width:100%;min-width:100%}
+    #kt_app_body :is(.table-responsive,.dataTables_scrollBody) :is(td,th) {vertical-align:middle;line-height:1.75;word-break:normal;overflow-wrap:normal}
+    #kt_app_body :is(.table-responsive,.dataTables_scrollBody) th {white-space:nowrap}
+    #kt_app_body .dataTables_wrapper :is(.row,.pagination), #kt_app_body .pagination {flex-wrap:wrap;row-gap:.4rem}
+    #kt_app_body :is(.btn:not(.btn-icon),.input-group-text,.nav-link) {white-space:normal;overflow-wrap:anywhere;line-height:1.65}
+    #kt_app_body :is(.card-footer,.modal-footer,form .d-flex:has(> .btn + .btn)) {flex-wrap:wrap;row-gap:.65rem}
+    #kt_app_body :is(.card-body,.card-header,.modal,.card-footer,#kt_app_toolbar_container) .btn:not([data-kt-image-input-action]),
+    #kt_app_body :is(.form-control:not(textarea),.form-select,.select2-selection--single,.page-link),#kt_body :is(.btn,.form-control) {min-height:42px}
+    #kt_app_body :is(.card-body,.card-header,.modal,#kt_app_toolbar_container) .btn-icon:not([data-kt-image-input-action]), #kt_app_sidebar_mobile_toggle {min-width:42px;min-height:42px}
+    #kt_app_body .menu-sub-dropdown {max-width:calc(100vw - 1.5rem);max-height:78dvh;overflow-y:auto}
+    #kt_app_body .menu-sub-dropdown .menu-link {min-height:42px}
+    #kt_app_body .pa-board {grid-template-columns:minmax(0,1fr)}
+    #kt_app_body :is(.pa-news,#pa-topics) summary {min-height:44px}
+    #kt_app_body #pa-arrival {bottom:max(1rem,env(safe-area-inset-bottom));max-height:70dvh;overflow:auto}
+    #kt_app_body #pa-arrival button {min-width:40px;min-height:40px}
+    #kt_app_body :is(input,textarea,select,summary,button,a) {scroll-margin-block:6rem 3rem}
+    #kt_body .w-lg-500px {width:100% !important;max-width:500px; padding:var(--pa-gutter) !important}
+    #kt_body .flex-lg-row-fluid.p-10 {padding:var(--pa-gutter) !important}
+}
+@media (max-width:991.98px) {
+    #kt_app_body #kt_app_sidebar {max-width:calc(100vw - 2.5rem) !important; height:100dvh}
+    #kt_app_sidebar .app-sidebar-secondary {min-width:0;flex-shrink:1}
+    #kt_app_body #kt_app_sidebar_mobile_toggle {cursor:pointer}
+    #kt_app_body #kt_app_header_container {padding-inline:1rem}
+    #kt_app_body #kt_app_toolbar_container {row-gap:.45rem}
+    #kt_app_body #kt_app_footer {padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+    #kt_app_body .modal-dialog {margin-block:.75rem}
+}
+/* Two-column forms can have less than 300px per field next to the tablet sidebar. */
+@media (max-width:1199.98px), (max-width:1366px) and (pointer:coarse) {
+    #kt_app_body .input-group:has(> .input-group-text:first-child) {
+        flex-wrap:wrap !important;gap:.45rem;align-items:stretch;
+    }
+    #kt_app_body .input-group:has(> .input-group-text:first-child) > :is(.input-group-text:first-child,.form-control,.form-select,.select2-container,.field-validation-error,.btn) {
+        flex:1 1 100%;width:100% !important;min-width:0 !important;max-width:100%;margin-inline:0 !important;
+        border-radius:var(--bs-border-radius,.475rem) !important;
+    }
+    #kt_app_body .input-group > .input-group-text:first-child {white-space:normal;justify-content:flex-start}
+    #kt_app_body .input-group:has(> .input-group-text:first-child) > .btn {justify-content:center;white-space:normal !important}
+}
+@media (max-width:767.98px), (min-width:992px) and (max-width:1100px) {
+    #kt_app_body .card > :is(.card-header:not(.px-0),.card-body:not(.p-0,.p-2),.card-footer) {padding-inline:var(--pa-gutter) !important}
+    #kt_app_body .card > .card-body:not(.p-0,.p-2) {padding-block:1.1rem !important}
+    #kt_app_body .card-header.pt-50 {padding-top:1rem !important}
+    #kt_app_body .card-header :is(.card-title,.card-toolbar) {margin-inline:0; flex-wrap:wrap !important}
+    #kt_app_body .card-header .card-title {margin-block:.5rem}
+    #kt_app_body .card-header .card-toolbar {margin-block:.25rem}
+    #kt_app_body .card-header :is(.product-search-box,div:has(> input.form-control)) {width:100% !important;flex:1 1 100%}
+    #kt_app_body .card-header input.form-control {width:100% !important;max-width:100% !important}
+    #kt_app_body :is(.modal-body,.card-body) .row {--bs-gutter-x:1rem}
+    #kt_app_body :is(.modal-body,.card-body) .nav {flex-wrap:wrap}
+    #kt_app_body .modal-body .p-10 {padding:1rem !important}
+    #kt_app_body .modal-body :is(.px-10,.px-lg-15) {padding-inline:.5rem !important}
+    #kt_app_body .modal-body .mb-10 {margin-bottom:1.3rem !important}
+    #kt_app_body :is(.card-header,.card-footer,.modal-footer) .btn:not(.btn-icon) {padding-inline:.85rem !important}
+    #kt_app_body .card-header .card-toolbar > .btn:not(.btn-icon) {flex:1 1 auto}
+    #kt_app_body .dataTables_wrapper :is(.dataTables_info,.dataTables_length,.dataTables_paginate) {text-align:center !important}
+    #kt_app_body .dataTables_wrapper .pagination {justify-content:center !important}
+    #kt_app_body :is(.table-responsive,.dataTables_scrollBody) :is(th,td) {padding-inline:.65rem !important}
+    #kt_app_body #kt_app_toolbar_container > .d-flex {flex-wrap:wrap;max-width:100%}
+    #kt_app_body #pa-arrival {width:calc(100% - 1.5rem);left:.75rem;padding:1rem;gap:.6rem}
+}
+@media (max-width:575.98px) {
+    #kt_app_body :is(.modal-footer,.card-footer) > .btn:not(.btn-icon) {margin-inline:0 !important;flex:1 1 9rem}
+    #kt_app_body :is(.card-title,.card-header,.modal-title) .badge:not(.badge-circle) {display:inline-block;line-height:1.7}
+    #kt_app_body .card-header .card-toolbar {width:100%;gap:.55rem !important}
+    #kt_app_body #kt_app_footer .app-container {gap:.6rem;text-align:center}
+    #kt_app_body .swal2-popup {max-width:calc(100vw - 2rem)}
+}
+@media (pointer:coarse) and (max-width:1366px) {
+    :is(#kt_app_body,#kt_body) :is(input.form-control,select.form-select,textarea.form-control,.select2-search__field) {font-size:16px !important}
+}
+
+@media (max-width:1199.98px), (max-width:1366px) and (pointer:coarse) {
+    #kt_body #otp-inputs {flex-wrap:nowrap !important;gap:clamp(3px,1vw,8px);direction:ltr}
+    #kt_body #otp-inputs input {flex:1 1 0;min-width:0;width:100% !important;max-width:60px;height:clamp(44px,12vw,60px) !important;margin-inline:0 !important;padding-inline:0 !important}
+    #kt_body .form img {max-width:100%;height:auto}
+    #kt_app_body :is(.dataTables_wrapper > .row,.modal-body form > .row) {margin-inline:0}
+    #kt_app_body .dataTables_wrapper > .row > * {padding-inline:0}
+    #kt_app_body .card-body .form-check {min-height:40px;align-items:center}
+    #kt_app_body .form-check-input {flex-shrink:0}
+    #kt_app_body .form-check-label {min-width:0;white-space:normal;overflow-wrap:anywhere}
+    #kt_app_body .card-body:has(> #roles_table) {overflow-x:auto}
+    #kt_app_body .card-body .btn-group {max-width:100%;flex-wrap:wrap}
+    #kt_app_body .table-responsive td:has(> .btn-icon) {white-space:nowrap}
+    #kt_app_body .table-responsive:has(> table) {scroll-padding-inline:1rem}
+    #kt_app_body .table-responsive :is(.btn-icon,.btn-sm) {touch-action:manipulation}
+    #kt_app_body .modal-content .modal-body :is(.row,.d-flex) > * {min-width:0}
+}
+@media (max-width:575.98px) {
+    #kt_app_body #roles_table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:.5rem}
+    #kt_app_body #roles_table :is(thead,tbody) {display:block}
+    #kt_app_body #roles_table {display:block}
+    #kt_app_body #roles_table :is(th,td) {white-space:normal;overflow-wrap:anywhere;padding-block:.5rem}
+    #kt_app_body #roles_table tr > :last-child {grid-column:1/-1}
+    #kt_app_body #roles_table thead tr > :last-child {position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0}
+    #kt_app_body #roles_table td:last-child {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+    #kt_app_body #roles_table td:last-child form {margin:0}
+    #kt_app_body .card-header .card-title:has(input.form-control) {width:100%}
+    #kt_app_body .card-header .card-toolbar .btn {margin-inline:0 !important}
+    #kt_app_body .card-header .card-title .card-label {line-height:1.75}
+    #kt_app_body .dataTables_wrapper .dataTables_length select {min-width:4.5rem !important}
+    #kt_app_body #kt_app_toolbar_container .page-heading {line-height:1.65;overflow-wrap:anywhere}
+    #kt_app_body #kt_app_toolbar_container .page-desc {padding-top:0 !important}
+}
+@media (min-width:1200px) and (max-width:1366px) {
+    #kt_app_body .input-group.flex-nowrap:has(> .select2-container) > .select2-container {min-width:0 !important;flex:1 1 0 !important}
+}
+@media (max-height:500px) and (orientation:landscape) and (max-width:1199.98px) {
+    #kt_app_body .modal-dialog {margin-block:.5rem}
+    #kt_app_body .modal-content :is(.modal-header,.modal-footer) {padding-block:.65rem}
+    #kt_app_body .menu-sub-dropdown {max-height:calc(100dvh - 2rem)}
+    #kt_app_body .app-sidebar-logo {display:none !important}
+    #kt_app_body #kt_app_sidebar_secondary_menu_wrapper {max-height:calc(100dvh - 2rem);overflow-y:auto}
+}

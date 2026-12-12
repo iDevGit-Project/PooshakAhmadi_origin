@@ -40,6 +40,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Content Remove="App_Data/DashboardUpdates/**" />
 		<Folder Include="App_Data\DBBackups\" />
 		<Folder Include="Areas\Administrator\Data\" />
 		<Folder Include="Areas\Administrator\Views\Shared\Components\" />

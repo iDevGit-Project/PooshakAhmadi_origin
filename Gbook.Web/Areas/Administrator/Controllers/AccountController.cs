@@ -138,6 +138,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             if (result.Succeeded)
             {
                 _logger.LogInformation("User logged in.");
+                TempData["PanelArrival"] = true;
                 return RedirectToLocal(returnUrl);
             }
             if (result.IsLockedOut)

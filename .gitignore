@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Published dashboard notices (local application data)
+/Gbook.Web/App_Data/DashboardUpdates/

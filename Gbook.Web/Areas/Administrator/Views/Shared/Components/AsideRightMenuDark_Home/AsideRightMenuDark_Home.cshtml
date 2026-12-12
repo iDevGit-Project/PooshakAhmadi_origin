@@ -22,7 +22,7 @@
 		<span class="menu-bullet">
 			<span class="bullet bullet-dot"></span>
 		</span>
-		<span class="menu-title">برندها / انتشارات</span>
+		<span class="menu-title">برندها</span>
 	</a>
 	<!--end:menu link-->
 	<!--begin:menu link-->
@@ -49,14 +49,17 @@
 		<span class="menu-title">مدیریت محصولات</span>
 	</a>
 	<!--end:menu link-->
+	@if (User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer))
+	{
 	<!--begin:menu link-->
 	<a class="menu-link" href="/Administrator/Role/Index" data-loader-text="در حال دریافت لیست نقش های کاربران...">
 		<span class="menu-bullet">
 			<span class="bullet bullet-dot"></span>
 		</span>
-		<span class="menu-title">مدیریت پروفایل کاربری</span>
+		<span class="menu-title">مدیریت نقش‌ها</span>
 	</a>
 	<!--end:menu link-->
+	}
 </div>
 <!--end:menu item-->
 <!--end:Menu item-->

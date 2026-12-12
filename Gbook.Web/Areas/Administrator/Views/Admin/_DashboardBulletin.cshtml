@@ -1,0 +1,82 @@
+﻿@using Gbook.Domain.Common
+@using Gbook.Web.Areas.Administrator.Models
+@model DashboardBulletin
+@{
+    var publisher = User.IsInRole(SystemRoles.Developer);
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("fa-IR");
+    string Audience(string role) => role switch { "admin" => "فقط مدیران", "super" => "فقط مدیران ارشد", "developer" => "فقط توسعه‌دهنده", _ => "همهٔ مدیران" };
+}
+<section class="pa-news card shadow-sm p-6" aria-labelledby="pa-news-title">
+    <h2 id="pa-news-title" class="fs-4 fw-bold mb-5">@(publisher ? "مدیریت اطلاعیه‌های پنل" : "تازه‌های پنل")</h2>
+    @if (publisher)
+    {
+        <details class="mb-5">
+            <summary>انتشار به‌روزرسانی جدید</summary>
+            <form method="post" asp-area="Administrator" asp-controller="Admin" asp-action="PublishUpdate" data-admin-loading="true" class="py-4">
+                <label for="pa-audience" class="form-label">مخاطب</label>
+                <select id="pa-audience" name="Audience" required class="form-select mb-4">
+                    <option value="">انتخاب مخاطب</option>
+                    <option value="all">همهٔ مدیران</option>
+                    <option value="admin">فقط Admin</option>
+                    <option value="super">فقط SuperAdmin</option>
+                    <option value="developer">فقط Developer</option>
+                </select>
+                <label for="pa-title" class="form-label">عنوان تغییر</label>
+                <input id="pa-title" name="Title" class="form-control mb-4" required minlength="3" maxlength="80" />
+                <label for="pa-message" class="form-label">چه چیزی تغییر کرده و مدیر چه کاری باید انجام دهد؟</label>
+                <textarea id="pa-message" name="Message" class="form-control mb-3" rows="4" required minlength="5" maxlength="600"></textarea>
+                <p class="text-gray-700">حداکثر ۶۰۰ نویسه. اطلاعات مشتری، رمز و یادداشت داخلی وارد نکنید.</p>
+                <button class="btn btn-primary btn-sm" type="submit">انتشار در پیشخوان</button>
+            </form>
+        </details>
+    }
+    @if (Model.ReadError)
+    {
+        <p role="alert">خواندن برخی اطلاعیه‌ها ممکن نشد.</p>
+    }
+    <div class="pa-feed">
+        @foreach (var item in Model.Items)
+        {
+            <article id="notice-@item.Id" tabindex="-1">
+                <small>@item.Published.ToLocalTime().ToString("yyyy/MM/dd", culture) @(publisher ? " · " + Audience(item.Audience) : "")</small>
+                <h3>@item.Title</h3>
+                <p dir="auto">@item.Message</p>
+                @if (publisher)
+                {
+                    <details>
+                        <summary>برداشتن از پیشخوان</summary>
+                        <form asp-area="Administrator" asp-controller="Admin" asp-action="WithdrawUpdate" method="post">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <button type="submit" class="btn btn-light-danger btn-sm">تأیید بایگانی اطلاعیه</button>
+                        </form>
+                    </details>
+                }
+            </article>
+        }
+        @if (!publisher)
+        {
+            <article>
+                <small>۱۴۰۵/۰۹/۲۱ · راهنمای جدید</small>
+                <h3>مسیر هر کار را در پیشخوان پیدا کنید</h3>
+                <p>موضوعی مانند «تنوع» یا «انبار» را در راهنما جست‌وجو کنید. با باز کردن هر عنوان، توضیح کوتاه و پیوند همان بخش را می‌بینید.</p>
+            </article>
+            @if (User.IsInRole(SystemRoles.SuperAdmin))
+            {
+                <article>
+                    <small>۱۴۰۵/۰۹/۲۱ · تنظیمات</small>
+                    <h3>دسترسی سریع به تنظیمات فروشگاه</h3>
+                    <p>برای بررسی اطلاعات تماس و نشان‌های فروشگاه، منوی حساب را باز کنید و «تنظیمات فروشگاه» را بزنید.</p>
+                </article>
+            }
+            <article>
+                <small>۱۴۰۵/۰۹/۲۱ · سفارش‌ها</small>
+                <h3>آمار سفارش‌ها به‌روز شد</h3>
+                <p>پیشخوان تعداد سفارش‌های ثبت‌شده را نشان می‌دهد. اگر تعداد صفر باشد، نمودار نمایش داده نمی‌شود.</p>
+            </article>
+        }
+        else if (!Model.Items.Any() && !Model.ReadError)
+        {
+            <p class="mb-0 text-gray-700">هنوز اطلاعیه‌ای از این فرم منتشر نشده است.</p>
+        }
+    </div>
+</section>

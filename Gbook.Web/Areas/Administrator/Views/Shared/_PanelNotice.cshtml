@@ -1,0 +1,61 @@
+@using Gbook.Web.Areas.Administrator.Models
+@using System.Security.Claims
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Host
+@{
+    var account = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    if (string.IsNullOrEmpty(account)) return;
+    var bulletin = ViewData["Bulletin"] as DashboardBulletin
+        ?? DashboardBulletin.Read(DashboardBulletin.Folder(Host.ContentRootPath), User);
+    var notices = bulletin.ForNotification(User).Select(x => new { id = x.Id, title = x.Title }).ToArray();
+    if (notices.Length == 0) return;
+    var scope = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(account)));
+}
+<style>
+#pa-arrival{position:fixed;bottom:1.4rem;left:1.4rem;width:min(26rem,calc(100vw - 2.8rem));z-index:1060;background:linear-gradient(120deg,#102740,#095750);color:white;box-shadow:0 12px 35px #052d4040;border:1px solid #ffffff30;border-radius:1.25rem;padding:1.2rem;gap:1rem;align-items:flex-start}
+#pa-arrival:not([hidden]){display:flex}
+#pa-arrival svg{flex:none;padding:.65rem;background:#b8f5de;color:#064c48;border-radius:50%}
+#pa-arrival strong{color:#aff4da}
+#pa-arrival p{margin:.45rem 0 .85rem;overflow-wrap:anywhere;line-height:1.8}
+#pa-arrival a{color:white;border-bottom:1px solid #aff4da;font-weight:600}
+#pa-arrival button{margin-inline-start:auto;color:white;background:transparent;border:0;font-size:1.6rem;line-height:1.25;padding:0 .45rem}
+#pa-arrival :focus-visible,.pa-feed article:target{outline:2px solid #31bc99;outline-offset:-2px}
+@@media(prefers-reduced-motion:no-preference){#pa-arrival:not([hidden]){animation:paRise .32s ease-out}}
+@@keyframes paRise{from{opacity:0;transform:translateY(14px)}}
+</style>
+<aside id="pa-arrival" dir="rtl" hidden aria-label="اعلان تازه‌های پنل">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 20q2 3 4 0"/><circle cx="18" cy="5" r="4" fill="#ffce72"/>
+    </svg>
+    <div><div role="status" aria-live="polite"><strong></strong><p dir="auto"></p></div>
+        <a asp-area="Administrator" asp-controller="Admin" asp-action="Index">مشاهده در پیشخوان ←</a>
+    </div>
+    <button type="button" aria-label="بستن اعلان">×</button>
+</aside>
+<script>
+(() => {
+    const box = document.getElementById('pa-arrival');
+    const items = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(notices));
+    const key = 'pa:shown:v1:@scope';
+    let storage, seen = new Set();
+    for (const name of ['localStorage', 'sessionStorage']) {
+        try {
+            const candidate = window[name];
+            const ids = JSON.parse(candidate.getItem(key) || '[]');
+            if (Array.isArray(ids)) seen = new Set(ids);
+            storage = candidate;
+            break;
+        } catch {}
+    }
+    const fresh = items.filter(item => !seen.has(item.id));
+    if (!fresh.length) return;
+    const link = box.querySelector('a');
+    link.hash = 'notice-' + fresh[0].id;
+    const close = () => { box.hidden = true; };
+    box.querySelector('button').addEventListener('click', close);
+    link.addEventListener('click', close);
+    box.hidden = false;
+    box.querySelector('strong').textContent = fresh.length.toLocaleString('fa-IR') + ' اطلاعیهٔ جدید دارید';
+    box.querySelector('p').textContent = fresh[0].title;
+    try { storage?.setItem(key, JSON.stringify(items.map(item => item.id))); } catch {}
+})();
+</script>

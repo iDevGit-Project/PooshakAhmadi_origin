@@ -59,7 +59,7 @@ namespace Gbook.Web.Areas.Administrator.Models
         // برای نمایش لیست کشویی دسته‌بندی‌ها در ویو
         public IEnumerable<SelectListItem> Categories { get; set; } = new List<SelectListItem>();
 
-        [Required(ErrorMessage = "انتخاب ناشر / برند الزامی است")]
+        [Required(ErrorMessage = "انتخاب برند الزامی است")]
         public int BrandId { get; set; }
         public IEnumerable<SelectListItem> Brands { get; set; } = new List<SelectListItem>(); // برای دراپ‌داون برندها
     }

@@ -1,0 +1,36 @@
+# Known issues | خطاهای باز و بدهی فنی
+
+| شناسه | مسئله | شدت/وضعیت | اقدام |
+|---|---|---|---|
+| PRD-FIX-01 | toggleDigitalSection is not defined؛ بخش دیجیتال قبلاً غیرفعال و فراخوانی قدیمی باقی مانده | P0؛ Fix code provided | FIX.02 و Runtime |
+| PRD-FIX-02 | 404 `/uploads/products/...webp` | P1؛ باز | وجود فایل، URL و static root؛ تصویر قدیمی بدون حذف رکورد؛ اصلاح فقط با شاهد |
+| PRD-FIX-03 / DASH-FIX-01 | Avatar نسبی با prefix Administrator | P1؛ نتیجه رفع قطعی نیست | partial مشترک، root-relative/Url.Content؛ نام واقعی |
+| PRD-FIX-04 | تأخیر پیش از File Dialog | P1؛ Fix code provided | یک input native، بدون JS click/loader؛ اگر ادامه داشت Windows/Browser و مسیر شبکه بررسی شود |
+| PRD-FIX-05 / DASH-FIX-02 | BrowserLink unload violation | P3؛ محیط توسعه | Disable Browser Link در VS در صورت نیاز؛ تضعیف security policy ممنوع |
+| PPV | Runtime نهایی B.3 | P0؛ باز | QA C |
+| PVM-DB01 | unique default در DB | P2؛ فاز دوم | بررسی قیود روی DB test؛ بدون migration خودکار |
+| PVM-E02 / PVM-S03 | نرمال‌سازی فارسی و SKU collation | P2 | حفظ قرارداد فعلی، بررسی بعدی |
+| PVM-C07 | جزئیات کامل رزرو و موجودی در UI | P2 | تست خاص رزرو هنوز مستقل تأیید نشده |
+| PVM-TD01/02/03 | Strongly typed ViewModel به جای ViewData؛ تفکیک permission SKU؛ حذف comment | P2 | به تعویق افتاده |
+| QA-01..04 | concurrency، SQL constraints، reservation/assignment خاص، تاریخچه قیمت | P2/Unknown | SQL و Runtime مستقل نیازمند تست؛ پیام موفقیت اثبات رکورد نیست |
+| UMG-S01..09 / RMG-S01..08 | نقش stale، pagination، rate limit، حساب ثابت، نشست، فایل، transaction، فرم ناقص، audit | B.5 UI تأیید؛ لبه‌ها نامشخص | ZIP را با repo تطبیق؛ تکرار ممیزی کامل ممنوع |
+| PER-S03..08 / CPF-S01..03 | اتصال Handler، DeveloperOnly، unknown policy و claims | B.5 UI تأیید؛ regression مهم | کنترل direct URL در E؛ JWT allowlist در AuthService FIX.01 حذف و به runtime واگذار شد |
+| AUTH-S01..06 / ACC-S01..07 | ابطال نشست، JWT، rate limit، MFA، تغییر رمز، enumeration | بخشی اصلاح گزارش‌شده؛ تست تخصصی باز | Cookie/JWT و تغییر رمز حساب واقعی آزمون نشده؛ Production gate |
+| ATS-S01..16 | OTP، نقش SuperAdmin، logging، rotation، reset purpose، SMS | اصلاح B5 گزارش‌شده؛ API runtime مستقل باز | تست API هنگام StoreFront؛ مسیر عمومی recovery موقتاً بسته؛ 2FA پنل غیرفعال |
+| PRF-S01..03 | مالکیت پروفایل، EmailConfirmed و validation | نامشخص | caller و DTO واقعی؛ فقط هنگام کار مرتبط |
+| SEED-S01..05 | Seed مجدد grants، legacy claims، config حساب، atomic bootstrap، MFA | عملیاتی/P2 | Seed off؛ هیچ اجرای مجدد برای دمو |
+| JWT refresh | تمدید مدیریتی در FIX.01 رد می‌شود، session_version، token plaintext | تغییر عمدی بسته؛ API client سازگاری نامشخص | دمو مدیر Cookie؛ تست StoreFront؛ hash/family/replay فاز دوم |
+| UI naming | باقی‌مانده کتاب/ناشر/GBooks و placeholders قالب | P1 | اصلاح صرفاً متن UI، بدون rename schema |
+| Pricing decimal | log تاریخی خطای Decimal برای 9999999999999999.99 | Unknown وضعیت جاری | تست culture و decimal روی مسیر مرتبط؛ قیمت SKU دو اعشار قبلاً تأیید |
+| SQL backup | audit تخصصی منتقل به فاز دوم | P2 | Backup عملی Release با مجوز همچنان لازم |
+| Business rules | اعداد و ترکیب پک، عمده، شرایط تخفیف، ارسال و درگاه | Unknown؛ P0 برای جریان خرید | استخراج از قرارداد/سورس؛ از نمونه‌ها استفاده نشود |
+
+بسته B.5 رفتار profile upload را با AntiForgery یا کنترل Same-Origin گزارش کرده است؛ این تصمیم جایگزین تضمین CSRF کامل نیست. پیش از Production اعتبارسنجی واقعی و endpointهای فعال را تست کن. مسیر تغییر رمز واقعی و reset اختصاصی در آزمون‌های دمو تغییر داده نشدند. هیچ نقصی که فقط احتمال بوده به عنوان exploit اثبات‌شده ثبت نشده است.
+
+## بازبینی D.14.9-F در ۱۴۰۵/۰۹/۲۱
+
+- وضعیت جدید بر گزارش تاریخی بالا مقدم است. انتخاب تصویر و حفظ نام هنگام انصراف تأیید شد. تصویر اصلی محصول ۱ موجود است و در صفحات بررسی‌شده تصویر خراب دیده نشد.
+- DEMO-07 در فرم Product/Edit.cshtml خط ۴۹ عبارت «عنوان کتاب» باقی مانده است. متن نمایشی در بازبینی برند اصلاح شود.
+- DEMO-08 نمایش حالت بدون سفارش تأیید شد. نمودار دارای سفارش، اجرای واقعی OTP و آزمون روی دستگاه فیزیکی هنوز تأیید نشده‌اند.
+- سابقه نمایش اعلان به حساب و مرورگر وابسته است. حذف داده مرورگر یا تغییر دستگاه می‌تواند باعث نمایش دوباره شود.
+- کنترل پشتیبان SQL انجام شد. بازیابی واقعی در دیتابیس جداگانه آزمایش نشده است.

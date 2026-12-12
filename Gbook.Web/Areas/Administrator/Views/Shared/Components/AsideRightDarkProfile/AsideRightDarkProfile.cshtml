@@ -24,7 +24,7 @@
 <div class="cursor-pointer symbol symbol-40px symbol-circle"
 	 data-kt-menu-trigger="{default: 'click', lg: 'hover'}" data-kt-attach="parent"
 	 data-kt-menu-placement="right-end">
-	<img src="~/Admin/assets/media/logos/logo.png" alt="لوگوی جی بوک" />
+	<img src="~/Admin/assets/media/logos/logo.png" alt="لوگوی پوشاک احمدی" />
 </div>
 <!--begin::کاربر account menu-->
 <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-800 menu-state-bg menu-state-color fw-semibold py-4 fs-6 w-275px"
@@ -34,7 +34,7 @@
 		<div class="menu-content d-flex align-items-center px-3">
 			<!--begin::avatar-->
 			<div class="symbol symbol-50px me-5">
-				<img alt="لوگوی جی بوک" src="~/Admin/assets/media/logos/logo.png" />
+				<img alt="لوگوی پوشاک احمدی" src="~/Admin/assets/media/logos/logo.png" />
 			</div>
 			<!--end::avatar-->
 			<!--begin::کاربرname-->
@@ -118,11 +118,14 @@
 	<!--begin::Change Language menu item-->
 	<!--end::Change Language menu item-->
 	<!--begin::menu item-->
+	@if (User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer) || User.IsInRole(Gbook.Domain.Common.SystemRoles.SuperAdmin))
+	{
 	<div class="menu-item px-5 my-1">
-		<a href="#" class="menu-link px-5">
-			تنظیمات سیستم
+		<a asp-area="Administrator" asp-controller="SiteSettings" asp-action="Index" class="menu-link px-5">
+			تنظیمات فروشگاه
 		</a>
 	</div>
+	}
 	<!--end::menu item-->
 	<!--begin::menu item-->
 	<div class="menu-item px-5">

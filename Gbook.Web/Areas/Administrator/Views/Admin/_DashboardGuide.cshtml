@@ -1,0 +1,83 @@
+﻿@using Gbook.Domain.Common
+@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Access
+@{
+    var super = User.IsInRole(SystemRoles.SuperAdmin);
+    async Task<bool> Can(string policy) => (await Access.AuthorizeAsync(User, policy)).Succeeded;
+    var products = await Can(Permissions.Products.Index);
+    var steps = new List<(string Title, string Text, string Controller, string Action, string Link)>();
+    if (await Can(Permissions.Brands.View))
+        steps.Add(("برند کالا", "ابتدا نام برند را جست‌وجو کنید. برای انتخاب در فرم کالا، برند باید فعال باشد. پیش از ساخت برند جدید، املای نام را بررسی کنید.", "Brand", "Index", "فهرست برندها"));
+    if (await Can(Permissions.Categories.View))
+        steps.Add(("دسته و زیردسته", "گروه اصلی را پیدا کنید. برای نمونه، «پیراهن مردانه» زیرمجموعهٔ «پوشاک مردانه» است. پیش از ثبت کالا، فعال بودن دسته و والد آن را بررسی کنید.", "Category", "Index", "مشاهدهٔ دسته‌ها"));
+    if (products && await Can(Permissions.Products.Create))
+        steps.Add(("ثبت کالای جدید", "نام، نشانی کوتاه، دسته، برند، تصویر و قیمت را به تومان وارد کنید. برای پوشاک، نوع فیزیکی را انتخاب کنید. نوع کالا پس از ثبت قابل تغییر نیست. کالای جدید ابتدا غیرفعال است.", "Product", "Create", "فرم کالای جدید"));
+    if (products && await Can(Permissions.Products.Edit))
+        steps.Add(("ویرایش و تصویر اصلی", "در ردیف محصول، «عملیات محصول» و سپس «ویرایش کالا» را بزنید. برای حفظ تصویر قبلی، فایلی انتخاب نکنید. برای جایگزینی، نام فایل انتخابی را پیش از ذخیره بررسی کنید.", "Product", "Index", "انتخاب محصول"));
+    if (products && await Can(Permissions.ProductPropertyValue.View))
+        steps.Add(("ویژگی‌های توصیفی", "از عملیات محصول، «ثبت ویژگی‌های توصیفی» را باز کنید. «جنس پارچه» عنوان و «نخ پنبه» نمونهٔ مقدار است. هر عنوان را یک بار ثبت کنید. رنگ و سایز قابل فروش در بخش تنوع تعریف می‌شوند.", "Product", "Index", "انتخاب محصول"));
+    if (products && await Can(Permissions.ProductGalleries.View))
+        steps.Add(("گالری تصاویر", "از عملیات محصول، «گالری تصاویر» را انتخاب کنید. ترتیب عکس‌ها و تصویر اصلی را بررسی کنید. برای حذف عکس اصلی گالری، ابتدا عکس دیگری را به‌عنوان کاور انتخاب کنید.", "Product", "Index", "انتخاب محصول"));
+    if (products && await Can(Permissions.Products.Edit))
+        steps.Add(("رنگ، سایز و قیمت هر تنوع", "در «موجودی کالا» برای هر ترکیب رنگ و سایز یک کد یکتای SKU و قیمت مثبت تعریف کنید. ساخت تنوع به کالای غیرفعال نیاز دارد. یک تنوع فعال را پیش‌فرض کنید. کد آرشیوشده را دوباره به کار نبرید.", "Product", "Index", "انتخاب محصول"));
+    steps.Add(("انتخاب انبار", "نام، کد و وضعیت انبار را بررسی کنید. پیش از اتصال تنوع، مطمئن شوید انبار موردنظر فعال است. انبار پیش‌فرض را فقط با هماهنگی مسئول انبار تغییر دهید.", "Warehouse", "Index", "فهرست انبارها"));
+    steps.Add(("موجودی و گردش کالا", "کد تنوع را به انبار وصل کنید. اتصال اولیه با موجودی صفر است. موجودی افتتاحیه را فقط یک بار ثبت کنید. برای تغییرات بعدی از ورود یا خروج و برای پیگیری از گردش موجودی استفاده کنید. موجودی آزاد برابر موجودی واقعی منهای رزرو است.", "WarehouseInventory", "Index", "موجودی انبارها"));
+    if (products && await Can(Permissions.Products.ToggleStatus))
+        steps.Add(("فعال‌سازی محصول", "تصویر، دسته، قیمت، موجودی آزاد و تنوع پیش‌فرض فعال را بررسی کنید. سپس کلید وضعیت ردیف محصول را روشن کنید. فعال‌سازی، تعداد کالا را تغییر نمی‌دهد.", "Product", "Index", "بررسی وضعیت محصولات"));
+    if (await Can(Permissions.Sliders.View))
+        steps.Add(("اسلایدرهای صفحهٔ اصلی", "تصویر و وضعیت نمایش اسلایدر را بررسی کنید. اسلایدر بازیابی‌شده غیرفعال است. پس از بررسی محتوا، در صورت داشتن مجوز آن را فعال کنید.", "Slider", "Index", "فهرست اسلایدرها"));
+    if (super)
+        steps.Add(("تنظیمات فروشگاه", "از منوی حساب، «تنظیمات فروشگاه» را باز کنید. اطلاعات تماس و تصاویر فعلی را بررسی کنید. فقط فایل‌هایی را انتخاب کنید که باید جایگزین شوند. پس از ذخیره، صفحه را دوباره باز کنید.", "SiteSettings", "Index", "تنظیمات فروشگاه"));
+    steps.Add(("پیگیری سفارش‌ها", "در بخش وضعیت سفارش‌ها، تعداد کل و تفکیک وضعیت‌ها را ببینید. اگر سفارشی ثبت نشده باشد، به‌جای نمودار پیام خالی بودن فهرست نمایش داده می‌شود.", "", "", "مشاهدهٔ آمار"));
+    steps.Add(("حساب و خروج امن", "برای تغییر رمز، رمز فعلی و رمز جدید را فقط در فرم حساب وارد کنید. در پایان کار، از منوی حساب «خروج از سیستم» را بزنید. برای دسترسی‌های بیشتر با مسئول پنل هماهنگ کنید.", "Account", "ChangePassword", "تغییر رمز عبور"));
+    string Fa(int n) => string.Concat(n.ToString().Select(c => "۰۱۲۳۴۵۶۷۸۹"[c-'0']));
+}
+<section class="pa-help card shadow-sm" aria-labelledby="pa-help-title">
+    <div class="pa-head">
+        <div><h2 id="pa-help-title">راهنمای کار با پنل</h2><span>@(super ? "مدیر ارشد" : "مدیر") · @Fa(steps.Count) موضوع</span></div>
+        <span class="pa-symbol" aria-hidden="true"><i class="ki-outline ki-book-open fs-1 text-white"></i></span>
+    </div>
+    <div class="p-5">
+        <input type="search" id="pa-guide-search" class="form-control mb-3" aria-label="جست‌وجو در راهنمای پنل" placeholder="جست‌وجو در راهنما، مثلاً موجودی یا قیمت" />
+        <div id="pa-topics">
+            @for (int i = 0; i < steps.Count; i++)
+            {
+                var step = steps[i];
+                <details name="pa-topic">
+                    <summary><span class="pa-num">@Fa(i+1)</span>@step.Title</summary>
+                    <div class="pa-instructions">
+                        <p>@step.Text</p>
+                        @if (step.Controller.Length > 0)
+                        {
+                            <a class="btn btn-sm btn-light-primary" asp-area="Administrator" asp-controller="@step.Controller" asp-action="@step.Action">@step.Link</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sm btn-light-primary" href="#orders-title">@step.Link</a>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
+        <p id="pa-no-match" role="status" hidden>موضوعی پیدا نشد. واژهٔ کوتاه‌تری را امتحان کنید.</p>
+    </div>
+</section>
+<script>
+(() => {
+    const field = document.getElementById('pa-guide-search');
+    const list = document.getElementById('pa-topics');
+    const normalize = s => s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c\u064b-\u065f]/g,'');
+    field.addEventListener('input', () => {
+        const term = normalize(field.value);
+        let matches = 0;
+        for (const topic of list.children) {
+            topic.hidden = !normalize(topic.textContent).includes(term);
+            if (!topic.hidden) matches++;
+            else topic.open = false;
+        }
+        list.scrollTop = 0;
+        document.getElementById('pa-no-match').hidden = matches > 0;
+    });
+})();
+</script>

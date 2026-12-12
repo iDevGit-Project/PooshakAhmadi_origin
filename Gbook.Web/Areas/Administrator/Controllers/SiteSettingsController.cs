@@ -1,4 +1,5 @@
-﻿using Gbook.Domain.Entities;
+﻿using Gbook.Domain.Common;
+using Gbook.Domain.Entities;
 using Gbook.Domain.Interfaces;
 using Gbook.Web.Areas.Administrator.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -7,8 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Gbook.Web.Areas.Administrator.Controllers
 {
     [Area("Administrator")]
-    [Authorize]
-    public class SiteSettingsController : Controller
+    [Authorize(Roles = SystemRoles.Developer + "," + SystemRoles.SuperAdmin)]
+    public class SiteSettingsController : AdminBaseController
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IFileService _fileService;
