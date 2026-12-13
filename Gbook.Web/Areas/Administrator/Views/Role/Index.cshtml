@@ -4,10 +4,11 @@
 @{
     ViewData["Title"] = "مدیریت نقش‌ها";
 
-    // استخراج اطلاعات از Claims کاربر
-    var fullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity?.Name ?? "کاربر جاری";
-    var email = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value ?? "موجود نیست";
-    var userRole = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value ?? "User";
+    var fullName = $"{Model.FirstName} {Model.LastName}".Trim();
+    if (string.IsNullOrEmpty(fullName)) fullName = Model.Username ?? "کاربر جاری";
+    var email = string.IsNullOrWhiteSpace(Model.Email) ? "ثبت نشده" : Model.Email;
+    var userRole = User.IsInRole("Developer") ? "Developer" : User.FindFirst(ClaimTypes.Role)?.Value;
+    var customRoles = Model.Roles.Where(r => !r.IsSystem).ToList();
 
 
     // ترجمه و استایل‌دهی بر اساس نقش
@@ -20,7 +21,7 @@
         _ => "کاربر عادی"
     };
 
-    var roleTitle = User.Claims.FirstOrDefault(c => c.Type == "DisplayName")?.Value ?? roleNameDisplay;
+    var roleTitle = Model.Roles.FirstOrDefault(r => r.Name == userRole)?.DisplayName ?? roleNameDisplay;
     string roleBadgeClass = userRole switch
     {
         "Admin" => "badge-light-success",
@@ -37,7 +38,7 @@
 }
 
 <!--begin::Content-->
-<div id="kt_app_content" class="app-content flex-column-fluid">
+<div id="kt_app_content" class="pa-role-page app-content flex-column-fluid">
     <!--begin::Content container-->
     <div id="kt_app_content_container" class="app-container container-xxl">
 
@@ -49,11 +50,11 @@
                     <!--begin: Pic-->
                     <div class="me-7 mb-4">
                         <form id="kt_profile_image_form" asp-action="UploadProfileImage" asp-controller="Role" method="post" enctype="multipart/form-data">
-                            <div class="image-input image-input-outline symbol symbol-100px symbol-lg-165px symbol-fixed position-relative" data-kt-image-input="true" style="background-image: url('/assets/media/svg/avatars/blank.svg')">
+                            <div class="image-input image-input-outline symbol symbol-100px symbol-lg-165px symbol-fixed position-relative" data-kt-image-input="true" style="background-image: url('/Admin/assets/media/avatars/account.png')">
 
                                 <!-- نمایش تصویر با استفاده از دیتای موجود در مدل -->
                                 <!-- بخش نمایش تصویر -->
-                                <div class="image-input-wrapper" style="width: 165px; height: 165px; background-image: url('@(string.IsNullOrEmpty(Model.UserProfile.CurrentProfileImagePath) ? "/assets/media/avatars/blank.png" : Model.UserProfile.CurrentProfileImagePath)')"></div>
+                                <div class="image-input-wrapper" style="width: 165px; height: 165px; background-image: url('@(string.IsNullOrEmpty(Model.UserProfile.CurrentProfileImagePath) ? "/Admin/assets/media/avatars/account.png" : Model.UserProfile.CurrentProfileImagePath)')"></div>
 
                                 <!-- دایره سبز و انیمیشن اصلاح شده -->
                                 <div class="position-absolute translate-middle bottom-0 start-100 mb-6 z-index-2">
@@ -67,7 +68,7 @@
 
                                 <label class="btn btn-icon btn-circle btn-active-color-primary w-30px h-30px bg-body position-absolute translate-middle start-100 bottom-0 mb-9" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="تغییر تصویر پروفایل">
                                     <i class="ki-duotone ki-pencil fs-7"><span class="path1"></span><span class="path2"></span></i>
-                                    <input type="file" name="profileImage" accept=".png, .jpg, .jpeg" id="profileImageInput" />
+                                    <input type="file" name="profileImage" accept=".png,.jpg,.jpeg,.webp" id="profileImageInput" />
                                     <input type="hidden" name="avatar_remove" />
                                 </label>
                             </div>
@@ -82,19 +83,19 @@
                             <div class="d-flex flex-column">
                                 <!--begin::نام-->
                                 <div class="d-flex align-items-center mb-2">
-                                    <a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">@fullName</a>
+                                    <a href="#kt_tab_user_info" data-profile-link class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">@fullName</a>
                                     <span class="badge @roleBadgeClass ms-2 fs-5 fw-bold">@roleNameDisplay</span>
                                 </div>
                                 <!--end::نام-->
                                 <!--begin::Info-->
                                 <div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
-                                    <a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2">
+                                    <a href="#kt_tab_user_info" data-profile-link class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2">
                                         <i class="ki-outline ki-profile-circle fs-4 me-1"></i>@(userRole == "User" || string.IsNullOrEmpty(userRole) ? "کاربر عادی" : roleTitle)
                                     </a>
-                                    <a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2" style="direction:rtl">
+                                    <a href="#kt_tab_user_info" data-profile-link class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2" style="direction:rtl">
                                         <i class="ki-outline ki-shield-tick fs-4 me-1"></i>@userRole
                                     </a>
-                                    <a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
+                                    <a href="#kt_tab_user_info" data-profile-link class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
                                         <i class="ki-outline ki-sms fs-4 me-1"></i>@email
                                     </a>
                                 </div>
@@ -208,7 +209,7 @@
                                     {
                                         <tr>
                                             <td class="FEN text-start fs-5">@item.Name</td>
-                                            <td>@item.DisplayName</td>
+                                            <td>@item.DisplayName @if (item.IsSuspended) { <span class="badge badge-light-warning">معلق</span> }</td>
                                             <td class="text-end">
                                                 <a asp-action="ManagePermissions" asp-route-id="@item.Id" class="btn btn-sm btn-light-primary fs-6" data-bs-toggle="tooltip" title="مدیریت دسترسی‌ها">
                                                     دسترسی‌ها
@@ -223,6 +224,8 @@
                                                         title="ویرایش نقش">
                                                     <i class="ki-duotone ki-pencil fs-3"><span class="path1"></span><span class="path2"></span></i>
                                                 </button>
+                                @if (!item.IsSystem && item.MemberCount == 0)
+                                {
                                                 <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline">
                                                     <button type="button" class="btn btn-icon btn-bg-light btn-active-color-danger btn-sm delete-btn" data-bs-toggle="tooltip" title="حذف نقش">
                                                         <i class="ki-duotone ki-trash fs-2">
@@ -230,6 +233,7 @@
                                                         </i>
                                                     </button>
                                                 </form>
+                                }
                                             </td>
                                         </tr>
                                     }
@@ -247,9 +251,27 @@
                         <div class="card-title m-0">
                             <h3 class="fw-bold m-0">جزئیات پروفایل</h3>
                         </div>
-                        @* <button type="button" class="btn btn-sm btn-primary align-self-center" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">ویرایش پروفایل</button> *@
+                        <button type="button" class="btn btn-sm btn-primary align-self-center" data-bs-toggle="collapse"
+                                data-bs-target="#pa-edit-profile" aria-controls="pa-edit-profile" aria-expanded="false">ویرایش پروفایل</button>
                     </div>
                     <div class="card-body p-9">
+                        <form asp-action="SaveProfile" method="post" class="collapse mb-7" id="pa-edit-profile">
+                            <div class="row g-4">
+                                <div class="col-md-6"><label class="form-label" for="pa-first">نام</label>
+                                    <input id="pa-first" name="firstName" required maxlength="100" class="form-control" value="@Model.FirstName" autocomplete="given-name" /></div>
+                                <div class="col-md-6"><label class="form-label" for="pa-last">نام خانوادگی</label>
+                                    <input id="pa-last" name="lastName" required maxlength="100" class="form-control" value="@Model.LastName" autocomplete="family-name" /></div>
+                                <div class="col-md-6"><label class="form-label" for="pa-email">ایمیل ارتباطی</label>
+                                    <input id="pa-email" name="email" type="email" dir="ltr" maxlength="256" class="form-control" value="@Model.Email" autocomplete="email" /></div>
+                                <div class="col-md-6"><label class="form-label" for="pa-current">گذرواژهٔ فعلی، فقط برای تغییر ایمیل</label>
+                                    <input id="pa-current" name="currentPassword" type="password" class="form-control" autocomplete="current-password" /></div>
+                            </div>
+                            <p class="text-muted mt-3">تغییر ایمیل، وضعیت تأیید آن را بازنشانی می‌کند و ممکن است نشست‌های دیگر را ببندد.</p>
+                            <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
+                            <button type="reset" class="btn btn-light" data-bs-toggle="collapse" data-bs-target="#pa-edit-profile">لغو</button>
+                        </form>
+                        <div class="row mb-7"><span class="col-lg-4 fw-semibold text-muted">نام کاربری</span>
+                            <div class="col-lg-8"><bdi>@Model.Username</bdi></div></div>
                         <div class="row mb-7">
                             <label class="col-lg-4 fw-semibold text-muted">نام کامل</label>
                             <div class="col-lg-8">
@@ -265,18 +287,18 @@
                         <div class="row mb-7">
                             <label class="col-lg-4 fw-semibold text-muted">
                                 وضعیت دسترسی
-                                <span class="ms-1" data-bs-toggle="tooltip" title="حساب کاربری فعال است">
+                                <span class="ms-1" data-bs-toggle="tooltip" title="وضعیت فعلی حساب">
                                     <i class="ki-outline ki-information fs-7"></i>
                                 </span>
                             </label>
                             <div class="col-lg-8 d-flex align-items-center">
-                                <span class="badge badge-light-success">تأیید شده</span>
+                                <span class="badge badge-light-@(Model.IsActive ? "success" : "danger")">@(Model.IsActive ? "فعال" : "غیرفعال")</span>
                             </div>
                         </div>
                         <div class="row mb-7">
                             <label class="col-lg-4 fw-semibold text-muted">ایمیل ارتباطی</label>
                             <div class="col-lg-8">
-                                <a href="#" class="fw-semibold fs-6 text-gray-800 text-hover-primary">@email</a>
+                                <bdi class="fw-semibold fs-6 text-gray-800">@email</bdi>
                             </div>
                         </div>
 
@@ -286,25 +308,16 @@
                             <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                                 <div class="mb-3 mb-md-0 fw-semibold">
                                     <h4 class="text-gray-900 fw-bold">وضعیت دسترسی @(userRole == "User" || string.IsNullOrEmpty(userRole) ? "شما" : roleTitle)</h4>
-
-                                    @if (userRole == "Developer" || userRole == "Admin")
-                                    {
                                         <div class="fs-6 text-gray-700 pe-7">
-                                            شما در حال مشاهده دسترسی‌های نقش @roleTitle هستید. این نقش به تمامی بخش‌های سیستم دسترسی کامل دارد.
+                                            دسترسی توسعه‌دهنده شامل مدیریت نقش‌ها و مشاهدهٔ گزارش‌های پنل است.
+                                            <div class="mt-3">عضویت‌ها
+                                                @foreach (var name in Model.Memberships)
+                                                {
+                                                    var memberRole = Model.Roles.FirstOrDefault(r => r.Name == name);
+                                                    <span class="badge badge-light-primary mb-1">@(memberRole?.DisplayName ?? name) @(memberRole?.IsSuspended == true ? " (معلق)" : "")</span>
+                                                }
+                                            </div>
                                         </div>
-                                    }
-                                    else if (string.IsNullOrEmpty(userRole) || userRole == "User")
-                                    {
-                                        <div class="fs-6 text-gray-700 pe-7">
-                                            شما در حال مشاهده دسترسی‌های نقش کاربر عادی هستید. این نقش تنها به پروفایل کاربری خود و بخش‌های عمومی سیستم دسترسی دارد و فاقد دسترسی‌های مدیریتی است.
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <div class="fs-6 text-gray-700 pe-7">
-                                            شما در حال مشاهده دسترسی‌های نقش @roleTitle هستید. سطح دسترسی این نقش بر اساس مجوزهای اختصاص‌یافته در سیستم محدود شده است.
-                                        </div>
-                                    }
                                 </div>
                             </div>
                         </div>
@@ -324,22 +337,7 @@
                             </div>
                         </div>
                         <div class="card-body p-9">
-                            <div class="table-responsive">
-                                <table class="table align-middle table-row-dashed fs-6 gy-5">
-                                    <thead>
-                                        <tr class="text-start text-muted fw-bold fs-6 text-uppercase gs-0">
-                                            <th class="fs-6">مکان</th>
-                                            <th class="fs-6">وضعیت</th>
-                                            <th class="fs-6">دستگاه</th>
-                                            <th class="fs-6">آدرس IP</th>
-                                            <th class="fs-6">زمان</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="text-gray-600 fw-semibold">
-                                        <tr><td colspan="5" class="text-center py-6">سابقهٔ ورود در این نسخه نمایش داده نمی‌شود.</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            <partial name="_PanelHistory" model="Model.Logins" />
                         </div>
                     </div>
                 </div>
@@ -353,7 +351,7 @@
                             </div>
                         </div>
                         <div class="card-body p-9">
-                            <p class="text-muted mb-0">گزارش فعالیت کاربران در این نسخه نمایش داده نمی‌شود.</p>
+                            <partial name="_PanelHistory" model="Model.Operations" />
                         </div>
                     </div>
                 </div>
@@ -362,20 +360,21 @@
             <!-- ==================== تب 5: تنظیمات ==================== -->
             <div class="tab-pane fade" id="kt_tab_settings" role="tabpanel">
                 <div class="card mb-5 mb-xl-10">
-                    <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse" data-bs-target="#kt_account_profile_details" aria-expanded="true" aria-controls="kt_account_profile_details">
+                    <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse" data-bs-target="#kt_account_settings_profile_details" aria-expanded="true" aria-controls="kt_account_settings_profile_details">
                         <div class="card-title m-0">
                             <h3 class="fw-bold m-0">تنظیمات پروفایل</h3>
                         </div>
                     </div>
                     <div id="kt_account_settings_profile_details" class="collapse show">
-                        <form id="kt_account_profile_details_form" class="form">
+                        <form asp-action="SaveNotifications" method="post" id="kt_account_profile_details_form" class="form">
                             <div class="card-body border-top p-9">
                                 <div class="row mb-6">
-                                    <label class="col-lg-4 col-form-label required fw-semibold fs-6">دریافت اعلان‌ها</label>
+                                    <label for="allow_notifications" class="col-lg-4 col-form-label fw-semibold fs-6">دریافت اعلان‌ها</label>
                                     <div class="col-lg-8 d-flex align-items-center">
                                         <div class="form-check form-check-solid form-switch form-check-custom fv-row">
-                                            <input class="form-check-input w-45px h-30px" type="checkbox" id="allow_notifications" checked="checked" />
-                                            <label class="form-check-label" for="allow_notifications"></label>
+                                            <input class="form-check-input w-45px h-30px" type="checkbox" id="allow_notifications" name="enabled" value="true" checked="@Model.Notifications" />
+                                        <input type="hidden" name="enabled" value="false" />
+                                            <label class="form-check-label" for="allow_notifications">نمایش اعلان تازه هنگام ورود به پنل</label>
                                         </div>
                                     </div>
                                 </div>
@@ -400,14 +399,16 @@
                             <div class="d-flex flex-wrap align-items-center">
                                 <div id="kt_signin_email" class="w-100">
                                     <div class="fs-6 fw-bold mb-1">آدرس ایمیل</div>
-                                    <div class="fw-semibold text-gray-600">@email</div>
+                                    <div class="fw-semibold text-gray-600"><bdi>@email</bdi> @(string.IsNullOrEmpty(Model.Email) ? "" : Model.EmailVerified ? " (تأییدشده)" : " (تأیید نشده)")</div>
+                                    <a class="btn btn-sm btn-light-primary mt-3" href="#kt_tab_user_info" data-profile-link data-edit-email>ویرایش ایمیل</a>
                                 </div>
                             </div>
                             <div class="separator separator-dashed my-6"></div>
                             <div class="d-flex flex-wrap align-items-center">
                                 <div id="kt_signin_password" class="w-100">
                                     <div class="fs-6 fw-bold mb-1">گذرواژه</div>
-                                    <div class="fw-semibold text-gray-600">************</div>
+                                    <span class="fw-semibold text-gray-600">@(Model.HasPassword ? "گذرواژه تنظیم شده است." : "گذرواژه تنظیم نشده است.")</span>
+                                    <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-sm btn-light-primary">تغییر گذرواژه</a>
                                 </div>
                             </div>
                         </div>
@@ -419,32 +420,40 @@
                     <div class="card mb-5 mb-xl-10">
                         <div class="card-header border-0 cursor-pointer" role="button">
                             <div class="card-title m-0">
-                                <h3 class="fw-bold m-0">غیرفعال‌سازی نقش‌های جاری</h3>
+                                <h3 class="fw-bold m-0">تعلیق و فعال‌سازی مجدد نقش‌های سفارشی</h3>
                             </div>
                         </div>
                         <div id="kt_account_settings_deactivate" class="collapse show">
-                            <form id="kt_account_deactivate_form" class="form">
+                            <form asp-action="SetRoleStatus" method="post" id="kt_account_deactivate_form" class="form">
                                 <div class="card-body border-top p-9">
                                     <div class="notice d-flex bg-light-warning rounded border-warning border border-dashed mb-9 p-6">
-                                        <i class="ki-outline ki-information fs-2tx text-warning me-4"></i>
-                                        <div class="d-flex flex-stack flex-grow-1">
-                                            <div class="fw-semibold">
-                                                <h4 class="text-gray-900 fw-bold">آیا در حال غیرفعال‌سازی دسترسی‌ها هستید؟</h4>
-                                                <div class="fs-6 text-gray-700">
-                                                    با غیرفعال‌سازی سیستم مدیریت نقش، ورود کاربران مختل خواهد شد.
-                                                    <br />
-                                                    <a class="fw-bold" href="#">بیشتر بدانید</a>
-                                                </div>
-                                            </div>
+                                        <div class="fw-semibold">
+                                            <h4 class="text-gray-900 fw-bold">فقط دسترسی‌های نقش انتخاب‌شده تغییر می‌کنند.</h4>
+                                            <details><summary>بیشتر بدانید</summary>
+                                                اعضا و مجوزها حفظ می‌شوند. مجوزهای مستقل و سایر نقش‌ها معتبر می‌مانند.
+                                                پنج نقش سیستمی قابل تعلیق نیستند. پس از تغییر ممکن است ورود دوباره لازم شود.
+                                            </details>
                                         </div>
                                     </div>
-                                    <div class="form-check form-check-solid fv-row">
-                                        <input name="deactivate" class="form-check-input" type="checkbox" value="" id="deactivate" />
-                                        <label class="form-check-label fw-semibold ps-2 fs-6" for="deactivate">تأیید می‌کنم که نقش‌ها غیرفعال شوند</label>
+                                    @if (customRoles.Count == 0)
+                                    {
+                                        <p class="text-muted">هنوز نقش سفارشی ایجاد نشده است.</p>
+                                    }
+                                    <label for="pa-role" class="form-label">نقش سفارشی</label>
+                                    <select class="form-select mb-5" name="roleId" id="pa-role" required disabled="@(customRoles.Count == 0)">
+                                        <option value="">انتخاب نقش</option>
+                                        @foreach (var role in customRoles)
+                                        {
+                                            <option value="@role.Id" data-operation="@(role.IsSuspended ? "resume" : "suspend")">@role.DisplayName (@role.Name) — @(role.IsSuspended ? "معلق" : "فعال") — @PanelReport.Fa(role.MemberCount.ToString()) عضو</option>
+                                        }
+                                    </select>
+                                    <div class="form-check">
+                                        <input name="confirmed" class="form-check-input" type="checkbox" value="true" id="deactivate" required disabled />
+                                        <label class="form-check-label fw-semibold ps-2 fs-6" for="deactivate" id="pa-confirm-text">ابتدا نقش موردنظر را انتخاب کنید.</label>
                                     </div>
                                 </div>
                                 <div class="card-footer d-flex justify-content-end py-6 px-9">
-                                    <button id="kt_account_deactivate_account_submit" type="submit" class="btn btn-danger fw-semibold">غیرفعال‌سازی</button>
+                                    <button name="operation" id="kt_account_deactivate_account_submit" type="submit" class="btn btn-danger fw-semibold" disabled>تغییر وضعیت</button>
                                 </div>
                             </form>
                         </div>
@@ -571,6 +580,48 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const tabs = Array.from(document.querySelectorAll('.pa-role-page a[data-bs-toggle="tab"]'));
+            function showTab(hash) {
+                const tab = tabs.find(item => item.hash === hash);
+                if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
+            }
+            tabs.forEach(tab => tab.addEventListener('shown.bs.tab', () =>
+                history.replaceState(null, '', tab.hash)));
+            window.addEventListener('hashchange', () => showTab(location.hash));
+            showTab(location.hash);
+            document.querySelectorAll('[data-profile-link]').forEach(link => {
+                link.addEventListener('click', event => {
+                    event.preventDefault();
+                    showTab('#kt_tab_user_info');
+                    if (link.hasAttribute('data-edit-email')) {
+                        const panel = document.getElementById('pa-edit-profile');
+                        bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).show();
+                        panel.addEventListener('shown.bs.collapse', () => document.getElementById('pa-email').focus(), {once:true});
+                    }
+                });
+            });
+            const role = document.getElementById('pa-role');
+            if (role) {
+                const confirm = document.getElementById('deactivate');
+                const submit = document.getElementById('kt_account_deactivate_account_submit');
+                const message = document.getElementById('pa-confirm-text');
+                function selectRole() {
+                    const option = role.selectedOptions[0];
+                    const action = option?.dataset.operation || '';
+                    const suspend = action === 'suspend';
+                    submit.value = action;
+                    submit.textContent = !action ? 'تغییر وضعیت' : suspend ? 'تعلیق نقش' : 'فعال‌سازی مجدد';
+                    submit.classList.toggle('btn-danger', suspend);
+                    submit.classList.toggle('btn-primary', !suspend);
+                    confirm.checked = false;
+                    confirm.disabled = !action;
+                    submit.disabled = true;
+                    message.textContent = action ? submit.textContent + ' «' + option.textContent + '» را تأیید می‌کنم.' : 'ابتدا نقش موردنظر را انتخاب کنید.';
+                }
+                role.addEventListener('change', selectRole);
+                confirm.addEventListener('change', () => { submit.disabled = !confirm.checked || !role.value; });
+                selectRole();
+            }
 
             // --- تنظیمات جهانی Toastr (می‌توانید به فایل js عمومی خود منتقل کنید) ---
             toastr.options = {
@@ -666,7 +717,17 @@
         });
     </script>
     <style>
-        <!-- تغییر اندازه عکس پروفایل کاربر در هنگام اجرا -->
+        .pa-role-page .flex-grow-1, .pa-role-page .flex-column, .pa-role-page .card-title { min-inline-size: 0; }
+        .pa-role-page .card-body, .pa-role-page .badge { overflow-wrap: anywhere; }
+        .pa-role-page .nav-line-tabs, .pa-role-page .card-footer { flex-wrap: wrap; }
+        .pa-role-page .table-responsive { overflow-x: auto; }
+        .pa-role-page .badge { white-space: normal; }
+        .pa-role-page .table-responsive td, .pa-role-page .table-responsive th { white-space: nowrap; }
+        @@media (max-width: 767.98px) {
+            .pa-role-page .nav-line-tabs { flex-wrap: nowrap; overflow-x: auto; }
+            .pa-role-page .nav-line-tabs .nav-item { flex-shrink: 0; }
+            .pa-role-page .card-header, .pa-role-page .notice { flex-wrap: wrap; }
+        }
         .image-input .image-input-wrapper {
             width: 165px !important;
             height: 165px !important;

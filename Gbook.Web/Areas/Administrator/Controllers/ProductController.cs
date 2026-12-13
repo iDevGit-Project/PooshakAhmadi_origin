@@ -50,6 +50,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
         [HttpGet]
         [Authorize(Policy = Permissions.Products.Index)]
+        [Authorize(Policy = Permissions.Products.LoadTable)]
         public async Task<IActionResult> LoadTable()
         {
             var model = await LoadProductListAsync();

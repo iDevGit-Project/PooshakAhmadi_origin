@@ -363,3 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 # Published dashboard notices (local application data)
 /Gbook.Web/App_Data/DashboardUpdates/
+/Gbook.Web/App_Data/PanelHistory/

@@ -315,15 +315,14 @@ namespace Gbook.Application.Interfaces.Services
 
             foreach (var roleName in roles)
             {
-                claims.Add(new Claim(ClaimTypes.Role, roleName));
-                claims.Add(new Claim("role", roleName));
-
                 var role = await _roleManager.FindByNameAsync(roleName);
                 if (role != null)
                 {
-                    claims.Add(new Claim("DisplayName", role.DisplayName ?? roleName));
-
                     var roleClaims = await _roleManager.GetClaimsAsync(role);
+                    if (ApplicationRole.IsSuspended(roleName, roleClaims)) continue;
+                    claims.Add(new Claim(ClaimTypes.Role, roleName));
+                    claims.Add(new Claim("role", roleName));
+                    claims.Add(new Claim("DisplayName", role.DisplayName ?? roleName));
                     foreach (var claim in roleClaims)
                     {
                         if (string.Equals(claim.Type, "Permission", StringComparison.Ordinal) &&

@@ -24,7 +24,14 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         public async Task<IActionResult> Index(
             [FromServices] ApplicationDbContext db, CancellationToken cancellationToken)
         {
-            var counts = await db.Orders.AsNoTracking()
+            if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var actor))
+                return Forbid();
+            var allowed = await PanelPermissionFilter.AllowedAsync(db, User, actor, PanelPermissions.Dashboard, cancellationToken);
+            ViewData["ShowGuide"] = allowed.Contains("Dashboard.Guide");
+            var showOrders = allowed.Contains("Dashboard.OrderSummary");
+            ViewData["ShowOrders"] = showOrders;
+            var counts = !showOrders ? new Dictionary<PooshakAhmadi.Domain.Enums.OrderStatus, int>() :
+                await db.Orders.AsNoTracking()
                 .GroupBy(order => order.Status)
                 .Select(group => new { Status = group.Key, Count = group.Count() })
                 .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);

@@ -680,6 +680,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.Sliders.AddOrEdit)]
+        [Authorize(Policy = Permissions.Sliders.ToggleStatus)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
             // ======================================

@@ -3,7 +3,7 @@
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Host
 @{
     var account = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    if (string.IsNullOrEmpty(account)) return;
+    if (string.IsNullOrEmpty(account) || User.HasClaim(Gbook.Domain.Entities.ApplicationRole.MutePanelNotices, "1")) return;
     var bulletin = ViewData["Bulletin"] as DashboardBulletin
         ?? DashboardBulletin.Read(DashboardBulletin.Folder(Host.ContentRootPath), User);
     var notices = bulletin.ForNotification(User).Select(x => new { id = x.Id, title = x.Title }).ToArray();

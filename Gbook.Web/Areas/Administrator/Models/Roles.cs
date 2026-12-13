@@ -5,6 +5,9 @@ namespace Gbook.Web.Areas.Administrator.Models
     // ۱. مدل برای نمایش لیست نقش‌ها
     public class RoleViewModel
     {
+        public bool IsSuspended { get; set; }
+        public bool IsSystem => Gbook.Domain.Entities.ApplicationRole.IsSystem(Name);
+        public int MemberCount { get; set; }
         public string Id { get; set; }
 
         [Display(Name = "نام سیستمی")]
@@ -30,6 +33,17 @@ namespace Gbook.Web.Areas.Administrator.Models
 
         // این برای نمایش عکس کاربر در بالای صفحه است
         public UserProfileViewModel UserProfile { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string Username { get; set; }
+        public string Email { get; set; }
+        public bool EmailVerified { get; set; }
+        public bool IsActive { get; set; }
+        public bool Notifications { get; set; }
+        public bool HasPassword { get; set; }
+        public string[] Memberships { get; set; } = Array.Empty<string>();
+        public PanelReport Logins { get; set; } = new();
+        public PanelReport Operations { get; set; } = new();
     }
 
     // ۲. مدل برای ایجاد نقش جدید
@@ -65,6 +79,7 @@ namespace Gbook.Web.Areas.Administrator.Models
         public string Value { get; set; }
         public string DisplayName { get; set; } // نام نمایشی فارسی
         public string GroupName { get; set; } // گروه دسترسی
+        public bool Locked { get; set; }
         public bool Selected { get; set; }
     }
 

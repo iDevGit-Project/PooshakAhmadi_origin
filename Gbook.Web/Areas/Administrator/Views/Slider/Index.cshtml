@@ -22,6 +22,7 @@
         )
     ).Succeeded;
 
+    var canToggle = canAddOrEdit && (await AuthorizationService.AuthorizeAsync(User, Permissions.Sliders.ToggleStatus)).Succeeded;
     var canDelete = (
         await AuthorizationService.AuthorizeAsync(
             User,
@@ -358,6 +359,7 @@
             const sliderPermissions = Object.freeze({
 
                 canAddOrEdit: @Json.Serialize(canAddOrEdit),
+                canToggle: @Json.Serialize(canToggle),
 
                 canDelete: @Json.Serialize(canDelete)
 
@@ -1989,7 +1991,7 @@
 
                                         isProcessing ||
 
-                                        !sliderPermissions.canAddOrEdit
+                                        !sliderPermissions.canToggle
 
                                     )
 
@@ -2756,7 +2758,7 @@
 
                 // Validate permission.
 
-                if (!sliderPermissions.canAddOrEdit) {
+                if (!sliderPermissions.canToggle) {
 
                     element.checked = previousStatus;
 

@@ -41,6 +41,8 @@
 
 	<ItemGroup>
 		<Content Remove="App_Data/DashboardUpdates/**" />
+		<Content Remove="App_Data/PanelHistory/**" />
+		<None Remove="App_Data/PanelHistory/**" />
 		<Content Update="wwwroot/Admin/assets/css/css.rar" CopyToPublishDirectory="Never" />
 		<Content Update="wwwroot/Admin/assets/plugins/custom/tinymce/tinymce.rar" CopyToPublishDirectory="Never" />
 		<Folder Include="App_Data\DBBackups\" />

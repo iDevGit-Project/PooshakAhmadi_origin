@@ -11,7 +11,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 {
     [Area("Administrator")]
     [Authorize(Roles = Constants.SystemRoles.Developer)]
-    public class RoleController : AdminBaseController
+    public partial class RoleController : AdminBaseController
     {
         private readonly RoleManager<ApplicationRole> _roleManager;
         private readonly UserManager<ApplicationUser> _userManager;
@@ -29,39 +29,28 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int loginPage = 1, int operationPage = 1)
         {
             if (!await IsCurrentDeveloperAsync()) return Forbid();
             ViewBag.TotalUsers = await _userManager.Users.CountAsync(u => u.IsActive);
 
-            var query = _roleManager.Roles.AsQueryable();
+            var query = _roleManager.Roles.AsNoTracking().OrderBy(r => r.Name);
 
             var roles = await query
                 .Select(r => new RoleViewModel
                 {
                     Id = r.Id.ToString(),
                     Name = r.Name,
-                    DisplayName = r.DisplayName
+                    DisplayName = r.DisplayName,
+                    IsSuspended = _db.RoleClaims.Any(c => c.RoleId == r.Id &&
+                        c.ClaimType == ApplicationRole.Suspension && c.ClaimValue == "1"),
+                    MemberCount = _db.UserRoles.Count(m => m.RoleId == r.Id)
                 })
                 .ToListAsync();
 
-            // --- تغییر اصلی اینجاست ---
-            // دریافت کاربر فعلی از دیتابیس برای خواندن آخرین وضعیت عکس پروفایل
             var user = await _userManager.GetUserAsync(User);
-
-            // اگر کاربر لاگین بود و عکس داشت مسیر آن، در غیر این صورت عکس پیش‌فرض
-            var profileImagePath = user?.ProfileImage ?? "/assets/media/avatars/300-1.jpg";
-
-            // مقداردهی مدل ترکیبی
-            var viewModel = new RoleManagementPageViewModel
-            {
-                Roles = roles,
-                UserProfile = new UserProfileViewModel
-                {
-                    CurrentProfileImagePath = profileImagePath
-                }
-            };
-
+            if (user == null) return Forbid();
+            var viewModel = await LoadRoleTabs(user, roles, loginPage, operationPage);
             return View(viewModel);
         }
 
@@ -422,86 +411,13 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 return NotFound();
 
             // ======================================
-            // 3. Identify Protected Developer Role
-            // ======================================
-
-            bool isDeveloperRole = string.Equals(
-                role.Name,
-                Constants.SystemRoles.Developer,
-                StringComparison.OrdinalIgnoreCase);
-
-            // ======================================
-            // 4. Load Allowed Permissions
-            // ======================================
-
-            // Developer:
-            // All permissions are visible.
-            //
-            // Other roles:
-            // DeveloperOnly permissions are excluded.
-
-            var availablePermissions =
-                Permissions.GenerateAllPermissions(
-                    isDeveloper: isDeveloperRole);
-
-            // ======================================
-            // 5. Load Existing Role Claims
-            // ======================================
-
-            var existingClaims =
-                await _roleManager.GetClaimsAsync(role);
-
-            var existingPermissions = existingClaims
-                .Where(x => x.Type == "Permission")
-                .Select(x => x.Value)
-                .ToHashSet(StringComparer.Ordinal);
-
-            // ======================================
-            // 6. Prepare ViewModel
-            // ======================================
-
             var model = new ManagePermissionsViewModel
             {
                 RoleId = role.Id.ToString(),
-
-                RoleName = role.Name,
-
+                RoleName = role.Name!,
                 RoleDisplayName = role.DisplayName,
-
-                RoleClaims = new List<RoleClaimViewModel>()
+                RoleClaims = PanelPermissions.Form(role.Name!, await _roleManager.GetClaimsAsync(role), PermissionRules())
             };
-
-            // ======================================
-            // 7. Build Permission List
-            // ======================================
-
-            foreach (var permission in availablePermissions)
-            {
-                model.RoleClaims.Add(
-                    new RoleClaimViewModel
-                    {
-                        Type = "Permission",
-
-                        Value = permission.PolicyName,
-
-                        DisplayName = permission.DisplayName,
-
-                        GroupName = permission.GroupName,
-
-                        Selected = isDeveloperRole || existingPermissions.Contains(permission.PolicyName)
-                    });
-            }
-
-            // ======================================
-            // 8. Return View
-            // ======================================
-
-            // Developer permissions are displayed
-            // for inspection only.
-            //
-            // POST operations are blocked for
-            // the protected Developer role.
-
             return View(model);
         }
 
@@ -519,53 +435,48 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             if (model == null || !int.TryParse(model.RoleId, out var roleId) || roleId <= 0)
                 return BadRequest();
 
-            var allowed = Permissions.GenerateAllPermissions(isDeveloper: false)
-                .Select(p => p.PolicyName).ToHashSet(StringComparer.Ordinal);
-            // The existing view posts Type and Value for every row, including unchecked rows.
-            // Distinguish an intentionally empty selection from an incomplete submission.
             var submitted = model.RoleClaims;
-            if (submitted == null || submitted.Count != allowed.Count ||
+            if (submitted == null || !Request.HasFormContentType ||
                 ModelState.Any(x => x.Key.StartsWith("RoleClaims", StringComparison.OrdinalIgnoreCase) && x.Value.Errors.Count != 0))
                 return PermissionFormError();
 
-            if (!Request.HasFormContentType) return PermissionFormError();
             var form = await Request.ReadFormAsync();
-            for (var i = 0; i < submitted.Count; i++)
-                if (!form.ContainsKey($"RoleClaims[{i}].Selected")) return PermissionFormError();
-
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            var selected = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var claim in submitted)
-            {
-                if (claim == null || claim.Type != "Permission" || string.IsNullOrWhiteSpace(claim.Value) ||
-                    !allowed.Contains(claim.Value) || !seen.Add(claim.Value))
-                    return PermissionFormError();
-                if (claim.Selected) selected.Add(claim.Value);
-            }
-            if (!seen.SetEquals(allowed)) return PermissionFormError();
-
+            var rules = PermissionRules();
             try
             {
                 await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
                 var role = await _roleManager.FindByIdAsync(model.RoleId);
                 if (role == null) return NotFound();
                 if (string.Equals(role.Name, Constants.SystemRoles.Developer, StringComparison.OrdinalIgnoreCase)) return Forbid();
-                var existing = (await _roleManager.GetClaimsAsync(role)).Where(c => c.Type == "Permission").ToList();
-                var retained = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var group in existing.GroupBy(c => c.Value, StringComparer.Ordinal))
+
+                var claims = await _roleManager.GetClaimsAsync(role);
+                var expected = PanelPermissions.Form(role.Name!, claims, rules).Where(p => !p.Locked)
+                    .ToDictionary(p => (p.Type, p.Value));
+                if (submitted.Count != expected.Count) return PermissionFormError();
+                var desired = new HashSet<(string Type, string Value)>();
+                var managed = new HashSet<(string Type, string Value)>();
+                var byKey = rules.ToDictionary(r => r.Key);
+                for (int i = 0; i < submitted.Count; i++)
                 {
-                    if (selected.Contains(group.Key) && group.Count() == 1)
-                    {
-                        retained.Add(group.Key);
-                        continue;
-                    }
-                    // RoleStore removes all matching type/value rows; restore one below if selected.
+                    var item = submitted[i];
+                    if (item == null || !expected.Remove((item.Type, item.Value)) ||
+                        !form.ContainsKey($"RoleClaims[{i}].Selected")) return PermissionFormError();
+                    var rule = item.Type == ApplicationRole.PanelRuleClaim ? byKey[item.Value] : null;
+                    var pair = (item.Type, rule?.Marker ?? item.Value);
+                    managed.Add(pair);
+                    if (item.Selected != (rule?.Inherited ?? false)) desired.Add(pair);
+                }
+                // Do not touch suspension, unrelated claims, or restrictions outside this form.
+                foreach (var group in claims.Where(c => managed.Contains((c.Type, c.Value)))
+                    .GroupBy(c => (c.Type, c.Value)))
+                {
+                    if (group.Count() == 1 && desired.Remove(group.Key)) continue;
                     var result = await _roleManager.RemoveClaimAsync(role, group.First());
                     if (!result.Succeeded) throw new InvalidOperationException("Permission removal failed.");
                 }
-                foreach (var permission in selected.Except(retained))
+                foreach (var grant in desired)
                 {
-                    var result = await _roleManager.AddClaimAsync(role, new System.Security.Claims.Claim("Permission", permission));
+                    var result = await _roleManager.AddClaimAsync(role, new Claim(grant.Type, grant.Value));
                     if (!result.Succeeded) throw new InvalidOperationException("Permission assignment failed.");
                 }
                 await transaction.CommitAsync();
@@ -582,6 +493,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        private List<PanelRule> PermissionRules() => PanelPermissions.Rules(HttpContext.RequestServices
+            .GetRequiredService<Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorCollectionProvider>());
+
         private IActionResult PermissionFormError()
         {
             TempData["ErrorMessage"] = "اطلاعات فرم دسترسی‌ها ناقص یا نامعتبر است. هیچ تغییری ثبت نشد.";
@@ -596,6 +510,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
         private void AuditRole(string operation, int roleId)
         {
+            HttpContext.Items[PanelHistoryFilter.RoleTarget] = "نقش " + roleId;
             try { _logger.LogInformation("Role operation {Operation}. ActorId: {ActorId}; RoleId: {RoleId}", operation, _userManager.GetUserId(User), roleId); }
             catch { /* Logging must not alter a committed result. */ }
         }

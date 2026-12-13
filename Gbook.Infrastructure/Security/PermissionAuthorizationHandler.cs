@@ -52,7 +52,9 @@ namespace Gbook.Infrastructure.Security
                     {
                         var role = await _roles.FindByNameAsync(name);
                         if (role == null) continue;
-                        foreach (var claim in await _roles.GetClaimsAsync(role))
+                        var grants = await _roles.GetClaimsAsync(role);
+                        if (ApplicationRole.IsSuspended(name, grants)) continue;
+                        foreach (var claim in grants)
                             if (claim.Type == "Permission" && Ordinary.Contains(claim.Value)) granted.Add(claim.Value);
                     }
                 }

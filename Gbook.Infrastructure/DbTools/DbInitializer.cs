@@ -1,4 +1,6 @@
-﻿using Gbook.Domain.Common;
+﻿using Gbook.Domain.Context;
+using Microsoft.EntityFrameworkCore;
+using Gbook.Domain.Common;
 using Gbook.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -33,61 +35,33 @@ namespace Gbook.Infrastructure.DbTools
                 if (await roleManager.RoleExistsAsync(role.Key))
                     continue;
 
-                var result = await roleManager.CreateAsync(new ApplicationRole
+                // A missing grant on an existing role may be an intentional revocation.
+                // Create the role and its initial grants together so a failed grant
+                // cannot leave a half-initialized role that future runs would skip.
+                var db = serviceProvider.GetRequiredService<ApplicationDbContext>();
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                var created = new ApplicationRole { Name = role.Key, DisplayName = role.Value };
+                EnsureSucceeded(await roleManager.CreateAsync(created), $"Create role '{role.Key}'");
+
+                if (role.Key == SystemRoles.Developer || role.Key == SystemRoles.SuperAdmin ||
+                    role.Key == SystemRoles.Admin)
                 {
-                    Name = role.Key,
-                    DisplayName = role.Value
-                });
-                EnsureSucceeded(result, $"Create role '{role.Key}'");
+                    var defaults = Permissions.GenerateAllPermissions(isDeveloper: role.Key == SystemRoles.Developer)
+                        .Select(p => p.PolicyName).Distinct(StringComparer.Ordinal);
+                    foreach (var name in defaults)
+                    {
+                        var result = await roleManager.AddClaimAsync(created, new Claim(PermissionClaimType, name));
+                        EnsureSucceeded(result, $"Add permission '{name}' to '{role.Key}'");
+                    }
+                }
+                await transaction.CommitAsync();
             }
-
-            // Developer gets ALL defined permissions (including DeveloperOnly).
-            await AddMissingPermissionsAsync(
-                roleManager,
-                SystemRoles.Developer,
-                Permissions.GenerateAllPermissions(isDeveloper: true).Select(p => p.PolicyName));
-
-            // SuperAdmin gets all ordinary permissions, never DeveloperOnly.
-            await AddMissingPermissionsAsync(
-                roleManager,
-                SystemRoles.SuperAdmin,
-                Permissions.GenerateAllPermissions(isDeveloper: false).Select(p => p.PolicyName));
-
-            // Preserve the project's current Admin permission set.
-            await AddMissingPermissionsAsync(
-                roleManager,
-                SystemRoles.Admin,
-                Permissions.GenerateAllPermissions(isDeveloper: false).Select(p => p.PolicyName));
 
             // The password is read ONLY when the account must be created.
             // Existing accounts are never reset or silently granted a privileged role.
             await EnsureBootstrapUserAsync(userManager, configuration, "Developer", SystemRoles.Developer);
             await EnsureBootstrapUserAsync(userManager, configuration, "SuperAdmin", SystemRoles.SuperAdmin);
             await EnsureBootstrapUserAsync(userManager, configuration, "Admin", SystemRoles.Admin);
-        }
-
-        private static async Task AddMissingPermissionsAsync(
-            RoleManager<ApplicationRole> roleManager,
-            string roleName,
-            IEnumerable<string> permissionNames)
-        {
-            var role = await roleManager.FindByNameAsync(roleName)
-                ?? throw new InvalidOperationException($"Role not found: {roleName}");
-
-            var existing = (await roleManager.GetClaimsAsync(role))
-                .Where(c => c.Type == PermissionClaimType)
-                .Select(c => c.Value)
-                .ToHashSet(StringComparer.Ordinal);
-
-            foreach (var name in permissionNames.Distinct(StringComparer.Ordinal))
-            {
-                if (!existing.Add(name))
-                    continue;
-
-                var result = await roleManager.AddClaimAsync(
-                    role, new Claim(PermissionClaimType, name));
-                EnsureSucceeded(result, $"Add permission '{name}' to '{roleName}'");
-            }
         }
 
         private static async Task EnsureBootstrapUserAsync(

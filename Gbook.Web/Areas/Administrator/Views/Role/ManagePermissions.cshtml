@@ -35,6 +35,11 @@
                             <h4 class="text-gray-900 fw-bold">دسترسی توسعه‌دهنده</h4>
                             <div class="fs-6 text-gray-700 pe-7">شما در حال مشاهده دسترسی‌های نقش توسعه‌دهنده هستید. این نقش به صورت ذاتی به تمامی بخش‌های سیستم دسترسی کامل دارد.</div>
                         }
+                        else
+                        {
+                            <h4 class="text-gray-900 fw-bold">دسترسی‌های نقش «@(Model.RoleDisplayName ?? Model.RoleName)»</h4>
+                            <div class="fs-6 text-gray-700 pe-7">گزینه‌های قفل‌شده تابع محدودیت نقش هستند. روشن بودن گزینهٔ وابسته به‌تنهایی دسترسی نمی‌دهد. مجوز اصلی ذکرشده کنار آن نیز لازم است.</div>
+                        }
                     </div>
                     <!--end::Content-->
                 </div>
@@ -51,9 +56,9 @@
                     <!--begin::اتصال اکانت-->
                     <div class="card mb-5 mb-xl-10">
                         <!--begin::کارت header-->
-                        <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse" data-bs-target="#kt_account_connected_accounts" aria-expanded="true" aria-controls="kt_account_connected_accounts">
+                        <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse" data-bs-target="#kt_account_settings_connected_accounts" aria-expanded="true" aria-controls="kt_account_settings_connected_accounts">
                             <div class="card-title m-0">
-                                <h3 class="fw-bold m-0">مدیریت دسترسی های مجاز</h3>
+                                <h3 class="fw-bold m-0">مدیریت دسترسی‌های مجاز</h3>
                             </div>
                         </div>
                         <!--end::کارت header-->
@@ -65,7 +70,7 @@
                                 <div class="py-2">
                                     <!--begin::آیتم-->
                                     <div class="d-flex flex-stack">
-                                        <form method="post" asp-action="ManagePermissions">
+                                        <form method="post" asp-action="ManagePermissions" class="w-100" id="pa-permissions">
                                             <input type="hidden" asp-for="RoleId" />
                                             <input type="hidden" asp-for="RoleName" />
                                             <input type="hidden" asp-for="RoleDisplayName" />
@@ -73,7 +78,7 @@
                                             <div class="row g-xxl-9">
                                                 @foreach (var group in groupedClaims)
                                                 {
-                                                    <div class="col-md-4 mb-8">
+                                                    <div class="col-12 col-md-6 col-xl-4 mb-8">
                                                         <div class="card bg-light-primary border-0 h-100">
                                                             <div class="card-header border-0 pt-5">
                                                                 <h3 class="card-title text-primary fw-bold">
@@ -84,21 +89,22 @@
                                                                 @foreach (var item in group)
                                                                 {
                                                                     <div class="form-check form-switch form-check-custom form-check-solid mb-4">
-                                                                        <!-- فیلدهای مخفی برای حفظ ساختار لیست در Model Binding -->
-                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].Type" />
-                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].Value" />
-                                                                        <!-- در صورت نیاز به حفظ مقادیر نمایشی در زمان بروز خطای فرم، می‌توانید این دو خط را هم اضافه کنید -->
-                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].DisplayName" />
-                                                                        <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].GroupName" />
-
-                                                                        <!-- +++ تغییر وضعیت به disabled برای نقش Developer +++ -->
-                                                                        <input class="form-check-input shadow-sm cursor-pointer custom-status-switch" type="checkbox"
-                                                                               asp-for="RoleClaims[item.OriginalIndex].Selected"
-                                                                               id="perm_@item.OriginalIndex"
-                                                                               disabled="@(isDeveloperRole ? "disabled" : null)" />
-
+                                                                        @if (item.Claim.Locked)
+                                                                        {
+                                                                            <input class="form-check-input shadow-sm custom-status-switch" type="checkbox"
+                                                                                   id="perm_@item.OriginalIndex" checked="@item.Claim.Selected" disabled />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].Type" />
+                                                                            <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].Value" />
+                                                                            <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].DisplayName" />
+                                                                            <input type="hidden" asp-for="RoleClaims[item.OriginalIndex].GroupName" />
+                                                                            <input class="form-check-input shadow-sm cursor-pointer custom-status-switch" type="checkbox"
+                                                                                   asp-for="RoleClaims[item.OriginalIndex].Selected" id="perm_@item.OriginalIndex" />
+                                                                        }
                                                                         <label class="form-check form-switch form-check-custom form-check-solid justify-content-center" for="perm_@item.OriginalIndex">
-                                                                            <!-- نام نمایشی مستقیماً از DisplayName خوانده می‌شود (با fallback به نام سیستمی) -->
+                                                                            @if (item.Claim.Locked) { <i class="ki-outline ki-lock me-2" title="غیرقابل تغییر" aria-label="غیرقابل تغییر"></i> }
                                                                             @(string.IsNullOrWhiteSpace(item.Claim.DisplayName) ? item.Claim.Value : item.Claim.DisplayName)
                                                                         </label>
                                                                     </div>
@@ -109,7 +115,7 @@
                                                 }
                                             </div>
 
-                                            <div class="d-flex justify-content-center">
+                                            <div class="d-flex flex-wrap gap-3 justify-content-center">
                                                 @if (!isDeveloperRole)
                                                 {
                                                     <button type="submit" class="btn btn-sm btn-success me-3 hover-elevate-down">
@@ -147,6 +153,12 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <style>
+        #pa-permissions, #pa-permissions .form-check, #pa-permissions .card-title { min-width: 0; overflow-wrap: anywhere; }
+        #pa-permissions .form-check-input { flex-shrink: 0; }
+        #pa-permissions .form-check-label, #pa-permissions label { text-align: start; }
+        @@media (max-width: 575.98px) {
+            #pa-permissions .card-body, #pa-permissions .card-header { padding-inline: 1rem; }
+        }
         /* رنگ سوییچ در حالت غیرفعال (خاموش) */
         .custom-status-switch {
             transform: scale(0.85);

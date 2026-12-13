@@ -95,6 +95,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             }
 
             // ۴. بررسی کلمه عبور 
+            HttpContext.Items[PanelHistoryFilter.LoginUser] = user.Id;
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
 
             // <--- شروع منطق جدید 2FA --->
@@ -138,6 +139,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             if (result.Succeeded)
             {
                 _logger.LogInformation("User logged in.");
+                HttpContext.Items[PanelHistoryFilter.LoginSucceeded] = true;
                 TempData["PanelArrival"] = true;
                 return RedirectToLocal(returnUrl);
             }

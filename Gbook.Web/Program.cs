@@ -203,11 +203,7 @@ builder.Services
                     if (identity == null) { context.Fail("Invalid identity."); return; }
                     var tokenRoles = identity.FindAll(identity.RoleClaimType).Select(c => c.Value)
                         .ToHashSet(StringComparer.Ordinal);
-                    if (!tokenRoles.SetEquals(currentRoles))
-                    {
-                        context.Fail("Role membership changed.");
-                        return;
-                    }
+                    var effectiveRoles = new HashSet<string>(StringComparer.Ordinal);
                     var roles = context.HttpContext.RequestServices.GetRequiredService<RoleManager<ApplicationRole>>();
                     var allowed = Gbook.Infrastructure.DbTools.Permissions.GenerateAllPermissions(currentRoles.Contains("Developer"))
                         .Select(p => p.PolicyName).ToHashSet(StringComparer.Ordinal);
@@ -216,8 +212,16 @@ builder.Services
                     {
                         var role = await roles.FindByNameAsync(roleName);
                         if (role == null) continue;
-                        foreach (var claim in await roles.GetClaimsAsync(role))
+                        var grants = await roles.GetClaimsAsync(role);
+                        if (ApplicationRole.IsSuspended(roleName, grants)) continue;
+                        effectiveRoles.Add(roleName);
+                        foreach (var claim in grants)
                             if (claim.Type == "Permission" && allowed.Contains(claim.Value)) currentPermissions.Add(claim.Value);
+                    }
+                    if (!tokenRoles.SetEquals(effectiveRoles))
+                    {
+                        context.Fail("Role membership changed.");
+                        return;
                     }
                     foreach (var claim in identity.FindAll("Permission").ToList())
                         if (!currentPermissions.Contains(claim.Value)) identity.RemoveClaim(claim);
@@ -268,7 +272,11 @@ builder.Services.AddAntiforgery(options =>
 });
 
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<Gbook.Web.Areas.Administrator.Controllers.PanelPermissionFilter>();
+    options.Filters.Add<Gbook.Web.Areas.Administrator.Controllers.PanelHistoryFilter>();
+});
 
 builder.Services.AddAutoMapper(typeof(MappingProfile).Assembly);
 

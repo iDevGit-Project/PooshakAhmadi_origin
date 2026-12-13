@@ -25,7 +25,7 @@
         @foreach (var item in shortcuts)
         {
             if (!(await Authorization.AuthorizeAsync(User, item.Policy)).Succeeded) continue;
-            <div class="col-md-4">
+            <div class="col-lg-4">
                 <a asp-area="Administrator" asp-controller="@item.Controller" asp-action="Index"
                    class="card card-body h-100 border border-hover-primary shadow-sm">
                     <span class="fs-3 fw-bold text-primary mb-2">@item.Title</span>
@@ -63,12 +63,14 @@
         var managesUpdates = User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer);
     }
     <div class="pa-board @(managesUpdates ? "pa-publisher" : "")">
-        @if (!managesUpdates)
+        @if (!managesUpdates && ViewData["ShowGuide"] is true)
         {
             <partial name="_DashboardGuide" />
         }
         <partial name="_DashboardBulletin" model='(Gbook.Web.Areas.Administrator.Models.DashboardBulletin)ViewData["Bulletin"]' />
     </div>
+    @if (ViewData["ShowOrders"] is true)
+    {
     <section class="card shadow-sm" aria-labelledby="orders-title">
         <div class="card-header align-items-center">
             <h2 id="orders-title" class="card-title fw-bold">وضعیت سفارش‌ها</h2>
@@ -102,6 +104,7 @@
             }
         </div>
     </section>
+    }
 </div>
 @section AdminDashboardScripts {
     <script>
@@ -124,7 +127,7 @@
             });
         })();
     </script>
-<script>
+    <script>
 			$(document).ready(function() {
 			// بررسی وجود Flag در SessionStorage
 			if (sessionStorage.getItem('showWelcomeToast') === 'true') {

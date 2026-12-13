@@ -1,0 +1,69 @@
+@model Gbook.Web.Areas.Administrator.Models.PanelReport
+@using Gbook.Web.Areas.Administrator.Models
+@{
+    var tab = Model.Login ? "kt_tab_system_reports" : "kt_tab_activity_logs";
+    var columns = Model.Login
+        ? new[] { "حساب", "مکان", "وضعیت", "دستگاه", "آدرس IP", "زمان" }
+        : new[] { "حساب", "عملیات", "موضوع", "نتیجه", "زمان" };
+}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-5">
+    <span class="text-muted">@PanelReport.Fa(Model.Total.ToString()) رویداد · ساعت تهران · حداکثر ۵۰۰ رویداد اخیر</span>
+    <a class="btn btn-sm btn-light-primary" asp-action="Index" asp-fragment="@tab">تازه‌سازی</a>
+</div>
+@if (Model.Incomplete)
+{
+    <p class="text-danger" role="alert">خواندن بخشی از سابقه ممکن نشد. دسترسی به پوشهٔ گزارش و کلیدهای محلی را بررسی کنید.</p>
+}
+<div class="table-responsive" tabindex="0">
+    <table class="table align-middle table-row-dashed fs-6 gy-5">
+        <thead><tr class="text-start text-muted fw-bold fs-6 gs-0">
+            @foreach (var column in columns) { <th scope="col">@column</th> }
+        </tr></thead>
+        <tbody class="text-gray-600 fw-semibold">
+        @if (Model.Rows.Count == 0)
+        {
+            <tr><td colspan="@columns.Length" class="text-center py-6">رویدادی برای نمایش وجود ندارد.</td></tr>
+        }
+        @foreach (var row in Model.Rows)
+        {
+            var badge = row.Status == "موفق" ? "success" : row.Status == "درخواست پردازش شد" ? "primary" : "danger";
+            <tr>
+                <td><bdi>@(row.Actor == 0 ? "ناشناس" : Model.Users.GetValueOrDefault(row.Actor) ?? $"شناسهٔ {PanelReport.Fa(row.Actor.ToString())}")</bdi></td>
+                @if (Model.Login)
+                {
+                    <td>@row.Location</td>
+                    <td><span class="badge badge-light-@badge">@row.Status</span></td>
+                    <td>@row.Device</td>
+                    <td><bdi dir="ltr">@row.Address</bdi></td>
+                }
+                else
+                {
+                    <td><bdi>@row.Operation</bdi></td>
+                    <td>@(string.IsNullOrEmpty(row.Target) ? "—" : row.Target)</td>
+                    <td><span class="badge badge-light-@badge">@row.Status</span></td>
+                }
+                <td><bdi dir="ltr">@row.LocalTime</bdi></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+@if (Model.Pages > 1)
+{
+    <nav class="d-flex flex-wrap align-items-center gap-3 mt-5" aria-label="صفحه‌های گزارش">
+        @if (Model.Page > 1)
+        {
+            <a asp-action="Index" asp-fragment="@tab" asp-route-loginPage="@(Model.Login ? Model.Page - 1 : 1)"
+               asp-route-operationPage="@(Model.Login ? 1 : Model.Page - 1)" class="btn btn-light btn-sm">جدیدتر</a>
+        }
+        <span>@PanelReport.Fa($"صفحهٔ {Model.Page} از {Model.Pages}")</span>
+        @if (Model.Page < Model.Pages)
+        {
+            <a asp-action="Index" asp-fragment="@tab" asp-route-loginPage="@(Model.Login ? Model.Page + 1 : 1)"
+               asp-route-operationPage="@(Model.Login ? 1 : Model.Page + 1)" class="btn btn-light btn-sm">قدیمی‌تر</a>
+        }
+    </nav>
+}
+<p class="text-muted mt-5 mb-0">@(Model.Login
+    ? "نوع دستگاه بر اساس مرورگر است. مکان فقط نوع شبکه را نشان می‌دهد و موقعیت جغرافیایی دریافت نمی‌شود."
+    : "درخواست‌های عملیاتی پنل از زمان فعال شدن گزارش ثبت می‌شوند. «درخواست پردازش شد» به معنی تأیید ذخیرهٔ داده نیست.")</p>
