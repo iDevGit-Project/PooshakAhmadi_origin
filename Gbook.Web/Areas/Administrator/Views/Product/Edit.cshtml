@@ -17,11 +17,11 @@
                     <!--begin::heading-->
                     <div class="card-header align-items-start px-0 border-0 pt-50">
                         <h3 class="card-title align-items-start flex-column">
-                            <span class="card-label fw-bold text-dark">شما در حال ویرایش اطلاعات محصول : <span class="badge badge-warning fw-normal fs-6">@Model.Title</span> می باشید.</span>
-                            <span class="text-muted mt-1 fw-semibold fs-6">ویرایش اطلاعات مربوط به کالای ثبت شده در فروشگاه</span>
+                            <span class="card-label fw-bold text-dark">ویرایش محصول <span class="badge badge-warning fw-normal fs-6">@Model.Title</span></span>
+                            <span class="text-muted mt-1 fw-semibold fs-6">اطلاعات پایه، قیمت و تصویر محصول را ویرایش کنید.</span>
                         </h3>
-                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به لیست کالا ها..." class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به لیست کالا ها">
-                            بازگشت به لیست کالا ها
+                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به فهرست محصولات..." class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به فهرست محصولات">
+                            بازگشت به فهرست محصولات
                             <i class="ki-duotone ki-left fs-3"></i>
                         </a>
                     </div>
@@ -46,8 +46,8 @@
                                             <!--begin::Col-->
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group-sm">
-                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">عنوان کتاب *</span>
-                                                    <input type="text" asp-for="Title" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autofocus="on" autocomplete="off" placeholder="نام محصول را به فارسی وارد نمایید." />
+                                                    <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">عنوان محصول *</span>
+                                                    <input type="text" asp-for="Title" class="form-control" aria-label="عنوان محصول" aria-describedby="inputGroup-sizing-sm" autofocus="on" autocomplete="off" placeholder="نام محصول را به فارسی وارد نمایید." />
                                                     <span asp-validation-for="Title" class="badge badge-light-danger fs-6 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -58,7 +58,7 @@
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">اسلاگ (جهت سئو) *</span>
-                                                    <input type="text" asp-for="Slug" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="کلمات کلیدی اولیه جهت سئو در موتورهای جستجو" />
+                                                    <input type="text" asp-for="Slug" class="form-control" aria-label="نامک محصول" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="کلمات کلیدی اولیه جهت سئو در موتورهای جستجو" />
                                                     <span asp-validation-for="Slug" class="badge badge-light-danger fs-6 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -69,7 +69,7 @@
                                             <div class="col-lg-12">
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">توضیح کوتاه</span>
-                                                    <input type="text" asp-for="ShortDescription" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="توضیح کوتاه محصول را به فارسی وارد نمایید." />
+                                                    <input type="text" asp-for="ShortDescription" class="form-control" aria-label="توضیح کوتاه محصول" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="توضیح کوتاه محصول را به فارسی وارد نمایید." />
                                                     <span asp-validation-for="ShortDescription" class="badge badge-light-danger fs-6 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -81,7 +81,7 @@
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">قیمت (تومان) *</span>
                                                     <input type="hidden" asp-for="Price" id="PriceHidden" />
-                                                    <input type="text" id="PriceDisplay" class="form-control text-end currency-input" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="قیمت محصول را به تومان وارد نمایید." value="@(Model?.Price > 0 ? Model.Price.ToString("N0") : "")" />
+                                                    <input type="text" id="PriceDisplay" class="form-control text-end currency-input" aria-label="قیمت به تومان" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="قیمت محصول را به تومان وارد نمایید." value="@(Model?.Price > 0 ? Model.Price.ToString("N0") : "")" />
                                                     <span asp-validation-for="Price" class="badge badge-light-danger fs-6 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -125,7 +125,7 @@
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text text-dark fw-bold" id="inputGroup-sizing-sm ">قیمت با تخفیف</span>
                                                     <input type="hidden" asp-for="DiscountedPrice" id="DiscountedPriceHidden" />
-                                                    <input type="text" id="DiscountedPriceDisplay" class="form-control text-end currency-input" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="قیمت محصول با تخفیف را به تومان وارد نمایید." value="@(Model?.DiscountedPrice > 0 ? Model.DiscountedPrice.Value.ToString("N0") : "")" />
+                                                    <input type="text" id="DiscountedPriceDisplay" class="form-control text-end currency-input" aria-label="قیمت با تخفیف به تومان" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="قیمت محصول با تخفیف را به تومان وارد نمایید." value="@(Model?.DiscountedPrice > 0 ? Model.DiscountedPrice.Value.ToString("N0") : "")" />
                                                     <span asp-validation-for="DiscountedPrice" class="badge badge-light-danger fs-6 fw-bold"></span>
                                                 </div>
                                             </div>
@@ -293,8 +293,8 @@
 
                                     </div>
                                 </div>
-                                <button type="submit" id="btnSubmit" class="btn btn-sm btn-warning me-3 hover-elevate-down"><i class="ki-solid ki-pencil fs-2"></i><span class="indicator-label">ویرایش و ذخیره تغییرات</span></button>
-                                <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به پیشخوان ">
+                                <button type="submit" id="btnSubmit" class="btn btn-sm btn-warning me-3 hover-elevate-down"><i class="ki-solid ki-pencil fs-2"></i><span class="indicator-label">ذخیره تغییرات</span></button>
+                                <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark" data-bs-toggle="tooltip" title="بازگشت به فهرست محصولات">
                                     انصراف
                                     <i class="ki-duotone ki-home fs-2"></i>
                                 </a>

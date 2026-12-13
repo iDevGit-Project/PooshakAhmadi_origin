@@ -8,17 +8,19 @@
     var fullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity?.Name ?? "کاربر جاری";
     var email = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value ?? "موجود نیست";
     var userRole = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value ?? "User";
-    var roleTitle = User.Claims.FirstOrDefault(c => c.Type == "DisplayName")?.Value ?? "نقش نامشخص";
+
 
     // ترجمه و استایل‌دهی بر اساس نقش
     string roleNameDisplay = userRole switch
     {
-        "Admin" => "مدیر سیستم",
+        "Admin" => "مدیر فروشگاه",
+        "SuperAdmin" => "مدیر ارشد",
         "Developer" => "توسعه‌دهنده",
         "Buyer" => "خریدار",
         _ => "کاربر عادی"
     };
 
+    var roleTitle = User.Claims.FirstOrDefault(c => c.Type == "DisplayName")?.Value ?? roleNameDisplay;
     string roleBadgeClass = userRole switch
     {
         "Admin" => "badge-light-success",
@@ -133,17 +135,6 @@
                                 <!--end::Stats-->
                             </div>
                             <!--end::Wrapper-->
-                            <!--begin::پردازش-->
-                            <div class="d-flex align-items-center w-200px w-sm-300px flex-column mt-3">
-                                <div class="d-flex justify-content-between w-100 mt-auto mb-2">
-                                    <span class="fw-semibold fs-6 text-gray-400">تکمیل پروفایل</span>
-                                    <span class="fw-bold fs-6">80%</span>
-                                </div>
-                                <div class="h-5px mx-3 w-100 bg-light mb-3">
-                                    <div class="bg-success rounded h-5px" role="progressbar" style="width: 80%;" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100"></div>
-                                </div>
-                            </div>
-                            <!--end::پردازش-->
                         </div>
                         <!--end::Stats-->
                     </div>
@@ -155,7 +146,7 @@
                     @if (isManager)
                     {
                         <li class="nav-item mt-2">
-                            <a class="nav-link text-active-primary ms-0 me-10 py-5 active" data-bs-toggle="tab" href="#kt_tab_roles">مدیریت نقش ها</a>
+                            <a class="nav-link text-active-primary ms-0 me-10 py-5 active" data-bs-toggle="tab" href="#kt_tab_roles">مدیریت نقش‌ها</a>
                         </li>
                     }
                     <li class="nav-item mt-2">
@@ -164,7 +155,7 @@
                     @if (userRole == "Developer")
                     {
                         <li class="nav-item mt-2">
-                            <a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#kt_tab_system_reports">گزارشات سیستم</a>
+                            <a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#kt_tab_system_reports">گزارش‌های سیستم</a>
                         </li>
                         <li class="nav-item mt-2">
                             <a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#kt_tab_activity_logs">گزارش عملیات</a>
@@ -183,12 +174,12 @@
 
             @if (isManager)
             {
-                <!-- ==================== تب 1: مدیریت نقش ها ==================== -->
+                <!-- ==================== تب 1: مدیریت نقش‌ها ==================== -->
                 <div class="tab-pane fade show active" id="kt_tab_roles" role="tabpanel">
                     <div class="card">
                         <div class="card-header border-0 pt-6">
                             <div class="card-title">
-                                <h2>لیست نقش‌های جاری در سیستم</h2>
+                                <h2>نقش‌های فروشگاه</h2>
                             </div>
                             <div class="card-toolbar">
                                 <button type="button" class="btn btn-outline btn-sm btn-outline-dashed btn-outline-primary btn-active-light-primary fw-bold" data-bs-toggle="modal" data-bs-target="#kt_modal_add_role">
@@ -254,7 +245,7 @@
                 <div class="card mb-5 mb-xl-10" id="kt_profile_details_view">
                     <div class="card-header cursor-pointer">
                         <div class="card-title m-0">
-                            <h3 class="fw-bold m-0">پروفایل جزییات</h3>
+                            <h3 class="fw-bold m-0">جزئیات پروفایل</h3>
                         </div>
                         @* <button type="button" class="btn btn-sm btn-primary align-self-center" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">ویرایش پروفایل</button> *@
                     </div>
@@ -279,7 +270,7 @@
                                 </span>
                             </label>
                             <div class="col-lg-8 d-flex align-items-center">
-                                <span class="badge badge-light-success">تایید شده</span>
+                                <span class="badge badge-light-success">تأیید شده</span>
                             </div>
                         </div>
                         <div class="row mb-7">
@@ -322,14 +313,14 @@
                 </div>
             </div>
 
-            <!-- ==================== تب 3: گزارشات سیستم ==================== -->
+            <!-- ==================== تب 3: گزارش‌های سیستم ==================== -->
             @if (userRole == "Developer")
             {
                 <div class="tab-pane fade" id="kt_tab_system_reports" role="tabpanel">
                     <div class="card mb-5 mb-xl-10">
                         <div class="card-header cursor-pointer">
                             <div class="card-title m-0">
-                                <h3 class="fw-bold m-0">جلسات ورود به سیستم</h3>
+                                <h3 class="fw-bold m-0">سابقهٔ ورود</h3>
                             </div>
                         </div>
                         <div class="card-body p-9">
@@ -345,20 +336,7 @@
                                         </tr>
                                     </thead>
                                     <tbody class="text-gray-600 fw-semibold">
-                                        <tr>
-                                            <td>تهران، ایران</td>
-                                            <td><span class="badge badge-light-success">موفق</span></td>
-                                            <td>Chrome - Windows</td>
-                                            <td class="FEN fs-6 text-start">192.168.1.1</td>
-                                            <td style="direction:ltr; text-align:right">2 دقیقه پیش</td>
-                                        </tr>
-                                        <tr>
-                                            <td>نامشخص</td>
-                                            <td><span class="badge badge-light-danger">ناموفق</span></td>
-                                            <td>Firefox - Linux</td>
-                                            <td class="FEN fs-6 text-start">10.0.0.5</td>
-                                            <td style="direction:ltr; text-align:right">1 روز پیش</td>
-                                        </tr>
+                                        <tr><td colspan="5" class="text-center py-6">سابقهٔ ورود در این نسخه نمایش داده نمی‌شود.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -371,39 +349,11 @@
                     <div class="card mb-5 mb-xl-10">
                         <div class="card-header cursor-pointer">
                             <div class="card-title m-0">
-                                <h3 class="fw-bold m-0">رصد فعالیت‌ها (Activity Logs)</h3>
+                                <h3 class="fw-bold m-0">گزارش فعالیت‌ها</h3>
                             </div>
                         </div>
                         <div class="card-body p-9">
-                            <div class="timeline-label">
-                                <div class="timeline-item">
-                                    <div class="timeline-label fw-bold text-gray-800 fs-6">08:42</div>
-                                    <div class="timeline-badge">
-                                        <i class="fa fa-genderless text-warning fs-1"></i>
-                                    </div>
-                                    <div class="fw-mormal timeline-content text-muted ps-3">
-                                        کاربر <b>علی احمدی</b> یک نقش جدید با عنوان <b>پشتیبان</b> ایجاد کرد.
-                                    </div>
-                                </div>
-                                <div class="timeline-item">
-                                    <div class="timeline-label fw-bold text-gray-800 fs-6">10:00</div>
-                                    <div class="timeline-badge">
-                                        <i class="fa fa-genderless text-success fs-1"></i>
-                                    </div>
-                                    <div class="fw-mormal timeline-content text-muted ps-3">
-                                        دسترسی‌های نقش <b>Admin</b> ویرایش شد.
-                                    </div>
-                                </div>
-                                <div class="timeline-item">
-                                    <div class="timeline-label fw-bold text-gray-800 fs-6">14:37</div>
-                                    <div class="timeline-badge">
-                                        <i class="fa fa-genderless text-danger fs-1"></i>
-                                    </div>
-                                    <div class="fw-mormal timeline-content text-muted ps-3">
-                                        نقش <b>تست</b> توسط سیستم حذف شد.
-                                    </div>
-                                </div>
-                            </div>
+                            <p class="text-muted mb-0">گزارش فعالیت کاربران در این نسخه نمایش داده نمی‌شود.</p>
                         </div>
                     </div>
                 </div>
@@ -469,7 +419,7 @@
                     <div class="card mb-5 mb-xl-10">
                         <div class="card-header border-0 cursor-pointer" role="button">
                             <div class="card-title m-0">
-                                <h3 class="fw-bold m-0">غیرفعالسازی نقش‌های جاری</h3>
+                                <h3 class="fw-bold m-0">غیرفعال‌سازی نقش‌های جاری</h3>
                             </div>
                         </div>
                         <div id="kt_account_settings_deactivate" class="collapse show">
@@ -490,11 +440,11 @@
                                     </div>
                                     <div class="form-check form-check-solid fv-row">
                                         <input name="deactivate" class="form-check-input" type="checkbox" value="" id="deactivate" />
-                                        <label class="form-check-label fw-semibold ps-2 fs-6" for="deactivate">تایید میکنم که نقش‌ها غیرفعال شوند</label>
+                                        <label class="form-check-label fw-semibold ps-2 fs-6" for="deactivate">تأیید می‌کنم که نقش‌ها غیرفعال شوند</label>
                                     </div>
                                 </div>
                                 <div class="card-footer d-flex justify-content-end py-6 px-9">
-                                    <button id="kt_account_deactivate_account_submit" type="submit" class="btn btn-danger fw-semibold">غیرفعالسازی</button>
+                                    <button id="kt_account_deactivate_account_submit" type="submit" class="btn btn-danger fw-semibold">غیرفعال‌سازی</button>
                                 </div>
                             </form>
                         </div>
@@ -553,7 +503,7 @@
                                 <div class="fw-semibold">
                                     <h4 class="text-gray-900 fw-bold">تخصیص دسترسی‌ها</h4>
                                     <div class="fs-6 text-gray-700">
-                                        پس از ایجاد نقش، از طریق لیست نقش‌ها نسبت به مدیریت
+                                        پس از ایجاد نقش، از طریق فهرست نقش‌ها نسبت به مدیریت
                                         <a href="#" class="text-bolder">دسترسی‌ها (Permissions)</a> اقدام نمایید.
                                     </div>
                                 </div>
@@ -694,7 +644,7 @@
                             // نمایش پیام با Toastr
                             toastr.success(data.message, "عملیات موفق");
 
-                            // بروزرسانی داینامیک تصویر پس‌زمینه بدون نیاز به رفرش
+                            // به‌روزرسانی داینامیک تصویر پس‌زمینه بدون نیاز به رفرش
                             if(data.imagePath) {
                                 const imageWrapper = document.querySelector('.image-input-wrapper');
                                 if(imageWrapper) {

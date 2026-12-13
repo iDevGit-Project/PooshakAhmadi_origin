@@ -2,21 +2,23 @@
 @using System.Security.Claims
 @model SiteSettingViewModel
 @{
-    ViewData["Title"] = "تنظیمات فوتر سایت";
+    ViewData["Title"] = "تنظیمات فروشگاه";
 
     // استخراج اطلاعات از Claims کاربر (دقیقاً مشابه کد شما)
     var fullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity?.Name ?? "کاربر جاری";
     var email = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value ?? "موجود نیست";
     var userRole = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value ?? "User";
-    var roleTitle = User.Claims.FirstOrDefault(c => c.Type == "DisplayName")?.Value ?? "نقش نامشخص";
+
 
     string roleNameDisplay = userRole switch
     {
-        "Admin" => "مدیر سیستم",
+        "Admin" => "مدیر فروشگاه",
+        "SuperAdmin" => "مدیر ارشد",
         "Developer" => "توسعه‌دهنده",
         _ => "کاربر عادی"
     };
 
+    var roleTitle = User.Claims.FirstOrDefault(c => c.Type == "DisplayName")?.Value ?? roleNameDisplay;
     string roleBadgeClass = userRole switch
     {
         "Admin" => "badge-light-success",

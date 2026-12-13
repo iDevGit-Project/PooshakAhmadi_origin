@@ -7,8 +7,9 @@
 	// ترجمه و استایل‌دهی بر اساس نقش
 	string roleNameDisplay = userRole switch
 	{
-		"Admin" => "علی غلامپور",
-		"Developer" => "حامد شریعتی مهر",
+		"Admin" => "مدیر فروشگاه",
+        "SuperAdmin" => "مدیر ارشد",
+		"Developer" => "توسعه‌دهنده",
 		_ => "کاربر سیستم"
 	};
 
@@ -40,7 +41,7 @@
 			<!--begin::کاربرname-->
 			<div class="d-flex flex-column">
 				<div class="fw-bold d-flex align-items-center fs-6">
-					کاربرجاری:	
+					نقش کاربری
 					<span class="badge badge-light-success fs-6 px-2 py-2 ms-1">
 						@roleNameDisplay
 					</span>

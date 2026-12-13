@@ -29,8 +29,8 @@
                             <span class="card-label fw-bold text-dark">مدیریت ویژگی‌های محصول: <span class="badge badge-light-primary pulse pulse-primary fw-normal fs-6"><span class="pulse-ring"></span>@Model.ProductTitle</span></span>
                             <span class="text-muted mt-1 fw-semibold fs-6">ثبت و مدیریت ویژگی‌های توصیفی محصول</span>
                         </h3>
-                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به لیست کالا ها..." class="btn  btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به لیست محصولات">
-                            بازگشت به لیست محصولات
+                        <a href="/Administrator/Product/Index" data-loader-text="در حال بازگشت به فهرست محصولات..." class="btn  btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به فهرست محصولات">
+                            بازگشت به فهرست محصولات
                             <i class="ki-duotone ki-left fs-3">
                             </i>
                         </a>
@@ -51,8 +51,8 @@
                         </div>
                         <div class="card-toolbar">
                             <div class="d-flex justify-content-end" data-kt-customer-table-toolbar="base">
-                                <button type="button" id="kt_refresh_datatable" class="btn btn-sm btn-light-primary me-3 fs-6" data-bs-toggle="tooltip" title="بروزرسانی ویژگی‌های محصول">
-                                    <span class="indicator-label">بروزرسانی</span>
+                                <button type="button" id="kt_refresh_datatable" class="btn btn-sm btn-light-primary me-3 fs-6" data-bs-toggle="tooltip" title="به‌روزرسانی ویژگی‌های محصول">
+                                    <span class="indicator-label">به‌روزرسانی</span>
                                 </button>
 
                                 <button type="button" class="btn btn-sm btn-light-primary fs-6" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end" data-bs-toggle="tooltip" title="دریافت خروجی از اطلاعات جدول">
@@ -79,7 +79,7 @@
                                     <div class="col-lg-6">
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text text-dark fw-bold fs-6">عنوان ویژگی </span>
-                                            <input type="text" id="FeatureTitle" maxlength="150" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: جنس پارچه، نوع یقه" />
+                                            <input type="text" id="FeatureTitle" maxlength="150" class="form-control fs-6" aria-label="عنوان ویژگی" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: جنس پارچه، نوع یقه" />
                                         </div>
                                     </div>
                                     <!--end::Col-->
@@ -87,7 +87,7 @@
                                     <div class="col-lg-6">
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text text-dark fw-bold fs-6"> مقدار ویژگی</span>
-                                            <input type="text" id="FeatureValue" maxlength="500" class="form-control fs-6" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: نخ پنبه، یقه کلاسیک" />
+                                            <input type="text" id="FeatureValue" maxlength="500" class="form-control fs-6" aria-label="مقدار ویژگی" aria-describedby="inputGroup-sizing-sm" autocomplete="off" placeholder="مثال: نخ پنبه، یقه کلاسیک" />
                                         </div>
                                     </div>
                                     <!--end::Col-->
@@ -95,7 +95,7 @@
                                 <!--end::Row-->
                                 <!--start::Actions-->
                                 <button type="button" id="addFeatureButton" class="btn btn-sm btn-success me-3 hover-elevate-down fs-6"><i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت ویژگی برای محصول</span></button>
-                                <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به لیست محصولات ">
+                                <a asp-action="Index" asp-controller="Product" class="btn btn-sm btn-light-dark fs-6" data-bs-toggle="tooltip" title="بازگشت به فهرست محصولات ">
                                     انصراف و بازگشت
                                     <i class="ki-duotone ki-home fs-2">
                                     </i>

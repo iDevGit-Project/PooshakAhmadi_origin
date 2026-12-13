@@ -4,7 +4,7 @@
 @inject IAuthorizationService AuthorizationService
 @model IEnumerable<Gbook.Web.Areas.Administrator.Models.ProductListViewModel>
 @{
-    ViewData["Title"] = "لیست محصولات";
+    ViewData["Title"] = "فهرست محصولات";
     var canCreate = (await AuthorizationService.AuthorizeAsync(User, Permissions.Products.Create)).Succeeded;
     var canTrash = (await AuthorizationService.AuthorizeAsync(User, Permissions.Products.Trash)).Succeeded;
 }
@@ -16,7 +16,7 @@
                 <div class="card-body align-items-start flex-column">
                     <div class="card-header align-items-start px-0 border-0 pt-5 pb-4">
                         <h3 class="card-title align-items-start flex-column">
-                            <span class="card-label fw-bold text-dark">لیست کالاها</span>
+                            <span class="card-label fw-bold text-dark">فهرست کالاها</span>
                             <span class="text-muted mt-1 fw-semibold fs-6">مدیریت کالاهای ثبت‌شده در فروشگاه</span>
                         </h3>
                         <a href="@Url.Action("Index", "Admin", new { area = "Administrator" })"
@@ -55,9 +55,9 @@
                                 </button>
                             }
                             <button type="button" id="kt_refresh_datatable"
-                                    class="btn btn-sm btn-light-primary" title="بروزرسانی لیست محصولات">
+                                    class="btn btn-sm btn-light-primary" title="به‌روزرسانی فهرست محصولات">
                                 <i class="ki-duotone ki-arrows-circle fs-2"><span class="path1"></span><span class="path2"></span></i>
-                                بروزرسانی
+                                به‌روزرسانی
                             </button>
                         </div>
                     </div>
@@ -91,7 +91,7 @@
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content rounded">
                 <div class="modal-header justify-content-center">
-                    <h5 class="modal-title" id="trashModalLabel">لیست محصولات حذف‌شده</h5>
+                    <h5 class="modal-title" id="trashModalLabel">فهرست محصولات حذف‌شده</h5>
                 </div>
                 <div class="modal-body">
                     <div id="trash-table-container" class="table-responsive">
