@@ -41,6 +41,8 @@
 
 	<ItemGroup>
 		<Content Remove="App_Data/DashboardUpdates/**" />
+		<Content Update="wwwroot/Admin/assets/css/css.rar" CopyToPublishDirectory="Never" />
+		<Content Update="wwwroot/Admin/assets/plugins/custom/tinymce/tinymce.rar" CopyToPublishDirectory="Never" />
 		<Folder Include="App_Data\DBBackups\" />
 		<Folder Include="Areas\Administrator\Data\" />
 		<Folder Include="Areas\Administrator\Views\Shared\Components\" />
