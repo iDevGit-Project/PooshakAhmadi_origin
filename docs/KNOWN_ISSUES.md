@@ -1,13 +1,23 @@
-# Known issues | خطاهای باز و بدهی فنی
+<div dir="rtl" lang="fa">
+
+# مشکلات شناخته‌شده و بدهی فنی
+
+## موانع انتشار در ۲۲ آذر ۱۴۰۵
+
+- **P0 — انتشار خارجی در وضعیت `Blocked`**. در نسخهٔ `6d460e8`، فایل `Gbook.Web/appsettings.json` در خطوط ۳ تا ۵ و ۹ و ۱۷ مقادیر حساس دارد. اعتبار آن‌ها آزموده نشده است. پیش از انتشار، مقادیر را از فایل قابل ثبت خارج کنید، سابقهٔ Git را بررسی کنید و دربارهٔ تعویض اعتبارنامه‌های در معرض افشا تصمیم بگیرید. هیچ مقداری را در گزارش درج نکنید.
+- **P1 — بستهٔ انتشار**. در `Gbook.Web/wwwroot/Admin/assets` دو آرشیو `css/css.rar` و `plugins/custom/tinymce/tinymce.rar` قرار دارند. دسترسی مستقیم از وب بررسی نشده است. محتوای بستهٔ انتشار و ضرورت نگهداری این آرشیوها را بررسی کنید.
+- **تغییرات محلی خارج از ثبت پنل**. در بازبینی Git، حذف‌های `PooshakAhmadi_Initial_Main.sql`، `PooshakAhmadi_Initial_Validation.rar` و `PooshakAhmadi_Master_Cleanup.sql` ثبت نشده بودند. تصمیم دربارهٔ حذف یا بازیابی آن‌ها مستقل است.
+
+## وضعیت خطاها و بدهی فنی
 
 | شناسه | مسئله | شدت/وضعیت | اقدام |
 |---|---|---|---|
-| PRD-FIX-01 | toggleDigitalSection is not defined؛ بخش دیجیتال قبلاً غیرفعال و فراخوانی قدیمی باقی مانده | P0؛ Fix code provided | FIX.02 و Runtime |
-| PRD-FIX-02 | 404 `/uploads/products/...webp` | P1؛ باز | وجود فایل، URL و static root؛ تصویر قدیمی بدون حذف رکورد؛ اصلاح فقط با شاهد |
+| PRD-FIX-01 | فراخوانی قدیمی `toggleDigitalSection` | Implemented but Not Verified | در فرم ویرایش فقط توضیح خط ۴۳۰ باقی است. نتیجهٔ مستقل کنسول ثبت نشده است. |
+| PRD-FIX-02 | ۴۰۴ `/uploads/products/...webp` | P1؛ باز | وجود فایل، URL و static root؛ تصویر قدیمی بدون حذف رکورد؛ اصلاح فقط با شاهد |
 | PRD-FIX-03 / DASH-FIX-01 | Avatar نسبی با prefix Administrator | P1؛ نتیجه رفع قطعی نیست | partial مشترک، root-relative/Url.Content؛ نام واقعی |
-| PRD-FIX-04 | تأخیر پیش از File Dialog | P1؛ Fix code provided | یک input native، بدون JS click/loader؛ اگر ادامه داشت Windows/Browser و مسیر شبکه بررسی شود |
+| PRD-FIX-04 | تأخیر پنجرهٔ انتخاب فایل | Confirmed and Completed | کاربر سرعت باز شدن و حفظ نام فایل پس از انصراف را تأیید کرد. |
 | PRD-FIX-05 / DASH-FIX-02 | BrowserLink unload violation | P3؛ محیط توسعه | Disable Browser Link در VS در صورت نیاز؛ تضعیف security policy ممنوع |
-| PPV | Runtime نهایی B.3 | P0؛ باز | QA C |
+| PPV | آزمون مقادیر ویژگی محصول | Confirmed and Completed | آزمون AT-C01 با ویژگی موقت و حذف منطقی انجام شد. |
 | PVM-DB01 | unique default در DB | P2؛ فاز دوم | بررسی قیود روی DB test؛ بدون migration خودکار |
 | PVM-E02 / PVM-S03 | نرمال‌سازی فارسی و SKU collation | P2 | حفظ قرارداد فعلی، بررسی بعدی |
 | PVM-C07 | جزئیات کامل رزرو و موجودی در UI | P2 | تست خاص رزرو هنوز مستقل تأیید نشده |
@@ -20,9 +30,9 @@
 | PRF-S01..03 | مالکیت پروفایل، EmailConfirmed و validation | نامشخص | caller و DTO واقعی؛ فقط هنگام کار مرتبط |
 | SEED-S01..05 | Seed مجدد grants، legacy claims، config حساب، atomic bootstrap، MFA | عملیاتی/P2 | Seed off؛ هیچ اجرای مجدد برای دمو |
 | JWT refresh | تمدید مدیریتی در FIX.01 رد می‌شود، session_version، token plaintext | تغییر عمدی بسته؛ API client سازگاری نامشخص | دمو مدیر Cookie؛ تست StoreFront؛ hash/family/replay فاز دوم |
-| UI naming | باقی‌مانده کتاب/ناشر/GBooks و placeholders قالب | P1 | اصلاح صرفاً متن UI، بدون rename schema |
+| UI naming | نام تجاری و برچسب‌های پنل | Confirmed and Completed | DEMO-07 در `6d460e8` ثبت شد. مقصد پیوندهای نمونهٔ پابرگ جداگانه بررسی شود. |
 | Pricing decimal | log تاریخی خطای Decimal برای 9999999999999999.99 | Unknown وضعیت جاری | تست culture و decimal روی مسیر مرتبط؛ قیمت SKU دو اعشار قبلاً تأیید |
-| SQL backup | audit تخصصی منتقل به فاز دوم | P2 | Backup عملی Release با مجوز همچنان لازم |
+| SQL backup | بازیابی در محیط جداگانه | P2 — Planned | کنترل فایل پشتیبان انجام شده است. آزمون بازیابی و ممیزی تخصصی باقی است. |
 | Business rules | اعداد و ترکیب پک، عمده، شرایط تخفیف، ارسال و درگاه | Unknown؛ P0 برای جریان خرید | استخراج از قرارداد/سورس؛ از نمونه‌ها استفاده نشود |
 
 بسته B.5 رفتار profile upload را با AntiForgery یا کنترل Same-Origin گزارش کرده است؛ این تصمیم جایگزین تضمین CSRF کامل نیست. پیش از Production اعتبارسنجی واقعی و endpointهای فعال را تست کن. مسیر تغییر رمز واقعی و reset اختصاصی در آزمون‌های دمو تغییر داده نشدند. هیچ نقصی که فقط احتمال بوده به عنوان exploit اثبات‌شده ثبت نشده است.
@@ -30,7 +40,9 @@
 ## بازبینی D.14.9-F در ۱۴۰۵/۰۹/۲۱
 
 - وضعیت جدید بر گزارش تاریخی بالا مقدم است. انتخاب تصویر و حفظ نام هنگام انصراف تأیید شد. تصویر اصلی محصول ۱ موجود است و در صفحات بررسی‌شده تصویر خراب دیده نشد.
-- DEMO-07 در فرم Product/Edit.cshtml خط ۴۹ عبارت «عنوان کتاب» باقی مانده است. متن نمایشی در بازبینی برند اصلاح شود.
+- مورد گزارش‌شده در آن تاریخ برای DEMO-07 در ثبت `6d460e8` برطرف شد. در مسیر `Gbook.Web/Areas/Administrator/Views/Product`، خط ۴۹ فایل `Edit.cshtml` و خط ۲۲ فایل `_Create.cshtml` اکنون «عنوان محصول» را نمایش می‌دهند.
 - DEMO-08 نمایش حالت بدون سفارش تأیید شد. نمودار دارای سفارش، اجرای واقعی OTP و آزمون روی دستگاه فیزیکی هنوز تأیید نشده‌اند.
 - سابقه نمایش اعلان به حساب و مرورگر وابسته است. حذف داده مرورگر یا تغییر دستگاه می‌تواند باعث نمایش دوباره شود.
 - کنترل پشتیبان SQL انجام شد. بازیابی واقعی در دیتابیس جداگانه آزمایش نشده است.
+
+</div>

@@ -1,9 +1,13 @@
-# Database | SQL Server
+<div dir="rtl" lang="fa">
+
+# ساختار پایگاه داده و سوابق تغییرات
 
 ## حفاظت و راه‌اندازی
-نام DB در Program ارسالی `DB_ShopPooshakAhmadi`؛ ConnectionString key `conPooshakAhmadiSQL`. Startup نام DB، CanConnectAsync و PendingMigrations را بررسی می‌کند و در صورت شکست متوقف می‌شود. Seed فقط با `DatabaseInitialization:EnableInitialSeeding=true`؛ عادی false. هیچ اطلاعات اتصال، نام سرور یا رمز در این مستند ثبت نشده. DB واقعی و migration history به صورت زنده بررسی نشده‌اند.
+در نسخهٔ ارسالی `Program.cs`، هنگام راه‌اندازی، نام پایگاه داده، امکان اتصال و مهاجرت‌های اعمال‌نشده کنترل می‌شوند. درج دادهٔ اولیه به فعال بودن `DatabaseInitialization:EnableInitialSeeding` وابسته است. گزارش پیشین تنظیمات محلی، غیرفعال بودن آن را نشان می‌دهد.
 
-EF Context: `Gbook.Domain.Context.ApplicationDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, int>`، partial. نسخه‌های Context ۱۸/۲۱/۲۶ نوامبر و ۹ دسامبر موجود؛ جدیدترین سورس ارسالی ۹ دسامبر است نه تضمین HEAD. فایل migration افزایشی `MIG_AddPooshakAhmadiCommerceModules_14050902` و Initial `MIG_Initial_PooshakAhmadi_14050902` هر دو موجودند؛ SQL script دارای migration ID `20261123155141_MIG_Initial_PooshakAhmadi_14050902` و ProductVersion `8.0.20` است. این‌ها منابع تاریخی‌اند؛ ترتیب واقعی اعمال را از Git و محیط مجاز به صورت read-only بررسی کن. اجرای هرکدام ممنوع بدون تأیید.
+در ثبت `6d460e8`، کلاس `ApplicationDbContext` در `Gbook.Domain/Context/ApplicationDbContext.cs` قرار دارد. در پوشهٔ `Gbook.Domain/Migrations`، فایل `20261123155141_MIG_Initial_PooshakAhmadi_14050902.cs`، فایل طراحی متناظر و `ApplicationDbContextModelSnapshot.cs` ثبت شده‌اند.
+
+منابع انتقال از `MIG_AddPooshakAhmadiCommerceModules_14050902` نیز نام می‌برند. فایل مستقلی با این نام در فهرست Git فعلی یافت نشد. وضعیت اعمال تغییرات در پایگاه دادهٔ زنده `Unknown` است. در این بازبینی اتصالی به پایگاه داده برقرار نشد.
 
 ## جدول‌های مشاهده‌شده در Initial migration [S05]
 `AspNetRoles`, `AspNetUsers`, `Author`, `Banners`, `BlogPosts`, `Brands`, `Categories`, `DeveloperNotes`, `ProductAttributes`, `SiteSettings`, `Sliders`, `Warehouses`, `AspNetRoleClaims`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserRoles`, `AspNetUserTokens`, `Customers`, `OtpCodes`, `RefreshTokens`, `Products`, `ProductAttributeValues`, `CustomerAddresses`, `CustomerShoppingCarts`, `ProductAuthor`, `ProductFeatures`, `ProductImages`, `ProductReviews`, `ProductVariants`, `SpecialOffers`, `ProductAttributeAssignments`, `Orders`, `AutomaticDiscountRules`, `CustomerShoppingCartItems`, `SalesChannelPrices`, `VariantAttributeValues`, `WarehouseInventories`, `OrderStatusHistories`, `AutomaticDiscountStates`, `InventoryReservations`, `InventoryTransactions`, `OrderItems`, `ProductPriceHistories`, `WarehouseProductPrices`.
@@ -69,5 +73,8 @@ EF Context: `Gbook.Domain.Context.ApplicationDbContext : IdentityDbContext<Appli
 - `CK_ProductVariants_Price`
 - `CK_ProductVariants_DiscountedPrice`
 
-## عملیات Release
-Backup دیتابیس و uploads و سورس پس از اجازه و با مقصد امن؛ restore verification در محیط جدا؛ SQL Backup audit تخصصی فاز دوم. هیچ delete/cleanup مستقیم برای SKU آزمایشی انجام نده. فقط UI و قواعد مصوب. تست تغییر داده صرفاً روی نمونه غیرعملیاتی تأییدشده.
+## پشتیبان و بازیابی نسخهٔ نمایشی
+
+کنترل پشتیبان با `CHECKSUM` و `VERIFYONLY` در ۲۱ آذر گزارش شد. بازیابی واقعی در محیط جداگانه تأیید نشده است. پوشش آخرین تغییرات کد و فایل‌های بارگذاری‌شده را طبق `DEMO-04` بررسی کنید. بازیابی، اجرای مهاجرت یا تغییر داده فقط با مجوز انجام شود.
+
+</div>

@@ -1,37 +1,46 @@
-# Development status | وضعیت مستند
+<div dir="rtl" lang="fa">
 
-وضعیت‌ها براساس آخرین شاهد و دامنه آزمون هستند. تأیید کلی نقشه راه برای مراحل قدیمی به معنای وجود log مستقل نیست. مبنای بررسی Git پیش از ثبت تغییرات F روی شاخه release/demo-1405-09-30 برابر f3780f8 بود.
+# وضعیت توسعهٔ پروژه
+
+در ۲۲ آذر ۱۴۰۵، آخرین ثبت محلی شاخهٔ `release/demo-1405-09-30` برابر `6d460e8` بود. تأیید هر ردیف فقط دامنهٔ شواهد همان ردیف را پوشش می‌دهد. [جزئیات آزمون‌ها](ACCEPTANCE_TESTS.md) و [ریسک‌های انتشار](KNOWN_ISSUES.md) جداگانه ثبت شده‌اند.
 
 | مرحله | عنوان | وضعیت | شاهد/باقی‌مانده |
 |---|---|---|---|
 | D.1–D.12 | عناوین و ترتیب دقیق بازیابی نشده | Unknown | گفتگوهای اولیه ناقص؛ از Git/تاریخچه اصلی بازیابی شود، نه نام‌گذاری مجدد |
-| D.13 | Category management | Confirmed and Completed | ۲۶ نوامبر مرحله جاری؛ نهایی‌سازی بعدی B.2 تأیید دمو؛ CategoryController و JS |
+| D.13 | مدیریت دسته‌بندی‌ها | Confirmed and Completed | ۲۶ نوامبر مرحله جاری؛ نهایی‌سازی بعدی B.2 تأیید دمو؛ CategoryController و JS |
 | D.14.1–D.14.4 | عنوان/عملیات دقیق بازیابی نشده | Unknown | شماره‌ها محفوظ؛ از تاریخچه Git استخراج |
 | D.14.5 | ثبت اطلاعات پایه محصول | Confirmed and Completed | ProductController GET/POST Create؛ Stock=0 و inactive؛ تأیید کلی D.14.8، نه تست مستقل همه شاخه‌ها |
 | D.14.6 | رنگ، سایز، SKU و موجودی | Confirmed and Completed | ProductVariantManagementController و CentralInventoryService؛ آزمون نهایی B.4 |
 | D.14.6.1 / D.14.6.1.2 / D.14.6.2 | شناسه‌های داخل کد تنوع | Code Provided but Not Confirmed | معنای دقیق زیرمرحله از comment سورس و Git؛ بدون نتیجه مستقل |
-| D.14.7 | Central Inventory Integration | Confirmed and Completed | انبار و ثبت گردش؛ شواهد تصویری و تأیید کلی نقشه راه؛ D.14.7.1-C در View |
-| D.14.8 | Product Management | Confirmed and Completed | ایجاد/ویرایش پایه، لیست، گالری؛ خطاهای جدید Edit در B.7 باز هستند |
-| D.14.8.3-A / D.14.8.3-B | Central Inventory Notice / Product Type Read Only | Code Provided but Not Confirmed | در Edit ارسالی دیده شده؛ Runtime مستقل نامشخص |
-| D.14.9-A | File Management Security | Confirmed and Completed | فاز اول در نقشه راه تأیید شده؛ SliderController/Gallery، FileService؛ audit SQL فاز دوم |
-| D.14.9-B.1 | Brand Management | Confirmed and Completed | آماده دمو طبق آخرین نقشه راه؛ فایل نهایی برند و جزئیات تست مستقل بازیابی نشده |
-| D.14.9-B.2 | Category Management | Confirmed and Completed | Category ZIP + FIX01؛ آزمون‌های نهایی مطابق نقشه راه تأیید دمو |
-| D.14.9-B.3 | Product Property Values | Implemented but Not Verified | PPV ZIP؛ Build موفق طبق نقشه راه؛ Runtime نهایی باز |
-| D.14.9-B.4 | Product Variant Management | Confirmed and Completed | Build و TEST-PVM-01..06 به تأیید کاربر؛ ZIP و FIX01؛ قیود و شرایط مرزی مستقل باز |
-| D.14.9-B.5 | User & Role Management | Confirmed and Completed | B5 ZIP + AuthService FIX.01؛ Build و TEST-URM-01..10 تأیید کاربر |
-| D.14.9-B.6 | Site Settings | Confirmed and Completed | TEST-SET-01..06 تأیید کاربر؛ تغییر تنظیمات حساس انجام نشد |
-| D.14.9-B.7 | Administrator Dashboard Finalization | Confirmed and Completed | پیشخوان هر سه نقش و وضعیت بدون سفارش بررسی شد. |
+| D.14.7 | اتصال به انبار مرکزی | Confirmed and Completed | انبار و ثبت گردش؛ شواهد تصویری و تأیید کلی نقشه راه؛ D.14.7.1-C در View |
+| D.14.8 | مدیریت محصولات | Confirmed and Completed | ایجاد/ویرایش پایه، لیست، گالری؛ انتخاب تصویر در B.7 بررسی شد |
+| D.14.8.3-A / D.14.8.3-B | اعلان انبار مرکزی و نمایش فقط‌خواندنی نوع محصول | Code Provided but Not Confirmed | در Edit ارسالی دیده شده؛ Runtime مستقل نامشخص |
+| D.14.9-A | امنیت مدیریت فایل | Confirmed and Completed | فاز اول در نقشه راه تأیید شده؛ SliderController/Gallery، FileService؛ audit SQL فاز دوم |
+| D.14.9-B.1 | مدیریت برندها | Confirmed and Completed | آماده دمو طبق آخرین نقشه راه؛ فایل نهایی برند و جزئیات تست مستقل بازیابی نشده |
+| D.14.9-B.2 | مدیریت دسته‌بندی‌ها | Confirmed and Completed | Category ZIP + FIX01؛ آزمون‌های نهایی مطابق نقشه راه تأیید دمو |
+| D.14.9-B.3 | مقادیر ویژگی محصول | Confirmed and Completed | در AT-C01 چرخهٔ ویژگی موقت روی محصول آزمایشی بررسی شد. |
+| D.14.9-B.4 | مدیریت تنوع محصول | Confirmed and Completed | Build و TEST-PVM-01..06 به تأیید کاربر؛ ZIP و FIX01؛ قیود و شرایط مرزی مستقل باز |
+| D.14.9-B.5 | مدیریت کاربران و نقش‌ها | Confirmed and Completed | B5 ZIP + AuthService FIX.01؛ Build و TEST-URM-01..10 تأیید کاربر |
+| D.14.9-B.6 | تنظیمات سایت | Confirmed and Completed | TEST-SET-01..06 تأیید کاربر؛ تغییر تنظیمات حساس انجام نشد |
+| D.14.9-B.7 | تکمیل پیشخوان مدیریت | Confirmed and Completed | پیشخوان هر سه نقش و وضعیت بدون سفارش بررسی شد. |
 | D.14.9-B.7 / Product Edit Runtime FIX.02 | انتخاب تصویر | Confirmed and Completed | کاربر سرعت باز شدن و حفظ نام فایل پس از انصراف را تأیید کرد. |
-| D.14.9-C | Quality Assurance | Confirmed and Completed | AT-C01 و AT-C02، ویژگی موقت حذف منطقی شد و صفحات مدیریتی بررسی شدند. |
-| D.14.9-D | Final SKU Verification | Confirmed and Completed | AT-D01 و AT-D02، دو تنوع فعال، یک پیش‌فرض، ۸ واحد آزاد و سامان‌دهی داده‌های دمو. |
-| D.14.9-E | Permissions Finalization | Confirmed and Completed | AT-E01 و AT-E02، نشست حساب غیرفعال رد شد و پس از فعال‌سازی مجدد به ورود نیاز داشت. |
-| D.14.9-F | Administrator Demo Readiness | In Progress | بازبینی Git و آماده‌سازی نسخه محلی. تأیید نهایی انتشار باز است. |
+| D.14.9-C | کنترل کیفیت | Confirmed and Completed | AT-C01 و AT-C02، ویژگی موقت حذف منطقی شد و صفحات مدیریتی بررسی شدند. |
+| D.14.9-D | بررسی نهایی تنوع و موجودی | Confirmed and Completed | AT-D01 و AT-D02، دو تنوع فعال، یک پیش‌فرض، ۸ واحد آزاد و سامان‌دهی داده‌های دمو. |
+| D.14.9-E | بررسی نهایی مجوزها | Confirmed and Completed | AT-E01 و AT-E02، نشست حساب غیرفعال رد شد و پس از فعال‌سازی مجدد به ورود نیاز داشت. |
+| D.14.9-F | آماده‌سازی نسخهٔ نمایشی پنل | In Progress | اصلاحات ظاهری ثبت شد. پشتیبان به‌روز، نمودار دارای سفارش و تصمیم انتشار باقی مانده‌اند. |
 | StoreFront Development | اتصال قالب و جریان خرید | Planned | سورس قالب و زیرساخت سرویس موجود؛ اجرای end-to-end نامشخص |
 
-## DEMO-09 | ۱۴۰۵/۰۹/۲۱
+## شواهد پیش از اصلاحات ظاهری در ۲۱ آذر ۱۴۰۵
 
 - آخرین Build مستقل بدون Restore با صفر خطا و ۲۰۹ هشدار انجام شد. آزمون مرورگر روی اجرای محلی پورت ۷۱۹۶ انجام شد. اجرای مستقل همان خروجی Build تأیید نشده است.
 - در مرورگر، ۲۲ صفحه در ۸ عرض، چهار فرم بازشو در پنج عرض و فرم ورود در ۱۲ اندازه بررسی شدند. هر دو راهنمای مدیر و مدیر ارشد و سه زبانه تنظیمات نیز بررسی شدند. این نتایج به چیدمان و تعامل‌های آزموده‌شده محدود است.
 - نسخه پشتیبان SQL با CHECKSUM و VERIFYONLY بررسی شد. پشتیبان محلی سورس و uploads شامل اصلاحات موبایل است. تنظیمات بررسی‌شده Seed را فعال نکرده‌اند.
 - اطلاعیه‌های محلی و وضعیت دیتابیس با Git منتقل نمی‌شوند. پیش از استقرار، تطبیق فایل‌های آپلودی و دیتابیس ضروری است. اسلایدر ۲ تنها اسلایدر فعال است.
-- DEMO-07، DEMO-08 و DEMO-10 تا رسیدگی به برچسب‌های باقی‌مانده، نمودار دارای سفارش و تأیید کاربر باز هستند. منبع معیارهای آزمون ACCEPTANCE_TESTS.md است.
+
+## بازبینی در ۲۲ آذر ۱۴۰۵
+
+- **پذیرش ظاهری** با بررسی تصویر دسکتاپ Developer و تأیید کاربر برای Admin و SuperAdmin انجام شد. این تأیید شامل آزمون مجدد مجوزها یا دستگاه فیزیکی نیست.
+- **انتشار خارجی** در وضعیت `Blocked` است. مقادیر حساس در نسخهٔ ثبت‌شدهٔ تنظیمات وجود دارند. اعتبار عملیاتی آن‌ها بررسی نشده است.
+- **ادامهٔ کار** در [صف کارهای دمو](DEMO_BACKLOG.md) و نتیجهٔ هر یک از ده معیار در [آزمون‌های پذیرش](ACCEPTANCE_TESTS.md) ثبت شده است.
+
+</div>

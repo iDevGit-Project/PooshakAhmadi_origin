@@ -1,11 +1,25 @@
-# Architecture | معماری فنی
+<div dir="rtl" lang="fa">
 
-## Solution و فناوری
-Clean Architecture طبق کاربر. نام فیزیکی پروژه‌ها و نسخه‌های دقیق .NET، SQL Server، Bootstrap، Ecomus، Metronic، jQuery، CKEditor، Select2 و SweetAlert2 باید از .sln/.csproj/package/asset header واقعی استخراج شود. ASP.NET Core MVC/Razor + Identity + JWT + EF Core SQL Server قطعی از سورس. SQL migration script تاریخی EF Core 8.0.20 را ثبت کرده؛ این نسخه تاریخی است نه اثبات TargetFramework فعلی [S05].
+# معماری فنی و ساختار راهکار
+
+## ساختار راهکار و وابستگی‌های مستقیم
+
+در ۲۲ آذر ۱۴۰۵ فرمان `dotnet --version` در ریشهٔ مخزن مقدار `10.0.402` را برگرداند. هر چهار پروژهٔ راهکار `PooshakAhmadi.sln` چارچوب `net8.0` را هدف می‌گیرند. نسخهٔ ابزار ساخت و چارچوب هدف دو مشخصهٔ مستقل‌اند.
+
+| لایه | مسیر فایل پروژه | ارجاع مستقیم به پروژه‌ها |
+|---|---|---|
+| دامنه | `Gbook.Domain/PooshakAhmadi.Domain.csproj` | ندارد |
+| کاربرد | `Gbook.Application/PooshakAhmadi.Application.csproj` | دامنه |
+| زیرساخت | `Gbook.Infrastructure/PooshakAhmadi.Infrastructure.csproj` | کاربرد و دامنه |
+| وب | `Gbook.Web/PooshakAhmadi.Web.csproj` | دامنه و زیرساخت |
+
+## اجزای معماری
+
+رابط وب از ASP.NET Core MVC و Razor استفاده می‌کند. احراز هویت با Identity و JWT و دسترسی به SQL Server با EF Core پیاده‌سازی شده است. نسخهٔ `8.0.20` در اسکریپت تاریخی [S05] آمده است.
 
 | لایه | اجزای مشاهده‌شده | قرارداد |
 |---|---|---|
-| Domain | `Gbook.Domain.Entities`, `PooshakAhmadi.Domain.Entities`, `Gbook.Domain.Context.ApplicationDbContext`, BaseEntity، IdentityUser<int>/IdentityRole<int> | موجودیت، EF mapping و کلیدها؛ شکل فعلی را حفظ کن |
+| Domain | `Gbook.Domain.Entities`, `PooshakAhmadi.Domain.Entities`, `Gbook.Domain.Context.ApplicationDbContext`, BaseEntity، `IdentityUser<int>` و `IdentityRole<int>` | موجودیت، EF mapping و کلیدها؛ شکل فعلی را حفظ کن |
 | Application | `Gbook.Application.Interfaces.Services`, DTO، `IAuthService`, `IProfileService`, `ICentralInventoryService`, `IShoppingCartService`, `ICartCheckoutPreviewService`, `IOrderService`, `IInventoryBasedPricingEngine`, `ISalesChannelPricingService` | قراردادهای موجود؛ AuthService در namespace Application است؛ وابستگی مستقیم به Permissions لایه Infrastructure سبب خطای Build شد |
 | Infrastructure | `PooshakAhmadi.Infrastructure.Inventory`, `PooshakAhmadi.Infrastructure.Orders`, `Gbook.Infrastructure.DbTools`, `.Security`, `.Services`, Repository/UoW، FileService، SMS | پیاده‌سازی سرویس‌ها، سیاست‌ها، Seed؛ DI scoped برای DbContext و سرویس‌ها |
 | Web | `Gbook.Web.Areas.Administrator.Controllers` و `PooshakAhmadi.Web.Areas.Administrator.Controllers`، Razor ViewModel، JS/CSS، Middleware، Program.cs | Area Administrator، StoreFront؛ مسیر فیزیکی دقیق از Git |
@@ -24,10 +38,12 @@ Clean Architecture طبق کاربر. نام فیزیکی پروژه‌ها و �
 - Program قبل از بسته: رمز ۱۲ کاراکتر، digit/upper/lower/symbol، lockout ۵ بار/۱۵ دقیقه؛ cookie `PooshakAhmadi.Auth` HttpOnly/Secure Always/SameSite Lax، Ticket ۷ روز sliding؛ JWT validation issuer/audience/signature/lifetime، clock skew صفر، access ۱۵ دقیقه. بسته B5 تنظیمات امنیتی را اصلاح کرده؛ وضعیت دقیق فعلی از ZIP و repo مقایسه شود. JWT session_version بر اساس hash SecurityStamp در AuthService FIX.01؛ OTP crypto RNG، نرخ‌محدودکننده، refresh rotation؛ عمومی Forgot/ResetPassword عمداً بسته؛ Admin refresh نیازمند ورود مجدد. اطلاعات محرمانه Configuration را ثبت نکن.
 - DbInitializer: پنج نقش، Developer همه مجوز، SuperAdmin/Admin همه عادی در Seed؛ فقط اضافه می‌کند و اجرای مجدد می‌تواند مجوز لغوشده را بازگرداند. حساب Bootstrap از Configuration، عدم reset/ارتقای خودکار حساب موجود، بررسی ایمیل/نقش. Startup عادی Seed خاموش.
 
-## انبار و Pricing [S05,S06]
+## انبار و قیمت‌گذاری [S05,S06]
 - CentralInventoryService partial؛ IncreaseStockAsync، DecreaseStockAsync، AdjustStockAsync، ExecuteBulkStockOperationAsync و ChangePriceAsync/bulk؛ ذخیره گردش، کنترل رزرو و actor/idempotency مطابق سورس؛ عملیات قیمت نباید Stock را تغییر دهد. منبع موجودی WarehouseInventory به ازای Warehouse/SKU؛ صرفاً روی inventory service کار کن.
 - InventoryBasedPricingEngine: target AllProducts/Category/Brand/Product/Variant، scope EligibleWarehouses/SingleWarehouse؛ trigger RemainingQuantity، RemainingStockPercentage نسبت به BaselineStock، RemainingAttributeValues با لینک یکتای ویژگی هر SKU موجود. در سورس trigger از Stock فیزیکی استفاده می‌کند نه Available؛ تغییر این سیاست بدون توافق ممنوع. Ruleها بر اساس Priority سپس Id، بازه شروع/پایان، active، هزینه و موجودی؛ اولین Rule معتبر؛ AutomaticMarkdownCalculator؛ ApproveBelowCostAsync/RevokeBelowCostAsync با actor/fingerprint و SetSuppressionAsync؛ KeepUntilManagerRelease در replenishment. مقادیر کارفرما و خروجی واقعی به تست نیاز دارد.
-- SalesChannelPricingService و WarehouseProductPrice / ProductPriceHistory: قیمت عمومی تنوع و قیمت اختصاصی کانال/انبار طبق scope؛ `AllowIndependentOnlinePrices=false` در Program ارسالی. SmartPricingOptions ManagerRoles Admin/SuperAdmin/Developer، background reconciliation=false، interval ۵ دقیقه، page 100؛ InventoryReservationOptions duration ۱۵ دقیقه، background expiration=false، interval یک دقیقه، batch 100. Workerها ثبت شده‌اند اما فعال بودن گزینه‌ها/کارکرد واقعی باید بررسی شود. کارکرد رزرو بدون worker در جریان Checkout باید مشخص باشد.
+- SalesChannelPricingService و WarehouseProductPrice / ProductPriceHistory: قیمت عمومی تنوع و قیمت اختصاصی کانال/انبار طبق scope؛ `AllowIndependentOnlinePrices=false` در Program ارسالی. SmartPricingOptions ManagerRoles Admin/SuperAdmin/Developer، background reconciliation=false، interval ۵ دقیقه، اندازهٔ صفحه ۱۰۰؛ InventoryReservationOptions duration ۱۵ دقیقه، background expiration=false، interval یک دقیقه، batch 100. Workerها ثبت شده‌اند اما فعال بودن گزینه‌ها/کارکرد واقعی باید بررسی شود. کارکرد رزرو بدون worker در جریان Checkout باید مشخص باشد.
 
 ## سبد و سفارش
 `ShoppingCartService`, `CartCheckoutPreviewService`, `OrderService` ثبت DI؛ OrderService partial در سورس ۲۳ نوامبر شامل GetOrderByIdAsync/GetOrderByNumberAsync/GetCustomerOrdersAsync/GetOrdersAsync، Include OrderItems و AsNoTracking و فیلتر مالکیت CustomerId از احراز هویت (نه request). پیاده‌سازی کامل Create/transition/payment و UI در دسترس قطعی نیست؛ بررسی repo فقط هنگام ورود به StoreFront. هیچ endpoint یا DTO جدید از روی حدس نساز.
+
+</div>
