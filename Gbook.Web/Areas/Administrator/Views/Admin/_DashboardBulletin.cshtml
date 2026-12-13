@@ -6,11 +6,11 @@
     var culture = System.Globalization.CultureInfo.GetCultureInfo("fa-IR");
     string Audience(string role) => role switch { "admin" => "فقط مدیران", "super" => "فقط مدیران ارشد", "developer" => "فقط توسعه‌دهنده", _ => "همهٔ مدیران" };
 }
-<section class="pa-news card shadow-sm p-6" aria-labelledby="pa-news-title">
-    <h2 id="pa-news-title" class="fs-4 fw-bold mb-5">@(publisher ? "مدیریت اطلاعیه‌های پنل" : "تازه‌های پنل")</h2>
+<section class="pa-news card card-flush shadow-none pb-9" aria-labelledby="pa-news-title">
+    <h2 id="pa-news-title" class="card-header mt-6 mb-0 align-items-center fs-3 fw-bold">@(publisher ? "مدیریت اطلاعیه‌های پنل" : "تازه‌های پنل")</h2>
     @if (publisher)
     {
-        <details class="mb-5">
+        <details class="px-9 pt-5 mb-5">
             <summary>انتشار به‌روزرسانی جدید</summary>
             <form method="post" asp-area="Administrator" asp-controller="Admin" asp-action="PublishUpdate" data-admin-loading="true" class="py-4">
                 <label for="pa-audience" class="form-label">مخاطب</label>
@@ -32,9 +32,9 @@
     }
     @if (Model.ReadError)
     {
-        <p role="alert">خواندن برخی اطلاعیه‌ها ممکن نشد.</p>
+        <p role="alert" class="px-9">خواندن برخی اطلاعیه‌ها ممکن نشد.</p>
     }
-    <div class="pa-feed">
+    <div class="pa-feed px-9">
         @foreach (var item in Model.Items)
         {
             <article id="notice-@item.Id" tabindex="-1">

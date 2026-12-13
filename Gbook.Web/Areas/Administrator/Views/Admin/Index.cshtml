@@ -14,26 +14,149 @@
         (Controller: "Slider", Policy: Permissions.Sliders.View, Title: "اسلایدرها", Hint: "مدیریت تصاویر صفحه اصلی")
     };
     var total = Model.Values.Sum();
-    var statuses = Enum.GetValues<OrderStatus>().Union(Model.Keys).Select(status => new {
-        Label = typeof(OrderStatus).GetField(status.ToString())?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? "سایر",
-        Count = Model.GetValueOrDefault(status)
-    }).ToArray();
+    var statuses = Enum.GetValues<OrderStatus>();
+    var other = Model.Where(pair => !Enum.IsDefined(pair.Key)).Sum(pair => pair.Value);
+    string FormatCount(int count) => string.Concat(count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
+        .Select(c => c == ',' ? '٬' : (char)('۰' + c - '0')));
+    string Color(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingPayment => "bg-primary",
+        OrderStatus.Paid => "bg-info",
+        OrderStatus.Processing => "bg-warning",
+        OrderStatus.ReadyToShip => "bg-gray-600",
+        OrderStatus.Shipped => "bg-dark",
+        OrderStatus.Delivered => "bg-success",
+        OrderStatus.Cancelled => "bg-gray-300",
+        OrderStatus.PaymentFailed => "bg-gray-500",
+        OrderStatus.Expired => "bg-danger",
+        _ => "bg-secondary"
+    };
 }
-<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
-    <h1 class="mb-6 fw-bold">پیشخوان پوشاک احمدی</h1>
-    <div class="row g-5 mb-7">
-        @foreach (var item in shortcuts)
-        {
-            if (!(await Authorization.AuthorizeAsync(User, item.Policy)).Succeeded) continue;
-            <div class="col-lg-4">
-                <a asp-area="Administrator" asp-controller="@item.Controller" asp-action="Index"
-                   class="card card-body h-100 border border-hover-primary shadow-sm">
-                    <span class="fs-3 fw-bold text-primary mb-2">@item.Title</span>
-                    <span class="text-gray-700">@item.Hint</span>
-                </a>
+<div id="kt_app_content_container" class="app-container container-xxl d-flex flex-column gap-6 gap-xl-9">
+	<!--begin::row-->
+	<div class="row gy-5 g-xl-10 draggable-zone">
+		<!--begin::Col-->
+		<div class="col-xl-12 draggable">
+			<!--begin::Engage widget 1-->
+			<div class="card h-md-100 shadow-none" dir="rtl">
+				<!--begin::Body-->
+				<div class="card-body d-flex flex-column flex-center">
+					<!--begin::Heading-->
+					<div class="mb-7 text-center">
+						<!--begin::Title-->
+						<h1 class="FEN text-dark text-center lh-lg">
+							Poushak Ahmadi Online Shop.
+						</h1>
+						<!--end::Title-->
+						<!--begin::Notice-->
+						<span class="fs-6">
+							سامانه پایه ( فروشگاهی آنلاین ) تحت وب
+						</span>
+						<!--end::Notice-->
+					</div>
+					<!--end::Heading-->
+					<!--begin::Wrapper-->
+					<div class="w-100">
+						<!--begin::Input group-->
+						<div class="fv-row">
+							<!--begin::Row-->
+							<div class="row g-5">
+								@foreach (var item in shortcuts)
+								{
+									if (!(await Authorization.AuthorizeAsync(User, item.Policy)).Succeeded) continue;
+									var isProduct = item.Controller == "Product";
+									var option = isProduct ? "corporate" : item.Controller.ToLowerInvariant();
+									var optionId = $"kt_create_account_form_account_type_{option}";
+									<!--begin::Col-->
+									<div class="col-lg-4">
+										<!--begin::Option-->
+										<input type="radio" class="btn-check" name="account_type" value="@option" id="@optionId" data-url="@Url.Action("Index", item.Controller, new { area = "Administrator" })" onclick="window.location.assign(this.dataset.url)" />
+										<label class="btn btn-outline btn-outline-dashed btn-active-light-primary p-7 d-flex align-items-center h-100" for="@optionId">
+											<!--begin::Info-->
+											<span class="d-block fw-semibold text-start">
+												<span class="text-gray-900 fw-bold d-block fs-3 mb-2">@(isProduct ? "محصولات و کالاها" : item.Title)</span>
+												<span class="text-muted fw-semibold fs-7">@(isProduct ? "مدیریت کالاها و محصولات فروشگاه" : item.Hint)</span>
+											</span>
+											<!--end::Info-->
+										</label>
+										<!--end::Option-->
+									</div>
+									<!--end::Col-->
+								}
+
+							</div>
+							<!--end::Row-->
+						</div>
+						<!--end::Input group-->
+					</div>
+					<!--end::Wrapper-->
+				</div>
+				<!--end::Body-->
+			</div>
+			<!--end::Engage widget 1-->
+		</div>
+		<!--end::Col-->
+	</div>
+	@if (ViewData["ShowOrders"] is true)
+    {
+    <div class="row g-6 g-xl-9" id="order-summary" data-stream="@Url.Action("OrderSummary", "Admin", new { area = "Administrator" })">
+		<div class="col-12">
+			<!--begin::خلاصه-->
+			<div class="card h-md-100 card-flush shadow-none">
+				<!--begin::کارت header-->
+				<div class="card-header mt-6 align-items-center gap-3">
+					<!--begin::کارت title-->
+					<div class="card-title flex-column align-items-start">
+						<h3 class="fw-bold mb-1">وضعیت سفارشات</h3>
+						<div class="fs-6 fw-semibold text-gray-400">مشاهده کلیه سفارشات در فروشگاه</div>
+					</div>
+					<!--end::کارت title-->
+					<!--begin::کارت toolbar-->
+					<div class="card-toolbar">
+						<button type="button" class="btn btn-light-primary" disabled>مدیریت سفارشات</button>
+					</div>
+					<!--end::کارت toolbar-->
+				</div>
+				<!--end::کارت header-->
+				<!--begin::کارت body-->
+				<div class="card-body p-9 pt-5">
+					<!--begin::Wrapper-->
+					<div class="d-flex flex-wrap justify-content-center align-items-center">
+						<!--begin::Chart-->
+						<div class="position-relative d-flex flex-center h-175px w-175px me-sm-15 mb-7">
+							<div class="position-absolute translate-middle start-50 top-50 pe-none d-flex flex-column flex-center">
+								<span class="fs-2qx fw-bold" data-total>@FormatCount(total)</span>
+								<span class="fs-6 fw-semibold text-gray-400">کل سفارشات</span>
+							</div>
+							<canvas id="order-status-chart" class="w-100 h-100" aria-hidden="true"></canvas>
+						</div>
+						<!--end::Chart-->
+						<div class="d-flex flex-column justify-content-center flex-row-fluid pe-1 mb-5" aria-live="polite">
+                            @foreach (var status in statuses)
+                            {
+                                var label = typeof(OrderStatus).GetField(status.ToString())?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? status.ToString();
+                                var count = Model.GetValueOrDefault(status);
+                                <div class="d-flex fs-6 fw-semibold align-items-center mb-3" data-status="@((int)status)" data-order-count="@count">
+                                    <div class="bullet @Color(status) me-3"></div>
+                                    <div class="text-gray-400">@label</div>
+                                    <div class="ms-auto fw-bold text-gray-700">@FormatCount(count)</div>
+                                </div>
+                            }
+                            <div class="@(other == 0 ? "d-none" : "d-flex") fs-6 fw-semibold align-items-center mb-3" data-status="other" data-order-count="@other">
+                                <div class="bullet bg-secondary me-3"></div>
+                                <div class="text-gray-400">سایر</div>
+                                <div class="ms-auto fw-bold text-gray-700">@FormatCount(other)</div>
+                            </div>
+                            <div class="text-gray-700" data-empty hidden="@(total != 0)">هنوز سفارشی ثبت نشده است.</div>
+                            <div class="text-warning" data-offline hidden>به‌روزرسانی زنده قطع است. آخرین آمار دریافتی نمایش داده می‌شود.</div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        }
+        </div>
     </div>
+    }
+    <!--end::Wrapper-->
 <style>
 .pa-board{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.5rem;align-items:start;margin-bottom:1.75rem}
 .pa-board.pa-publisher{display:block}
@@ -62,69 +185,103 @@
     @{
         var managesUpdates = User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer);
     }
-    <div class="pa-board @(managesUpdates ? "pa-publisher" : "")">
+    <div class="pa-board mb-0 @(managesUpdates ? "pa-publisher" : "")">
         @if (!managesUpdates && ViewData["ShowGuide"] is true)
         {
             <partial name="_DashboardGuide" />
         }
         <partial name="_DashboardBulletin" model='(Gbook.Web.Areas.Administrator.Models.DashboardBulletin)ViewData["Bulletin"]' />
     </div>
-    @if (ViewData["ShowOrders"] is true)
-    {
-    <section class="card shadow-sm" aria-labelledby="orders-title">
-        <div class="card-header align-items-center">
-            <h2 id="orders-title" class="card-title fw-bold">وضعیت سفارش‌ها</h2>
-            <span class="fs-5">کل سفارش‌ها <strong class="ms-2">@total.ToString("N0")</strong></span>
-        </div>
-        <div class="card-body">
-            @if (total == 0)
-            {
-                <p class="mb-0 text-gray-700">هنوز سفارشی ثبت نشده است.</p>
-            }
-            else
-            {
-                <div class="row align-items-center g-6">
-                    <div class="col-md-5">
-                        <div class="position-relative mx-auto" style="height:240px;max-width:260px">
-                            <canvas id="project_overview_chart" aria-hidden="true"></canvas>
-                        </div>
-                    </div>
-                    <div class="col-md-7">
-                        <dl class="mb-0">
-                            @foreach (var row in statuses)
-                            {
-                                <div class="d-flex justify-content-between border-bottom py-2" data-order-count="@row.Count">
-                                    <dt class="text-gray-700">@row.Label</dt>
-                                    <dd class="mb-0 fw-bold">@row.Count.ToString("N0")</dd>
-                                </div>
-                            }
-                        </dl>
-                    </div>
-                </div>
-            }
-        </div>
-    </section>
-    }
 </div>
 @section AdminDashboardScripts {
     <script>
         (() => {
-            const canvas = document.getElementById('project_overview_chart');
-            if (!canvas || !window.Chart) return;
-            const rows = Array.from(document.querySelectorAll('#kt_app_content_container [data-order-count]'));
-            const colors = ['#d97706','#0284c7','#6366f1','#0d9488','#2563eb','#15803d','#64748b','#dc2626','#9333ea'];
-            rows.forEach((row, i) => {
-                row.style.borderInlineStart = '4px solid ' + (colors[i] || '#475569');
-                row.style.paddingInlineStart = '12px';
-            });
-            new Chart(canvas, {
-                type: 'doughnut',
-                data: {
-                    labels: rows.map(r => r.querySelector('dt').textContent),
-                    datasets: [{ data: rows.map(r => Number(r.dataset.orderCount)), backgroundColor: colors }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-            });
+            const card = document.getElementById('order-summary');
+            if (!card) return;
+            const canvas = card.querySelector('canvas');
+            const rows = Array.from(card.querySelectorAll('[data-status]'));
+            const known = new Set(rows.slice(0, -1).map(row => row.dataset.status));
+            const format = new Intl.NumberFormat('fa-IR');
+            const offline = card.querySelector('[data-offline]');
+            let chart, stream;
+
+            function render(counts) {
+                const other = Object.entries(counts).reduce((sum, [key, count]) => known.has(key) ? sum : sum + count, 0);
+                const values = rows.map(row => row.dataset.status === 'other' ? other : counts[row.dataset.status] ?? 0);
+                const total = values.reduce((sum, n) => sum + n, 0);
+                const extra = rows[rows.length - 1];
+                extra.classList.toggle('d-none', !other);
+                extra.classList.toggle('d-flex', !!other);
+                rows.forEach((row, i) => {
+                    row.dataset.orderCount = values[i];
+                    row.lastElementChild.textContent = format.format(values[i]);
+                });
+                card.querySelector('[data-total]').textContent = format.format(total);
+                card.querySelector('[data-empty]').hidden = total !== 0;
+                if (!window.Chart) return;
+                const data = {
+                    labels: rows.map(row => row.children[1].textContent),
+                    datasets: [{
+                        data: values,
+                        backgroundColor: rows.map(row => getComputedStyle(row.querySelector('.bullet')).backgroundColor),
+                        borderWidth: 0
+                    }]
+                };
+                if (chart) {
+                    chart.data = data;
+                    chart.update('none');
+                    return;
+                }
+                chart = new Chart(canvas, {
+                    type: 'doughnut', data,
+                    options: {
+                        responsive: true, maintainAspectRatio: false, cutout: '75%', locale: 'fa-IR',
+                        plugins: { legend: { display: false } }
+                    },
+                    plugins: [{
+                        id: 'emptyOrders',
+                        afterDraw({ ctx, chartArea, data }) {
+                            if (data.datasets[0].data.some(Boolean)) return;
+                            const { left, top, width, height } = chartArea;
+                            const radius = Math.min(width, height) / 2;
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.arc(left + width / 2, top + height / 2, radius * .875, 0, Math.PI * 2);
+                            ctx.lineWidth = radius * .25;
+                            ctx.strokeStyle = getComputedStyle(extra.querySelector('.bullet')).backgroundColor;
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+                    }]
+                });
+            }
+
+            function stop() {
+                stream?.close();
+                stream = null;
+            }
+            function connect() {
+                if (document.hidden || stream || !card.isConnected) return;
+                if (!window.EventSource) { offline.hidden = false; return; }
+                stream = new EventSource(card.dataset.stream);
+                stream.onmessage = event => {
+                    render(JSON.parse(event.data));
+                    offline.hidden = true;
+                };
+                stream.onerror = () => { offline.hidden = false; };
+                stream.addEventListener('renew', () => { stop(); connect(); });
+                stream.addEventListener('revoked', () => {
+                    stop();
+                    chart?.destroy();
+                    card.remove();
+                });
+            }
+            render(Object.fromEntries(rows.map(row => [row.dataset.status, Number(row.dataset.orderCount)])));
+            document.addEventListener('visibilitychange', () => document.hidden ? stop() : connect());
+            window.addEventListener('pagehide', stop);
+            window.addEventListener('pageshow', connect);
+            window.addEventListener('online', () => { stop(); connect(); });
+            connect();
         })();
     </script>
     <script>

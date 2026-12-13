@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using PooshakAhmadi.Domain.Enums;
+using System.Text.Json;
 using Gbook.Web.Areas.Administrator.Models;
 using Gbook.Domain.Context;
 using Microsoft.EntityFrameworkCore;
@@ -30,14 +31,59 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             ViewData["ShowGuide"] = allowed.Contains("Dashboard.Guide");
             var showOrders = allowed.Contains("Dashboard.OrderSummary");
             ViewData["ShowOrders"] = showOrders;
-            var counts = !showOrders ? new Dictionary<PooshakAhmadi.Domain.Enums.OrderStatus, int>() :
-                await db.Orders.AsNoTracking()
-                .GroupBy(order => order.Status)
-                .Select(group => new { Status = group.Key, Count = group.Count() })
-                .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);
+            var counts = showOrders ? await ReadCountsAsync(db, cancellationToken) : new Dictionary<OrderStatus, int>();
 
             ViewData["Bulletin"] = DashboardBulletin.Read(UpdateDirectory, User);
             return View(counts);
+        }
+
+        private static Task<Dictionary<OrderStatus, int>> ReadCountsAsync(
+            ApplicationDbContext db, CancellationToken cancellationToken) =>
+            db.Orders.AsNoTracking().GroupBy(order => order.Status)
+                .Select(group => new { Status = group.Key, Count = group.Count() })
+                .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);
+
+        [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> OrderSummary(
+            [FromServices] ApplicationDbContext db, CancellationToken cancellationToken)
+        {
+            if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var actor))
+                return Forbid();
+
+            Response.ContentType = "text/event-stream";
+            Response.Headers["X-Accel-Buffering"] = "no";
+            HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+
+            // Bound the stream lifetime so reconnects also renew the authentication check.
+            string? previous = null;
+            try
+            {
+                using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+                for (var tick = 0; tick < 20; tick++)
+                {
+                    var allowed = await PanelPermissionFilter.AllowedAsync(
+                        db, User, actor, PanelPermissions.Dashboard, cancellationToken);
+                    if (!allowed.Contains("Dashboard.OrderSummary"))
+                    {
+                        await Response.WriteAsync("event: revoked\ndata: {}\n\n", cancellationToken);
+                        return new EmptyResult();
+                    }
+
+                    var counts = await ReadCountsAsync(db, cancellationToken);
+                    var snapshot = JsonSerializer.Serialize(counts.OrderBy(pair => pair.Key)
+                        .ToDictionary(pair => (int)pair.Key, pair => pair.Value));
+                    if (snapshot != previous || tick % 5 == 0)
+                    {
+                        await Response.WriteAsync(snapshot != previous ? $"data: {snapshot}\n\n" : ": keep-alive\n\n", cancellationToken);
+                        await Response.Body.FlushAsync(cancellationToken);
+                        previous = snapshot;
+                    }
+                    if (!await timer.WaitForNextTickAsync(cancellationToken)) break;
+                }
+                await Response.WriteAsync("event: renew\ndata: {}\n\n", cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+            return new EmptyResult();
         }
 
         // ==========================================

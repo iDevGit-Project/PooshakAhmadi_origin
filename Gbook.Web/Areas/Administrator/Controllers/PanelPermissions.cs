@@ -80,7 +80,7 @@ internal static class PanelPermissions
     private static readonly HashSet<string> BuiltIn = new()
     {
         "Account.Login", "Account.LoginWith2fa", "Account.Logout", "Account.ChangePassword",
-        "Account.ForgotPassword", "Account.AccessDenied", "Error.HttpError", "Admin.Index",
+        "Account.ForgotPassword", "Account.AccessDenied", "Error.HttpError", "Admin.Index", "Admin.OrderSummary",
         "Role.Index", "Role.Edit", "Role.Create", "Role.Delete", "Role.ManagePermissions"
     };
 
