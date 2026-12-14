@@ -49,7 +49,7 @@
                 <div class="d-flex flex-wrap flex-sm-nowrap">
                     <!--begin: Pic-->
                     <div class="me-7 mb-4">
-                        <form id="kt_profile_image_form" asp-action="UploadProfileImage" asp-controller="Role" method="post" enctype="multipart/form-data">
+                        <form id="kt_profile_image_form" asp-action="UploadProfileImage" asp-controller="PanelProfile" method="post" enctype="multipart/form-data">
                             <div class="image-input image-input-outline symbol symbol-100px symbol-lg-165px symbol-fixed position-relative" data-kt-image-input="true" style="background-image: url('/Admin/assets/media/avatars/account.png')">
 
                                 <!-- نمایش تصویر با استفاده از دیتای موجود در مدل -->
@@ -248,7 +248,8 @@
                                 data-bs-target="#pa-edit-profile" aria-controls="pa-edit-profile" aria-expanded="false">ویرایش پروفایل</button>
                     </div>
                     <div class="card-body p-9">
-                        <form asp-action="SaveProfile" method="post" class="collapse mb-7" id="pa-edit-profile">
+                        <form asp-controller="PanelProfile" asp-action="SaveProfile" method="post" class="collapse mb-7" id="pa-edit-profile">
+                            <input type="hidden" name="fromRole" value="true" />
                             <div class="row g-4">
                                 <div class="col-md-6"><label class="form-label" for="pa-first">نام</label>
                                     <input id="pa-first" name="firstName" required maxlength="100" class="form-control" value="@Model.FirstName" autocomplete="given-name" /></div>
@@ -359,7 +360,8 @@
                         </div>
                     </div>
                     <div id="kt_account_settings_profile_details" class="collapse show">
-                        <form asp-action="SaveNotifications" method="post" id="kt_account_profile_details_form" class="form">
+                        <form asp-controller="PanelProfile" asp-action="SaveNotifications" method="post" id="kt_account_profile_details_form" class="form">
+                            <input type="hidden" name="fromRole" value="true" />
                             <div class="card-body border-top p-9">
                                 <div class="row mb-6">
                                     <label for="allow_notifications" class="col-lg-4 col-form-label fw-semibold fs-6">دریافت اعلان‌ها</label>

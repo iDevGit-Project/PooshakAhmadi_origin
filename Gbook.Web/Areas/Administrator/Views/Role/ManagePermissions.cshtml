@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = $"مدیریت دسترسی‌های نقش: {Model.RoleDisplayName ?? Model.RoleName}";
 
+    var delegated = ViewData["Delegated"] is true;
     bool isDeveloperRole = string.Equals(
     Model.RoleName,
     "Developer",
@@ -37,8 +38,12 @@
                         }
                         else
                         {
+                            @if (delegated)
+                            {
+                                <div class="fw-semibold text-primary mb-3">فقط دسترسی‌های قابل‌واگذاری نقش مدیر ارشد را می‌توانید برای مدیر فروشگاه تغییر دهید. گزینه‌های قفل‌شده بدون تغییر می‌مانند.</div>
+                            }
                             <h4 class="text-gray-900 fw-bold">دسترسی‌های نقش «@(Model.RoleDisplayName ?? Model.RoleName)»</h4>
-                            <div class="fs-6 text-gray-700 pe-7">گزینه‌های قفل‌شده تابع محدودیت نقش هستند. روشن بودن گزینهٔ وابسته به‌تنهایی دسترسی نمی‌دهد. مجوز اصلی ذکرشده کنار آن نیز لازم است.</div>
+                            <div class="fs-6 text-gray-700 pe-7">گزینه‌های قفل‌شده مربوط به حفاظت حساب‌ها و ساختار دسترسی‌ها هستند. برای گزینه‌های وابسته، مجوز اصلی را هم انتخاب کنید. تغییرات فقط با «ثبت و ذخیره» اعمال می‌شوند.</div>
                         }
                     </div>
                     <!--end::Content-->
@@ -72,13 +77,14 @@
                                     <div class="d-flex flex-stack">
                                         <form method="post" asp-action="ManagePermissions" class="w-100" id="pa-permissions">
                                             <input type="hidden" asp-for="RoleId" />
+                                            <input type="hidden" asp-for="Revision" />
                                             <input type="hidden" asp-for="RoleName" />
                                             <input type="hidden" asp-for="RoleDisplayName" />
 
                                             <div class="row g-xxl-9">
                                                 @foreach (var group in groupedClaims)
                                                 {
-                                                    <div class="col-12 col-md-6 col-xl-4 mb-8">
+                                                    <div class="col-12 col-md-6 col-xl-4 mb-8" data-permission-group>
                                                         <div class="card bg-light-primary border-0 h-100">
                                                             <div class="card-header border-0 pt-5">
                                                                 <h3 class="card-title text-primary fw-bold">
@@ -86,6 +92,13 @@
                                                                 </h3>
                                                             </div>
                                                             <div class="card-body">
+                                                                @if (!delegated && group.Any(x => !x.Claim.Locked))
+                                                                {
+                                                                    <div class="d-flex flex-wrap gap-2 mb-5" role="group" aria-label="انتخاب مجوزهای @group.Key">
+                                                                        <button type="button" class="btn btn-sm btn-light-primary" data-select="all">انتخاب همه</button>
+                                                                        <button type="button" class="btn btn-sm btn-light-danger" data-select="none">لغو انتخاب همه</button>
+                                                                    </div>
+                                                                }
                                                                 @foreach (var item in group)
                                                                 {
                                                                     <div class="form-check form-switch form-check-custom form-check-solid mb-4">
@@ -104,7 +117,12 @@
                                                                                    asp-for="RoleClaims[item.OriginalIndex].Selected" id="perm_@item.OriginalIndex" />
                                                                         }
                                                                         <label class="form-check form-switch form-check-custom form-check-solid justify-content-center" for="perm_@item.OriginalIndex">
-                                                                            @if (item.Claim.Locked) { <i class="ki-outline ki-lock me-2" title="غیرقابل تغییر" aria-label="غیرقابل تغییر"></i> }
+                                                                            @if (item.Claim.Locked && !isDeveloperRole)
+                                                                            {
+                                                                                var reason = delegated ? "خارج از محدودهٔ واگذاری مدیر ارشد" :
+                                                                                    "محافظت‌شده براساس سطح نقش و امنیت سیستم";
+                                                                                <i class="ki-outline ki-lock me-2" title="@reason" aria-label="@reason"></i>
+                                                                            }
                                                                             @(string.IsNullOrWhiteSpace(item.Claim.DisplayName) ? item.Claim.Value : item.Claim.DisplayName)
                                                                         </label>
                                                                     </div>
@@ -116,7 +134,7 @@
                                             </div>
 
                                             <div class="d-flex flex-wrap gap-3 justify-content-center">
-                                                @if (!isDeveloperRole)
+                                                @if (!isDeveloperRole && Model.RoleClaims.Any(x => !x.Locked))
                                                 {
                                                     <button type="submit" class="btn btn-sm btn-success me-3 hover-elevate-down">
                                                         <i class="ki-solid ki-check-circle fs-2"></i><span class="indicator-label">ثبت و ذخیره</span>
@@ -126,7 +144,14 @@
                                                         </span>
                                                     </button>
                                                 }
-                                                <a asp-action="Index" class="btn btn-sm btn-light-dark me-3">بازگشت به فهرست نقش‌ها</a>
+                                                @if (delegated)
+                                                {
+                                                    <a asp-controller="Admin" asp-action="Index" class="btn btn-sm btn-light-dark me-3">بازگشت به پیشخوان</a>
+                                                }
+                                                else
+                                                {
+                                                    <a asp-action="Index" class="btn btn-sm btn-light-dark me-3">بازگشت به فهرست نقش‌ها</a>
+                                                }
                                             </div>
                                         </form>
                                     </div>
@@ -149,6 +174,18 @@
 <!--end::Content-->
 
 @section Scripts {
+    <script>
+        document.getElementById('pa-permissions')?.addEventListener('click', event => {
+            const button = event.target.closest('button[data-select]');
+            if (!button) return;
+            const checked = button.dataset.select === 'all';
+            for (const input of button.closest('[data-permission-group]').querySelectorAll('input[type="checkbox"]:enabled')) {
+                if (input.checked === checked) continue;
+                input.checked = checked;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+    </script>
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }

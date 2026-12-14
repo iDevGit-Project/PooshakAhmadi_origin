@@ -213,7 +213,7 @@
             <!-- دکمه‌های ثبت فرم (ثابت در پایین صفحه یا فرم) -->
             <div class="card mb-5">
                 <div class="card-footer d-flex justify-content-end py-6 px-9">
-                    <button type="submit" class="btn btn-primary" id="kt_settings_submit">
+                    <button type="submit" class="btn btn-primary" id="kt_settings_submit" disabled="@(ViewData["PanelNavigation"] is not HashSet<string> access || !access.Contains("SiteSettings.UpdateSettings"))">
                         <span class="indicator-label">ذخیره تغییرات</span>
                         <span class="indicator-progress">
                             لطفاً صبر کنید...

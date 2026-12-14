@@ -23,17 +23,24 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
         [HttpGet]
         public async Task<IActionResult> Index(
-            [FromServices] ApplicationDbContext db, CancellationToken cancellationToken)
+            [FromServices] ApplicationDbContext db,
+            [FromServices] Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorCollectionProvider actions,
+            CancellationToken cancellationToken)
         {
             if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var actor))
                 return Forbid();
-            var allowed = await PanelPermissionFilter.AllowedAsync(db, User, actor, PanelPermissions.Dashboard, cancellationToken);
+            var rules = PanelPermissions.Navigation(actions);
+            var allowed = await PanelPermissionFilter.AllowedAsync(db, User, actor, rules, cancellationToken);
+            ViewData["PanelNavigation"] = allowed;
+            ViewData["CanListOrders"] = allowed.Contains(PanelPermissions.OrderListKey);
+            ViewData["CanDelegateAdmin"] = PanelPermissions.ShowDelegation(User, allowed);
             ViewData["ShowGuide"] = allowed.Contains("Dashboard.Guide");
             var showOrders = allowed.Contains("Dashboard.OrderSummary");
             ViewData["ShowOrders"] = showOrders;
             var counts = showOrders ? await ReadCountsAsync(db, cancellationToken) : new Dictionary<OrderStatus, int>();
 
-            ViewData["Bulletin"] = DashboardBulletin.Read(UpdateDirectory, User);
+            ViewData["Bulletin"] = allowed.Contains("Dashboard.Notices")
+                ? DashboardBulletin.Read(UpdateDirectory, User) : new DashboardBulletin(Array.Empty<DashboardUpdate>(), false);
             return View(counts);
         }
 
@@ -50,6 +57,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var actor))
                 return Forbid();
 
+            var summaryRules = PanelPermissions.Navigation(HttpContext.RequestServices
+                .GetRequiredService<Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorCollectionProvider>())
+                .Where(r => r.Key is "Dashboard.OrderSummary" or "Admin.Index").ToArray();
             Response.ContentType = "text/event-stream";
             Response.Headers["X-Accel-Buffering"] = "no";
             HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
@@ -62,8 +72,8 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 for (var tick = 0; tick < 20; tick++)
                 {
                     var allowed = await PanelPermissionFilter.AllowedAsync(
-                        db, User, actor, PanelPermissions.Dashboard, cancellationToken);
-                    if (!allowed.Contains("Dashboard.OrderSummary"))
+                        db, User, actor, summaryRules, cancellationToken);
+                    if (!allowed.Contains("Dashboard.OrderSummary") || !allowed.Contains("Admin.Index"))
                     {
                         await Response.WriteAsync("event: revoked\ndata: {}\n\n", cancellationToken);
                         return new EmptyResult();
@@ -95,7 +105,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         private string UpdateDirectory => DashboardBulletin.Folder(
             HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().ContentRootPath);
 
-        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = SystemRoles.Developer)]
+        [HttpPost, ValidateAntiForgeryToken, System.ComponentModel.DisplayName("انتشار اطلاعیه")]
         public IActionResult PublishUpdate(DashboardUpdateInput input)
         {
             if (!ModelState.IsValid || string.IsNullOrWhiteSpace(input.Title) || input.Title.Trim().Length < 3
@@ -123,10 +133,13 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = SystemRoles.Developer)]
+        [HttpPost, ValidateAntiForgeryToken, System.ComponentModel.DisplayName("لغو انتشار اطلاعیه")]
         public IActionResult WithdrawUpdate(Guid id)
         {
             if (!ModelState.IsValid || id == Guid.Empty) return BadRequest();
+            if (!User.IsInRole(SystemRoles.Developer) &&
+                !DashboardBulletin.Read(UpdateDirectory, User).Items.Any(item => item.Id == id))
+                return Forbid();
             var path = Path.Combine(UpdateDirectory, $"{id:N}.json");
             try
             {

@@ -15,7 +15,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
     [Authorize(
         Roles =
             Constants.SystemRoles.Developer + "," +
-            Constants.SystemRoles.SuperAdmin)]
+            Constants.SystemRoles.SuperAdmin + "," + Constants.SystemRoles.Admin)]
     public class UserManagementController : AdminBaseController
     {
         private readonly UserManager<ApplicationUser> _userManager;
@@ -70,8 +70,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
             var isDeveloper =
                 await _developerProtection.IsDeveloperAsync(User);
-            if (!isDeveloper && !await _userManager.IsInRoleAsync(currentUser, Constants.SystemRoles.SuperAdmin))
-                return Forbid();
+            // The panel filter verifies the current active membership and this operation's grant.
 
             // --------------------------------------
             // 2. Prepare users query
@@ -236,8 +235,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 var currentUser =
                     await _userManager.GetUserAsync(User);
 
-                if (currentUser == null || !currentUser.IsActive ||
-                    !await _userManager.IsInRoleAsync(currentUser, Constants.SystemRoles.SuperAdmin))
+                if (currentUser == null || !currentUser.IsActive)
                     return Forbid();
 
                 var targetIsSuperAdmin =

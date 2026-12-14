@@ -186,15 +186,16 @@
 .pa-feed p{white-space:pre-line}
 @@media(max-width:900px){.pa-board{grid-template-columns:minmax(0,1fr)}.pa-instructions{padding-inline-start:.5rem}}
 </style>
-    @{
-        var managesUpdates = User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer);
-    }
-    <div class="pa-board mb-0 @(managesUpdates ? "pa-publisher" : "")">
-        @if (!managesUpdates && ViewData["ShowGuide"] is true)
+    <div class="pa-board mb-0">
+        @if (ViewData["ShowGuide"] is true)
         {
             <partial name="_DashboardGuide" />
         }
-        <partial name="_DashboardBulletin" model='(Gbook.Web.Areas.Administrator.Models.DashboardBulletin)ViewData["Bulletin"]' />
+        @if (ViewData["PanelNavigation"] is HashSet<string> access &&
+             (access.Contains("Dashboard.Notices") || access.Contains("Admin.PublishUpdate")))
+        {
+            <partial name="_DashboardBulletin" model='(Gbook.Web.Areas.Administrator.Models.DashboardBulletin)ViewData["Bulletin"]' />
+        }
     </div>
 </div>
 @section AdminDashboardScripts {

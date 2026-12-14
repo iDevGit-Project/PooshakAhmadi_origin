@@ -274,7 +274,7 @@
 									<!--end:Menu sub-->
 								</div>
 								<!--end:Menu item-->
-								@if (User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer) || User.IsInRole(Gbook.Domain.Common.SystemRoles.SuperAdmin))
+								@if (ViewData["PanelNavigation"] is HashSet<string> settingsAccess && settingsAccess.Contains("SiteSettings.Index"))
 								{
 								<!--begin:Menu item-->
 								<div data-kt-menu-trigger="{default: 'click', lg: 'hover'}" data-kt-menu-placement="left-start" class="menu-item py-2">
@@ -363,6 +363,26 @@
 								 data-kt-scroll-height="auto" data-kt-scroll-wrappers="#kt_app_sidebar_secondary_menu"
 								 data-kt-scroll-offset="20px">
 								@await Component.InvokeAsync("AsideRightMenu")
+								@if (ViewData["PanelNavigation"] is HashSet<string> personal &&
+								    (personal.Contains("Account.ChangePassword") || personal.Any(k => k.StartsWith("PanelProfile."))))
+								{
+									<div class="menu-item">
+										<a class="menu-link" asp-area="Administrator" asp-controller="PanelProfile" asp-action="Index">
+											<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+											<span class="menu-title">حساب کاربری من</span>
+										</a>
+									</div>
+								}
+								@if (ViewData["CanDelegateAdmin"] is true)
+								{
+									<div class="menu-item">
+										<a class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminPermissions" ? "active" : null)"
+										   asp-area="Administrator" asp-controller="AdminPermissions" asp-action="ManagePermissions">
+											<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+											<span class="menu-title">دسترسی‌های مدیر فروشگاه</span>
+										</a>
+									</div>
+								}
 							</div>
 						</div>
 						<!--end::sidebar secondary menu-->

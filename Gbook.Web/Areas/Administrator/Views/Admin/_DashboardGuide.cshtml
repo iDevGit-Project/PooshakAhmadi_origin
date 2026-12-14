@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IAuthorizationService Access
 @{
+    var developer = User.IsInRole(SystemRoles.Developer);
     var super = User.IsInRole(SystemRoles.SuperAdmin);
     async Task<bool> Can(string policy) => (await Access.AuthorizeAsync(User, policy)).Succeeded;
     var products = await Can(Permissions.Products.Index);
@@ -27,7 +28,7 @@
         steps.Add(("فعال‌سازی محصول", "تصویر، دسته، قیمت، موجودی آزاد و تنوع پیش‌فرض فعال را بررسی کنید. سپس کلید وضعیت ردیف محصول را روشن کنید. فعال‌سازی، تعداد کالا را تغییر نمی‌دهد.", "Product", "Index", "بررسی وضعیت محصولات"));
     if (await Can(Permissions.Sliders.View))
         steps.Add(("اسلایدرهای صفحهٔ اصلی", "تصویر و وضعیت نمایش اسلایدر را بررسی کنید. اسلایدر بازیابی‌شده غیرفعال است. پس از بررسی محتوا، در صورت داشتن مجوز آن را فعال کنید.", "Slider", "Index", "فهرست اسلایدرها"));
-    if (super)
+    if (developer || super)
         steps.Add(("تنظیمات فروشگاه", "از منوی حساب، «تنظیمات فروشگاه» را باز کنید. اطلاعات تماس و تصاویر فعلی را بررسی کنید. فقط فایل‌هایی را انتخاب کنید که باید جایگزین شوند. پس از ذخیره، صفحه را دوباره باز کنید.", "SiteSettings", "Index", "تنظیمات فروشگاه"));
     steps.Add(("پیگیری سفارش‌ها", "در بخش وضعیت سفارش‌ها، تعداد کل و تفکیک وضعیت‌ها را ببینید. اگر سفارشی ثبت نشده باشد، به‌جای نمودار پیام خالی بودن فهرست نمایش داده می‌شود.", "", "", "مشاهدهٔ آمار"));
     steps.Add(("حساب و خروج امن", "برای تغییر رمز، رمز فعلی و رمز جدید را فقط در فرم حساب وارد کنید. در پایان کار، از منوی حساب «خروج از سیستم» را بزنید. برای دسترسی‌های بیشتر با مسئول پنل هماهنگ کنید.", "Account", "ChangePassword", "تغییر رمز عبور"));
@@ -35,7 +36,7 @@
 }
 <section class="pa-help card shadow-sm" aria-labelledby="pa-help-title">
     <div class="pa-head">
-        <div><h2 id="pa-help-title">راهنمای کار با پنل</h2><span>@(super ? "مدیر ارشد" : "مدیر") · @Fa(steps.Count) موضوع</span></div>
+        <div><h2 id="pa-help-title">راهنمای کار با پنل</h2><span>@(developer ? "توسعه‌دهنده" : super ? "مدیر ارشد" : "مدیر") · @Fa(steps.Count) موضوع</span></div>
         <span class="pa-symbol" aria-hidden="true"><i class="ki-outline ki-book-open fs-1 text-white"></i></span>
     </div>
     <div class="p-5">

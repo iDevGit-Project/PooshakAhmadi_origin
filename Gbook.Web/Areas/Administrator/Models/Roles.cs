@@ -85,6 +85,7 @@ namespace Gbook.Web.Areas.Administrator.Models
 
     public class ManagePermissionsViewModel
     {
+        public string Revision { get; set; }
         public string RoleId { get; set; }
         public string RoleName { get; set; }
         public string RoleDisplayName { get; set; } // برای نمایش نام فارسی در هدر

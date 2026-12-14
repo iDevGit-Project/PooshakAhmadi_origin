@@ -119,7 +119,7 @@
 	<!--begin::Change Language menu item-->
 	<!--end::Change Language menu item-->
 	<!--begin::menu item-->
-	@if (User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer) || User.IsInRole(Gbook.Domain.Common.SystemRoles.SuperAdmin))
+	@if (ViewData["PanelNavigation"] is HashSet<string> settingsAccess && settingsAccess.Contains("SiteSettings.Index"))
 	{
 	<div class="menu-item px-5 my-1">
 		<a asp-area="Administrator" asp-controller="SiteSettings" asp-action="Index" class="menu-link px-5">

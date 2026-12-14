@@ -47,57 +47,6 @@ public partial class RoleController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveNotifications([FromForm] bool? enabled)
-    {
-        if (!await IsCurrentDeveloperAsync()) return Forbid();
-        if (!ModelState.IsValid || !enabled.HasValue) return BadRequest();
-        var user = await _userManager.GetUserAsync(User);
-        var marker = new Claim(ApplicationRole.MutePanelNotices, "1");
-        var muted = (await _userManager.GetClaimsAsync(user)).Any(c => c.Type == marker.Type && c.Value == marker.Value);
-        if (muted == enabled.Value)
-        {
-            var result = muted ? await _userManager.RemoveClaimAsync(user, marker)
-                               : await _userManager.AddClaimAsync(user, marker);
-            if (!result.Succeeded) return TabResult("تنظیم اعلان‌ها ذخیره نشد. صفحه را تازه کنید.");
-        }
-        return TabResult(enabled.Value ? "اعلان‌های ورود فعال شد." : "اعلان‌های ورود خاموش شد.", true);
-    }
-
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveProfile([FromForm] string firstName, [FromForm] string lastName,
-        [FromForm] string email, [FromForm] string currentPassword,
-        [FromServices] SignInManager<ApplicationUser> signIn)
-    {
-        const string tab = "kt_tab_user_info";
-        if (!await IsCurrentDeveloperAsync()) return Forbid();
-        var user = await _userManager.GetUserAsync(User);
-        firstName = firstName?.Trim();
-        lastName = lastName?.Trim();
-        email = email?.Trim();
-        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) ||
-            firstName.Length > 100 || lastName.Length > 100 ||
-            (email != null && (email.Length > 256 || !new EmailAddressAttribute().IsValid(email))))
-            return TabResult("نام، نام خانوادگی و نشانی ایمیل را بررسی کنید.", tab: tab);
-
-        bool changeEmail = !string.Equals(email ?? "", user.Email ?? "", StringComparison.OrdinalIgnoreCase);
-        if (changeEmail)
-        {
-            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(currentPassword) ||
-                !(await signIn.CheckPasswordSignInAsync(user, currentPassword, lockoutOnFailure: true)).Succeeded)
-                return TabResult("تغییر ایمیل به نشانی معتبر و تأیید گذرواژهٔ فعلی نیاز دارد.", tab: tab);
-            var normalized = _userManager.NormalizeEmail(email);
-            if (await _db.Users.AnyAsync(u => u.Id != user.Id && u.NormalizedEmail == normalized))
-                return TabResult("این نشانی ایمیل قابل استفاده نیست.", tab: tab);
-        }
-        user.FirstName = firstName;
-        user.LastName = lastName;
-        var saved = changeEmail ? await _userManager.SetEmailAsync(user, email) : await _userManager.UpdateAsync(user);
-        if (!saved.Succeeded) return TabResult("ذخیرهٔ پروفایل انجام نشد. صفحه را تازه کنید.", tab: tab);
-        await signIn.RefreshSignInAsync(user);
-        return TabResult("اطلاعات کاربری ذخیره شد.", true, tab);
-    }
-
-    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SetRoleStatus([FromForm] int roleId, [FromForm] string operation,
         [FromForm] bool confirmed)
     {

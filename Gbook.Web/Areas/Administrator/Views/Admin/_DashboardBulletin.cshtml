@@ -2,7 +2,9 @@
 @using Gbook.Web.Areas.Administrator.Models
 @model DashboardBulletin
 @{
-    var publisher = User.IsInRole(SystemRoles.Developer);
+    var navigation = ViewData["PanelNavigation"] as HashSet<string> ?? new();
+    var publisher = navigation.Contains("Admin.PublishUpdate");
+    var withdraw = navigation.Contains("Admin.WithdrawUpdate");
     var culture = System.Globalization.CultureInfo.GetCultureInfo("fa-IR");
     string Audience(string role) => role switch { "admin" => "فقط مدیران", "super" => "فقط مدیران ارشد", "developer" => "فقط توسعه‌دهنده", _ => "همهٔ مدیران" };
 }
@@ -41,7 +43,7 @@
                 <small>@item.Published.ToLocalTime().ToString("yyyy/MM/dd", culture) @(publisher ? " · " + Audience(item.Audience) : "")</small>
                 <h3>@item.Title</h3>
                 <p dir="auto">@item.Message</p>
-                @if (publisher)
+                @if (withdraw)
                 {
                     <details>
                         <summary>برداشتن از پیشخوان</summary>
@@ -53,14 +55,14 @@
                 }
             </article>
         }
-        @if (!publisher)
+        @if (!publisher && navigation.Contains("Dashboard.Notices"))
         {
             <article>
                 <small>۱۴۰۵/۰۹/۲۱ · راهنمای جدید</small>
                 <h3>مسیر هر کار را در پیشخوان پیدا کنید</h3>
                 <p>موضوعی مانند «تنوع» یا «انبار» را در راهنما جست‌وجو کنید. با باز کردن هر عنوان، توضیح کوتاه و پیوند همان بخش را می‌بینید.</p>
             </article>
-            @if (User.IsInRole(SystemRoles.SuperAdmin))
+            @if (navigation.Contains("SiteSettings.Index"))
             {
                 <article>
                     <small>۱۴۰۵/۰۹/۲۱ · تنظیمات</small>

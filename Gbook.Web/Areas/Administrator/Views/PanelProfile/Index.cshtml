@@ -1,0 +1,76 @@
+@model Gbook.Domain.Entities.ApplicationUser
+@{
+    ViewData["Title"] = "حساب کاربری من";
+    var grants = ViewData["PanelNavigation"] as HashSet<string> ?? new();
+}
+<div class="app-container container-xxl" dir="rtl">
+    <div class="row g-5">
+        @if (grants.Contains("PanelProfile.SaveProfile"))
+        {
+            <div class="col-12 col-xl-6">
+                <form class="card card-flush shadow-none" method="post" asp-action="SaveProfile">
+                    <div class="card-header"><h3 class="card-title">اطلاعات شخصی</h3></div>
+                    <div class="card-body pt-0">
+                        <label class="form-label" for="firstName">نام</label>
+                        <input id="firstName" name="firstName" class="form-control form-control-solid mb-4" value="@Model.FirstName" required maxlength="100" />
+                        <label class="form-label" for="lastName">نام خانوادگی</label>
+                        <input id="lastName" name="lastName" class="form-control form-control-solid mb-4" value="@Model.LastName" required maxlength="100" />
+                        <label class="form-label" for="email">ایمیل</label>
+                        <input id="email" name="email" class="form-control form-control-solid mb-4" type="email" value="@Model.Email" maxlength="256" dir="ltr" />
+                        <label class="form-label" for="currentPassword">گذرواژهٔ فعلی برای تغییر ایمیل</label>
+                        <input class="form-control form-control-solid mb-5" type="password" name="currentPassword" id="currentPassword" autocomplete="current-password" />
+                        <button class="btn btn-primary" type="submit">ذخیرهٔ اطلاعات</button>
+                    </div>
+                </form>
+            </div>
+        }
+        <div class="col-12 col-xl-6 d-flex flex-column gap-5">
+            @if (grants.Contains("PanelProfile.UploadProfileImage"))
+            {
+                <form id="personal-image" class="card card-flush shadow-none" asp-action="UploadProfileImage" method="post" enctype="multipart/form-data">
+                    <div class="card-header"><h3 class="card-title">تصویر حساب کاربری</h3></div>
+                    <div class="card-body pt-0">
+                        <label class="form-label" for="personal-file">تصویر جدید، حداکثر ۵ مگابایت</label>
+                        <input id="personal-file" name="profileImage" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control mb-5" required />
+                        <button type="submit" class="btn btn-primary">ذخیرهٔ تصویر</button>
+                    </div>
+                </form>
+            }
+            @if (grants.Contains("PanelProfile.SaveNotifications"))
+            {
+                <form class="card card-flush shadow-none" asp-action="SaveNotifications" method="post">
+                    <div class="card-body">
+                        <label class="form-label" for="personal-alert">اعلان هنگام ورود</label>
+                        <select id="personal-alert" name="enabled" class="form-select form-select-solid mb-5">
+                            <option value="true">فعال</option>
+                            <option value="false" selected="@User.HasClaim(Gbook.Domain.Entities.ApplicationRole.MutePanelNotices, "1")">غیرفعال</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">ذخیرهٔ تنظیمات اعلان</button>
+                    </div>
+                </form>
+            }
+            @if (grants.Contains("Account.ChangePassword"))
+            {
+                <div><a asp-controller="Account" asp-action="ChangePassword" class="btn btn-light-primary">تغییر گذرواژهٔ شخصی</a></div>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        document.getElementById('personal-image')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const finish = PanelIndicator.start(event.submitter);
+            try {
+                const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                if (!response.ok || response.redirected) throw new Error();
+                const data = await response.json();
+                window.AppToast(data.success ? 'success' : 'error', data.message);
+                if (data.success) form.reset();
+            } catch {
+                window.AppToast('error', 'ذخیرهٔ تصویر انجام نشد. دسترسی و اتصال را بررسی کنید.');
+            } finally { finish(); }
+        });
+    </script>
+}

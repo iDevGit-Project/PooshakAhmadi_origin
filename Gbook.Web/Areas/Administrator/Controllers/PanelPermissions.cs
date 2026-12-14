@@ -19,15 +19,32 @@ namespace Gbook.Web.Areas.Administrator.Controllers;
 internal sealed record PanelRule(string Key, string Group, string Title, bool Inherited,
     string[][] RoleSets, string[] Parents)
 {
-    internal bool Eligible(string role) => RoleSets.All(set => set.Contains(role, StringComparer.OrdinalIgnoreCase));
-    internal string Marker => Inherited ? "!" + Key : Key;
-    internal bool Enabled(IEnumerable<string> markers) => Inherited != markers.Contains(Marker);
+    // A custom role only supplements an existing panel membership. It cannot grant panel login.
+    internal bool Eligible(string role) => RoleSets.All(set => set.Contains(role, StringComparer.OrdinalIgnoreCase)
+        || (!ApplicationRole.IsSystem(role) && set.Contains("Admin")));
+
+    internal bool DefaultFor(string role)
+    {
+        // Customer roles require an explicit grant even for actions with no role restriction.
+        if (!Inherited ||
+            string.Equals(role, Gbook.Domain.Common.SystemRoles.Buyer, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(role, Gbook.Domain.Common.SystemRoles.User, StringComparison.OrdinalIgnoreCase))
+            return false;
+        // Never widen an existing grant when the list of eligible roles grows.
+        if (Key.StartsWith("SiteSettings.") || Key.StartsWith("UserManagement."))
+            return role is "Developer" or "SuperAdmin";
+        return RoleSets.All(set => set.Contains(role, StringComparer.OrdinalIgnoreCase));
+    }
+
+    internal string MarkerFor(string role) => DefaultFor(role) ? "!" + Key : Key;
+    internal bool Enabled(string role, IEnumerable<string> markers) => DefaultFor(role) != markers.Contains(MarkerFor(role));
 }
 
 internal static class PanelPermissions
 {
     private static readonly Dictionary<string, string> Groups = new()
     {
+        ["Account"] = "حساب کاربری", ["PanelProfile"] = "حساب کاربری",
         ["Admin"] = "پیشخوان مدیریت", ["Warehouse"] = "مدیریت انبارها",
         ["WarehouseInventory"] = "موجودی و گردش انبار", ["ProductVariantManagement"] = "تنوع محصول و SKU",
         ["UserManagement"] = "مدیریت کاربران", ["SiteSettings"] = "تنظیمات سایت",
@@ -64,10 +81,9 @@ internal static class PanelPermissions
         ["SiteSettings.Index"] = "مشاهدهٔ تنظیمات", ["SiteSettings.UpdateSettings"] = "ذخیرهٔ تنظیمات",
         ["UserManagement.Index"] = "مشاهدهٔ کاربران", ["UserManagement.Details"] = "جزئیات کاربر",
         ["UserManagement.ResetSuperAdminPassword"] = "بازنشانی گذرواژهٔ مدیر ارشد",
-        ["Admin.PublishUpdate"] = "انتشار اطلاعیه", ["Admin.WithdrawUpdate"] = "لغو انتشار اطلاعیه",
+        ["Admin.Index"] = "مشاهدهٔ پیشخوان", ["Account.ChangePassword"] = "تغییر گذرواژهٔ شخصی",
         ["Admin.TestMyClaims"] = "بررسی مشخصات دسترسی در محیط توسعه",
-        ["Role.UploadProfileImage"] = "تغییر تصویر پروفایل", ["Role.SaveProfile"] = "ویرایش اطلاعات کاربری",
-        ["Role.SaveNotifications"] = "تنظیم اعلان‌ها", ["Role.SetRoleStatus"] = "تعلیق و فعال‌سازی نقش سفارشی",
+        ["Role.SetRoleStatus"] = "تعلیق و فعال‌سازی نقش سفارشی",
         ["Category.Trash"] = "مشاهدهٔ سطل زباله", ["Category.Restore"] = "بازیابی دسته‌بندی",
         ["Category.GetDeletedCategories"] = "دریافت دسته‌بندی‌های حذف‌شده",
         ["Category.GetCategoriesForTransfer"] = "دریافت مقصدهای انتقال",
@@ -76,12 +92,12 @@ internal static class PanelPermissions
         ["Product.LoadTrashTable"] = "بارگذاری جدول سطل زباله"
     };
 
-    // Account recovery, session endpoints and the dashboard landing route must remain reachable.
+    // Keep authentication, access-denied and logout available independently of dashboard access.
     private static readonly HashSet<string> BuiltIn = new()
     {
-        "Account.Login", "Account.LoginWith2fa", "Account.Logout", "Account.ChangePassword",
-        "Account.ForgotPassword", "Account.AccessDenied", "Error.HttpError", "Admin.Index", "Admin.OrderSummary",
-        "Role.Index", "Role.Edit", "Role.Create", "Role.Delete", "Role.ManagePermissions"
+        "Account.Login", "Account.LoginWith2fa", "Account.Logout", "PanelProfile.Index",
+        "Account.ForgotPassword", "Account.AccessDenied", "Error.HttpError", "Admin.OrderSummary",
+        "AdminPermissions.ManagePermissions", "Role.Index", "Role.Edit", "Role.Create", "Role.Delete", "Role.ManagePermissions"
     };
 
     private static readonly Dictionary<string, Permissions.PermissionDto> Policies =
@@ -132,18 +148,32 @@ internal static class PanelPermissions
     }
 
     // Dashboard sections share one MVC action. Only staff can see them.
+    internal static readonly PanelRule Delegation = new("AdminPermissions.ManagePermissions",
+        "مدیریت نقش‌ها و دسترسی‌ها", "مدیریت دسترسی‌های مدیر فروشگاه در محدودهٔ مجوزهای مدیر ارشد",
+        true, new[] { new[] { "SuperAdmin" } }, Array.Empty<string>());
+
     internal static readonly PanelRule[] Dashboard =
     {
+        Delegation,
+        new("Dashboard.Notices", "پیشخوان مدیریت", "دریافت اطلاعیه‌ها مطابق مخاطبان انتشار", true,
+            new[] { new[] { "Admin", "SuperAdmin", "Developer" } }, Array.Empty<string>()),
         new("Dashboard.OrderSummary", "پیشخوان مدیریت", "مشاهدهٔ وضعیت سفارش‌ها", true,
             new[] { new[] { "Admin", "SuperAdmin", "Developer" } }, Array.Empty<string>()),
         new("Dashboard.Guide", "پیشخوان مدیریت", "راهنمای پنل", true,
-            new[] { new[] { "Admin", "SuperAdmin" } }, Array.Empty<string>())
+            new[] { new[] { "Admin", "SuperAdmin", "Developer" } }, Array.Empty<string>())
     };
+
+    internal static bool ShowDelegation(ClaimsPrincipal user, HashSet<string> allowed) =>
+        user.IsInRole("SuperAdmin") && !user.IsInRole("Admin") && !user.IsInRole("Developer") &&
+        allowed.Contains(Delegation.Key);
 
     internal const string OrderListKey = "Order.Index";
 
     internal static PanelRule[] Navigation(IActionDescriptorCollectionProvider provider) =>
-        Rules(provider).Where(r => r.Key is OrderListKey).ToArray();
+        Rules(provider).Where(r => r.Key is OrderListKey or "Admin.Index" or "Account.ChangePassword"
+            or "SiteSettings.Index" or "SiteSettings.UpdateSettings" or "Admin.PublishUpdate" or "Admin.WithdrawUpdate"
+            or "AdminPermissions.ManagePermissions" or "Warehouse.Index" ||
+            r.Key.StartsWith("Dashboard.") || r.Key.StartsWith("PanelProfile.")).ToArray();
 
     internal static List<PanelRule> Rules(IActionDescriptorCollectionProvider provider) =>
         provider.ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
@@ -177,14 +207,11 @@ internal static class PanelPermissions
             {
                 Type = ApplicationRole.PanelRuleClaim, Value = r.Key, GroupName = r.Group,
                 DisplayName = r.Title, Locked = developer || !r.Eligible(role),
-                Selected = developer ? r.Key != "Dashboard.Guide" : r.Eligible(role) && r.Enabled(markers)
+                Selected = developer || (r.Eligible(role) && r.Enabled(role, markers))
             });
         void Fixed(string group, string title, bool allowed) => rows.Add(new RoleClaimViewModel
             { Type = "Fixed", GroupName = group, DisplayName = title, Value = title, Locked = true, Selected = allowed });
-        bool staff = developer || role is "SuperAdmin" or "Admin";
-        Fixed("پیشخوان مدیریت", "مشاهدهٔ پیشخوان", staff);
-        Fixed("پیشخوان مدیریت", "دریافت اطلاعیه‌ها مطابق مخاطبان انتشار", staff);
-        Fixed("پیشخوان مدیریت", "تغییر گذرواژهٔ شخصی", staff);
+        // Role structure, diagnostics and privileged account recovery are never delegated.
         Fixed("گزارش‌های مدیریتی", "گزارش‌های سیستم و ورود", developer);
         Fixed("گزارش‌های مدیریتی", "گزارش عملیات", developer);
         // Continuous indexes for editable fields only. Locked values never round-trip.
@@ -204,8 +231,19 @@ public sealed class PanelPermissionFilter(ApplicationDbContext db, IActionDescri
             int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
         {
             var rules = PanelPermissions.Navigation(actions);
+            var controller = context.ActionDescriptor.RouteValues["controller"];
+            var parent = controller switch
+            {
+                "WarehouseInventory" => "Warehouse",
+                "Warehouse" when context.ActionDescriptor.RouteValues["action"] != "Index" => controller,
+                _ => null
+            };
+            // The navigation rules already include Warehouse.Index.
             var allowed = await AllowedAsync(db, user, id, rules, context.HttpContext.RequestAborted);
+            view.ViewData["PanelNavigation"] = allowed;
+            view.ViewData["CanListParent"] = parent != null && allowed.Contains(parent + ".Index");
             view.ViewData["CanListOrders"] = allowed.Contains(PanelPermissions.OrderListKey);
+            view.ViewData["CanDelegateAdmin"] = PanelPermissions.ShowDelegation(user, allowed);
         }
         await next();
     }
@@ -253,10 +291,10 @@ public sealed class PanelPermissionFilter(ApplicationDbContext db, IActionDescri
             {
                 if (name == "Developer")
                 {
-                    if (rule.Key != "Dashboard.Guide") allowed.Add(rule.Key);
+                    allowed.Add(rule.Key);
                     continue;
                 }
-                if (!rule.Eligible(name) || !rule.Enabled(markers)) continue;
+                if (!rule.Eligible(name) || !rule.Enabled(name, markers)) continue;
                 if (rule.Parents.All(p => personal.Contains(p) ||
                     membership.Claims.Any(c => c.ClaimType == "Permission" && c.ClaimValue == p)))
                     allowed.Add(rule.Key);
