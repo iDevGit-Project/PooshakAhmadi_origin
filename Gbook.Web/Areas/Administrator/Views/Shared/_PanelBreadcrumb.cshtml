@@ -1,0 +1,63 @@
+@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var home = controller == "Admin" && action == "Index";
+    var title = ViewData["Title"]?.ToString();
+    if (string.IsNullOrWhiteSpace(title)) title = home ? "پیشخوان" : "صفحهٔ جاری";
+    title = string.Concat(title.Select(c => c >= '0' && c <= '9' ? (char)('۰' + c - '0') : c));
+    var (group, parent, label) = controller switch
+    {
+        "Order" => ("مدیریت فروش", "Order", "مدیریت سفارشات"),
+        "Product" or "ProductGallery" or "ProductPropertyValue" or "ProductVariantManagement"
+            => ("مدیریت کالا", "Product", "فهرست محصولات"),
+        "Category" or "Brand" => ("مدیریت کالا", "", ""),
+        "Warehouse" or "WarehouseInventory" => ("مدیریت انبار", "Warehouse", "مدیریت انبارها"),
+        "Role" => ("مدیریت کاربران", "Role", "مدیریت نقش‌ها"),
+        "AdminPermissions" => ("مدیریت کاربران", "", ""),
+        "UserManagement" => ("مدیریت کاربران", "", ""),
+        "Account" when action != "AccessDenied" => ("حساب کاربری", "", ""),
+        "Profile" or "PanelProfile" => ("حساب کاربری", "", ""),
+        "Slider" or "SiteSettings" => ("فروشگاه", "", ""),
+        "DeveloperNote" or "DatabaseManagement" => ("ابزارهای توسعه‌دهنده", "", ""),
+        _ => ("", "", "")
+    };
+    var hasParent = parent.Length > 0 && (controller != parent || action != "Index");
+    var linkParent = hasParent && (parent switch
+    {
+        "Product" => (await Authorization.AuthorizeAsync(User, Permissions.Products.Index)).Succeeded,
+        "Order" => ViewData["CanListOrders"] is true,
+        "Role" => User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer),
+        _ => ViewData["CanListParent"] is true
+    });
+}
+<nav aria-label="مسیر صفحه" dir="rtl" class="pt-2">
+    <ol class="breadcrumb breadcrumb-dot text-muted fs-7 fw-semibold flex-wrap mb-0">
+        @if (!home && ViewData["PanelNavigation"] is HashSet<string> navigation && navigation.Contains("Admin.Index"))
+        {
+            <li class="breadcrumb-item">
+                <a asp-area="Administrator" asp-controller="Admin" asp-action="Index" class="text-muted text-hover-primary">پیشخوان</a>
+            </li>
+        }
+        @if (group.Length > 0)
+        {
+            <li class="breadcrumb-item">@group</li>
+        }
+        @if (hasParent)
+        {
+            <li class="breadcrumb-item">
+                @if (linkParent)
+                {
+                    <a asp-area="Administrator" asp-controller="@parent" asp-action="Index" class="text-muted text-hover-primary">@label</a>
+                }
+                else
+                {
+                    @label
+                }
+            </li>
+        }
+        <li class="breadcrumb-item text-gray-700 text-break" aria-current="page"><bdi>@title</bdi></li>
+    </ol>
+</nav>
