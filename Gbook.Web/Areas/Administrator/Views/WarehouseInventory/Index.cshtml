@@ -3960,7 +3960,7 @@
             // Load History
             // ======================================
 
-            async function loadHistory(warehouseInventoryId) {
+            async function loadHistory(warehouseInventoryId, button) {
 
                 if (activeRequest) {
                     activeRequest.abort();
@@ -3969,6 +3969,7 @@
                 const controller = new AbortController();
 
                 activeRequest = controller;
+                const finishIndicator = PanelIndicator.start(button);
 
                 resetModal();
 
@@ -4059,6 +4060,7 @@
 
                 } finally {
 
+                    finishIndicator();
                     if (activeRequest === controller) {
                         activeRequest = null;
                     }
@@ -4081,7 +4083,7 @@
                             return;
                         }
 
-                        loadHistory(id);
+                        loadHistory(id, button);
                     });
                 });
 

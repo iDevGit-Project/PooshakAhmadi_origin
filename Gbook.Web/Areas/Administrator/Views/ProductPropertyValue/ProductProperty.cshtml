@@ -359,7 +359,7 @@
                 return true;
             }
 
-            function post(url, data, onSuccess) {
+            function post(trigger, url, data, onSuccess) {
                 if (!tableReady || busy) return;
                 if (!token || !validId(productId)) { notifyError('درخواست معتبر نیست. صفحه را تازه‌سازی کنید.'); return; }
                 busy = true;
@@ -367,6 +367,7 @@
                 buttons.prop('disabled', true);
                 showLoading();
                 $.ajax({
+                    panelTrigger: trigger,
                     url: url,
                     method: 'POST',
                     dataType: 'json',
@@ -446,7 +447,7 @@
                 if (tableReady) table.search(this.value).draw();
             });
 
-            $('#kt_refresh_datatable').on('click', function () { window.location.reload(); });
+            $('#kt_refresh_datatable').on('click', function () { PanelIndicator.navigate(this); window.location.reload(); });
 
             $('#addFeatureButton').on('click', function () {
                 if (!tableReady || busy || !canAdd) return;
@@ -454,7 +455,7 @@
                 const value = $('#FeatureValue').val().trim();
                 if (!validFeature(title, value)) return;
 
-                post('@Url.Action("AddProperty", "ProductPropertyValue", new { area = "Administrator" })',
+                post(this, '@Url.Action("AddProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { productId: productId, title: title, value: value }, function (res) {
                         if (!validId(Number(res.id))) throw new Error('Invalid feature id');
                         // Preserve server ordering (newest first), without a new table column.
@@ -486,7 +487,7 @@
                 const value = $('#editFeatureValue').val().trim();
                 if (!validFeature(title, value)) return;
 
-                post('@Url.Action("EditProperty", "ProductPropertyValue", new { area = "Administrator" })',
+                post(this, '@Url.Action("EditProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { id: id, title: title, value: value }, function () {
                         bootstrap.Modal.getOrCreateInstance(document.getElementById('editFeatureModal')).hide();
                         const row = table.row('#row-' + id);
@@ -505,7 +506,7 @@
                 if (!validId(featureId) || !table.row('#row-' + featureId).any()) return;
                 const id = featureId;
                 if (!await confirmAction('تغییر وضعیت ویژگی', 'آیا از تغییر وضعیت این ویژگی اطمینان دارید؟')) return;
-                post('@Url.Action("ChangeStatusProperty", "ProductPropertyValue", new { area = "Administrator" })',
+                post(this, '@Url.Action("ChangeStatusProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { id: id }, function (res) {
                         const row = table.row('#row-' + id);
                         const badge = $(row.node()).find('.status-badge');
@@ -523,7 +524,7 @@
                 if (!validId(featureId) || !table.row('#row-' + featureId).any()) return;
                 const id = featureId;
                 if (!await confirmAction('حذف ویژگی', 'آیا از حذف منطقی این ویژگی اطمینان دارید؟')) return;
-                post('@Url.Action("DeleteProperty", "ProductPropertyValue", new { area = "Administrator" })',
+                post(this, '@Url.Action("DeleteProperty", "ProductPropertyValue", new { area = "Administrator" })',
                     { id: id }, function () {
                         table.row('#row-' + id).remove().draw(false);
                         syncFeatureCount();

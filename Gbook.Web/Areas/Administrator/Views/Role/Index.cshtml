@@ -625,6 +625,7 @@
 
                     // استفاده از Confirm استاندارد مرورگر جایگزین SweetAlert شد
                     if (confirm('آیا از حذف این نقش اطمینان دارید؟\nاین عملیات غیرقابل بازگشت است و ممکن است روی دسترسی کاربران تاثیر بگذارد!')) {
+                        PanelIndicator.navigate(this);
                         form.submit();
                     }
                 });
@@ -659,6 +660,7 @@
                     const form = document.getElementById('kt_profile_image_form');
                     const formData = new FormData(form);
 
+                    const finishIndicator = PanelIndicator.start(profileImageInput.closest('label'));
                     fetch(form.action, {
                         method: 'POST',
                         body: formData
@@ -685,7 +687,7 @@
                         console.error("Error:", error);
                         // نمایش خطای ارتباط با سرور با Toastr
                         toastr.error("خطا در ارتباط با سرور.", "خطا");
-                    });
+                    }).finally(finishIndicator);
                 });
             }
         });

@@ -70,7 +70,7 @@
 									<!--begin::Col-->
 									<div class="col-lg-4">
 										<!--begin::Option-->
-										<input type="radio" class="btn-check" name="account_type" value="@option" id="@optionId" data-url="@Url.Action("Index", item.Controller, new { area = "Administrator" })" onclick="window.location.assign(this.dataset.url)" />
+										<input type="radio" class="btn-check" name="account_type" value="@option" id="@optionId" data-url="@Url.Action("Index", item.Controller, new { area = "Administrator" })" onclick="PanelIndicator.navigate(this.labels[0]); window.location.assign(this.dataset.url)" />
 										<label class="btn btn-outline btn-outline-dashed btn-active-light-primary p-7 d-flex align-items-center h-100" for="@optionId">
 											<!--begin::Info-->
 											<span class="d-block fw-semibold text-start">

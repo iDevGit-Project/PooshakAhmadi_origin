@@ -114,7 +114,7 @@
                                 </button>
 
                                 <!-- دکمه حذف -->
-                                <button onclick="deleteItem(${data})" class="btn btn-icon btn-light-danger btn-sm" data-bs-toggle="tooltip" title="حذف">
+                                <button onclick="deleteItem(${data}, this)" class="btn btn-icon btn-light-danger btn-sm" data-bs-toggle="tooltip" title="حذف">
                                     <i class="ki-duotone ki-trash fs-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
                                 </button>
                             `;
@@ -184,7 +184,7 @@
         }
 
         // حذف آیتم
-        function deleteItem(id) {
+        function deleteItem(id, trigger) {
             Swal.fire({
                 title: 'آیا از حذف مطمئن هستید؟',
                 text: "این عملیات غیر قابل بازگشت است!",
@@ -197,6 +197,7 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
+                        panelTrigger: trigger,
                         type: "POST",
                         url: '@Url.Action("Delete", "DeveloperNote", new { area = "Administrator" })/' + id,
                         success: function (res) {

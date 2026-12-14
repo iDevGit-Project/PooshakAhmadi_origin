@@ -259,6 +259,7 @@
                         : window.confirm(form.dataset.confirm);
                     if (!confirmed) { pending = false; return; }
                     button.disabled = true;
+                    PanelIndicator.navigate(button);
                     HTMLFormElement.prototype.submit.call(form);
                 } catch (error) {
                     pending = false;

@@ -1503,6 +1503,7 @@
     // ==========================================
 
     async function toggleBrandStatus(id, title, isActive) {
+        const panelTrigger = PanelIndicator.source();
 
         if (!brandPermissions.canToggleStatus) {
 
@@ -1591,6 +1592,7 @@
 
 
             const response = await $.ajax({
+                panelTrigger,
 
                 type: 'POST',
 
@@ -1658,6 +1660,7 @@
     // ==========================================
 
     async function deleteBrand(id, title) {
+        const panelTrigger = PanelIndicator.source();
 
         if (!brandPermissions.canDelete) {
 
@@ -1737,6 +1740,7 @@
 
 
             const response = await $.ajax({
+                panelTrigger,
 
                 url: '/Administrator/Brand/Delete',
 
@@ -2104,6 +2108,7 @@
     // ==========================================
 
     async function restoreBrand(id, title) {
+        const panelTrigger = PanelIndicator.source();
 
         if (!brandPermissions.canRestore) {
 
@@ -2183,6 +2188,7 @@
 
 
             const response = await $.ajax({
+                panelTrigger,
 
                 url: '/Administrator/Brand/Restore',
 

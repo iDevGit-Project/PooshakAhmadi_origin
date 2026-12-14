@@ -33,6 +33,7 @@
             e.preventDefault();
 
             var btn = this;
+            const finishIndicator = PanelIndicator.start(btn);
             var loading = document.getElementById('loadingIndicator');
 
             // دریافت توکن امنیتی به صورت ایمن
@@ -101,6 +102,7 @@
             })
             .finally(() => {
                 // استفاده از finally برای اطمینان صد در صدی از بازگشت وضعیت دکمه
+                finishIndicator();
                 btn.disabled = false;
                 if (loading) loading.style.display = 'none';
 

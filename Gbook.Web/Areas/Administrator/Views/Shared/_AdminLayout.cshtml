@@ -455,6 +455,7 @@
 	<script src="~/js/global-loader.js"></script>
 	<partial name="_SiteReferencesJS" />
 	<partial name="~/Views/Shared/_AppToasts.cshtml" />
+	<script src="~/js/admin/panel-indicator.js" asp-append-version="true"></script>
 
 	<style>
 		.pa-feedback-loading.swal2-popup {
@@ -588,7 +589,7 @@
 
 				var $confirmBtn = $(this);
 				// نمایش حالت لودینگ روی دکمه برای جلوگیری از کلیک تکراری
-				$confirmBtn.text('در حال خروج...').prop('disabled', true);
+				$confirmBtn.prop('disabled', true);
 				$('#btn-cancel-logout').prop('disabled', true);
 
 				// ارسال درخواست POST به API
@@ -604,7 +605,7 @@
 					},
 					error: function (xhr) {
 						// در صورت بروز خطا: بازگرداندن دکمه‌ها به حالت اولیه و بستن مودال
-						$confirmBtn.text('بلی، ادامه جهت خروج').prop('disabled', false);
+						$confirmBtn.prop('disabled', false);
 						$('#btn-cancel-logout').prop('disabled', false);
 						$('#custom-logout-modal').fadeOut(200);
 

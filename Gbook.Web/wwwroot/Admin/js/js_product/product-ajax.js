@@ -35,13 +35,14 @@
             || config.antiForgeryToken || '';
     }
 
-    function ajaxPost(url, payload) {
+    function ajaxPost(url, payload, panelTrigger) {
         const antiforgery = token();
         if (!antiforgery) {
             notify('error', 'توکن امنیتی فرم یافت نشد. صفحه را بازآوری کنید.');
             return $.Deferred().reject().promise();
         }
         return $.ajax({
+            panelTrigger,
             url: url,
             method: 'POST',
             data: Object.assign({}, payload, { __RequestVerificationToken: antiforgery }),
@@ -156,6 +157,7 @@
     // ==========================================
 
     async function confirmDelete(id) {
+        const panelTrigger = PanelIndicator.source();
 
         const productId = Number(id);
 
@@ -265,8 +267,8 @@
 
                 {
                     id: productId
-                }
-
+                },
+                panelTrigger
             );
 
             // ==================================
@@ -334,6 +336,7 @@
     // ==========================================
 
     async function toggleStatus(id, element) {
+        const panelTrigger = PanelIndicator.source();
 
         if (!element) {
             return;
@@ -511,8 +514,8 @@
 
                 {
                     id: productId
-                }
-
+                },
+                panelTrigger
             );
 
             // ==================================

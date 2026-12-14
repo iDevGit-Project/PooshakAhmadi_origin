@@ -504,6 +504,7 @@
                         }).then(function (result) {
                             if (result.isConfirmed) {
                                  $.ajax({
+                                    panelTrigger: deleteSelected,
                                     url: '@Url.Action("DeleteSelectedImages", "ProductGallery", new { area = "Administrator" })',
                                     type: 'POST',
                                     headers: getGallerySecurityHeaders(),
@@ -601,7 +602,10 @@
                     });
                 });
 
+                const uploading = new WeakMap();
+                let finishBatch;
                 myDropzone.on("sending", function (file, xhr, formData) {
+                    uploading.set(file, PanelIndicator.start(file.previewElement.querySelector('.dropzone-start')));
                     // ارسال شناسه محصول
                     formData.append("productId", "@Model.ProductId");
                     const progressBars = dropzone.querySelectorAll('.progress-bar');
@@ -612,6 +616,8 @@
                 });
 
                 myDropzone.on("complete", function (progress) {
+                    uploading.get(progress)?.();
+                    uploading.delete(progress);
                     const progressBars = dropzone.querySelectorAll('.dz-complete');
                     setTimeout(function () {
                         progressBars.forEach(progressBar => {
@@ -690,6 +696,8 @@
                 // ==========================================
 
                 myDropzone.on("queuecomplete", function () {
+                    finishBatch?.();
+                    finishBatch = null;
 
                     const successCount = successfulUploads;
                     const failureCount = failedUploads;
@@ -749,7 +757,10 @@
 
                 // دکمه آپلود همه
                 dropzone.querySelector(".dropzone-upload").addEventListener('click', function () {
-                    myDropzone.enqueueFiles(myDropzone.getFilesWithStatus(Dropzone.ADDED));
+                    const files = myDropzone.getFilesWithStatus(Dropzone.ADDED);
+                    if (!files.length) return;
+                    finishBatch = PanelIndicator.start(this);
+                    myDropzone.enqueueFiles(files);
                 });
 
                 // دکمه حذف همه
@@ -776,6 +787,7 @@
         // تابع حذف تکی
         $(document).on('click', '[data-kt-filemanager-table-filter="delete_row"]', function (e) {
             e.preventDefault();
+            const trigger = this;
             const id = $(this).data('id');
 
             Swal.fire({
@@ -791,6 +803,7 @@
             }).then(function (result) {
                 if (result.isConfirmed) {
                     $.ajax({
+                        panelTrigger: trigger,
                         url: '@Url.Action("DeleteImage", "ProductGallery", new { area = "Administrator" })',
                         type: 'POST',
                         headers: getGallerySecurityHeaders(),

@@ -2736,6 +2736,7 @@
             // ==========================================
 
             async function toggleStatus(id, element) {
+                const panelTrigger = PanelIndicator.source();
 
                 // Validate switch element.
 
@@ -2962,6 +2963,7 @@
 
 
                     const response = await $.ajax({
+                        panelTrigger,
 
                         type: 'POST',
 
@@ -3152,6 +3154,7 @@
             // ==========================================
 
             async function moveToTrash(id) {
+                const panelTrigger = PanelIndicator.source();
 
                 // Validate user permission.
 
@@ -3266,6 +3269,7 @@
 
 
                     const response = await $.ajax({
+                        panelTrigger,
 
                         url:
 
@@ -3597,6 +3601,7 @@
             // ==========================================
 
             async function restoreSlider(id) {
+                const panelTrigger = PanelIndicator.source();
 
                 const sliderId = Number(id);
 
@@ -3668,6 +3673,7 @@
 
 
                     const response = await $.ajax({
+                        panelTrigger,
 
                         url:
 
