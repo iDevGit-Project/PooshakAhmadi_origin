@@ -1,0 +1,42 @@
+@using PooshakAhmadi.Domain.Enums
+@model Gbook.Web.Areas.Administrator.Models.OrderFilters
+
+<form asp-action="Index" method="get" role="search" aria-label="جست‌وجو و فیلتر سفارشات" class="mb-7">
+    <div class="row g-5">
+        <div class="col-12 col-xl-6">
+            <label asp-for="SearchTerm" class="form-label">جست‌وجو</label>
+            <input asp-for="SearchTerm" type="search" class="form-control form-control-solid" maxlength="200"
+                   placeholder="شماره سفارش، نام گیرنده یا شماره همراه" dir="auto" />
+            <span asp-validation-for="SearchTerm" class="text-danger fs-7"></span>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <label asp-for="Status" class="form-label">وضعیت سفارش</label>
+            <select asp-for="Status" asp-items="Html.GetEnumSelectList<OrderStatus>()" class="form-select form-select-solid">
+                <option value="">همهٔ سفارشات</option>
+            </select>
+            <span asp-validation-for="Status" class="text-danger fs-7"></span>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <label asp-for="PaymentStatus" class="form-label">وضعیت پرداخت</label>
+            <select asp-for="PaymentStatus" asp-items="Html.GetEnumSelectList<OrderPaymentStatus>()" class="form-select form-select-solid">
+                <option value="">همهٔ پرداخت‌ها</option>
+            </select>
+            <span asp-validation-for="PaymentStatus" class="text-danger fs-7"></span>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <label asp-for="FromDate" class="form-label">از تاریخ (شمسی)</label>
+            <input asp-for="FromDate" class="form-control form-control-solid" dir="ltr" maxlength="10" placeholder="۱۴۰۵/۰۹/۰۱" />
+            <span asp-validation-for="FromDate" class="text-danger fs-7"></span>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <label asp-for="ToDate" class="form-label">تا تاریخ (شمسی)</label>
+            <input asp-for="ToDate" class="form-control form-control-solid" dir="ltr" maxlength="10" placeholder="۱۴۰۵/۰۹/۳۰" />
+            <span asp-validation-for="ToDate" class="text-danger fs-7"></span>
+        </div>
+        <div class="col-xl-6 d-flex flex-wrap gap-3 align-items-end justify-content-xl-end">
+            <button type="submit" class="btn btn-primary">اعمال فیلتر</button>
+            <a asp-action="Index" class="btn btn-light-primary">پاک‌سازی فیلترها</a>
+        </div>
+    </div>
+</form>
+<div class="separator separator-dashed mb-5"></div>

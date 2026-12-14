@@ -112,9 +112,13 @@
 					</div>
 					<!--end::کارت title-->
 					<!--begin::کارت toolbar-->
-					<div class="card-toolbar">
-						<button type="button" class="btn btn-light-primary" disabled>مدیریت سفارشات</button>
-					</div>
+					@if (ViewData["CanListOrders"] is true)
+					{
+						<div class="card-toolbar">
+							<a asp-area="Administrator" asp-controller="Order" asp-action="Index"
+							   class="btn btn-light-primary" data-loader-text="در حال دریافت فهرست سفارشات...">مدیریت سفارشات</a>
+						</div>
+					}
 					<!--end::کارت toolbar-->
 				</div>
 				<!--end::کارت header-->

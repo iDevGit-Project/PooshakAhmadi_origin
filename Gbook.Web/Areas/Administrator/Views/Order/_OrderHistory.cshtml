@@ -1,0 +1,44 @@
+@using PooshakAhmadi.Domain.Enums
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model Gbook.Web.Areas.Administrator.Models.OrderActivity
+<section class="card card-flush shadow-none" aria-labelledby="history-title">
+    <div class="card-header mt-6 align-items-center gap-3">
+        <h2 class="card-title fw-bold fs-3" id="history-title">تاریخچهٔ وضعیت سفارش</h2>
+        <span class="badge badge-light-primary">@Fa(Model.History.Count.ToString()) رویداد</span>
+    </div>
+    <div class="card-body pt-5">
+        @if (Model.History.Count == 0)
+        {
+            <p class="mb-0 text-gray-600">هنوز رویدادی برای این سفارش ثبت نشده است.</p>
+        }
+        @foreach (var entry in Model.History)
+        {
+            var actor = entry.SystemGenerated ? "سامانه" : entry.ActorId.HasValue
+                ? "کاربر شمارهٔ " + Fa(entry.ActorId.Value.ToString()) : "ثبت‌کننده نامشخص";
+            <article class="d-flex flex-column gap-3 py-5 border-bottom border-gray-200">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        @if (entry.Previous is OrderStatus previous)
+                        {
+                            <span class="badge @Badge(previous)">@Label(previous)</span>
+                            <span class="text-gray-600">به</span>
+                        }
+                        else
+                        {
+                            <span class="fw-semibold text-gray-700">ثبت اولیه</span>
+                        }
+                        <span class="badge @Badge(entry.Current)">@Label(entry.Current)</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 text-gray-600 fs-7">
+                        <span>@actor</span>
+                        <bdi dir="ltr">@DateText(entry.ChangedAt)</bdi>
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(entry.Reason))
+                {
+                    <p class="mb-0 text-gray-700 overflow-auto">@entry.Reason</p>
+                }
+            </article>
+        }
+    </div>
+</section>

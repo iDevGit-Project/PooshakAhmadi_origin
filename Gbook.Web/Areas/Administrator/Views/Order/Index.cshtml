@@ -1,0 +1,159 @@
+@using Gbook.Web.Areas.Administrator.Models
+@using System.Globalization
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model PooshakAhmadi.Application.Orders.DTOs.OrderListResult
+@{
+    ViewData["Title"] = "مدیریت سفارشات";
+    var filters = ViewData["Filters"] as OrderFilters ?? new OrderFilters();
+    var routes = filters.RouteValues();
+    var canViewDetails = ViewData["CanViewDetails"] is true;
+}
+<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
+    <section class="card card-flush shadow-none" aria-labelledby="orders-title">
+        <div class="card-header mt-6 align-items-center gap-3">
+            <div class="card-title flex-column align-items-start">
+                <h1 class="fw-bold fs-3 mb-1" id="orders-title">مدیریت سفارشات</h1>
+                <span class="fs-6 fw-semibold text-gray-600">فهرست سفارشات از جدیدترین به قدیمی‌ترین</span>
+            </div>
+            @if (ViewData.ModelState.IsValid)
+            {
+                <div class="card-toolbar">
+                    <span class="badge badge-light-primary fs-6">@(routes.Count > 0 ? "نتایج جست‌وجو" : "مجموع سفارشات") @Fa(Model.TotalRecords.ToString("N0", CultureInfo.InvariantCulture))</span>
+                </div>
+            }
+        </div>
+        <div class="card-body pt-5">
+            <partial name="_OrderFilters" model="filters" />
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <noscript>برای نمایش سفارشات، فیلترهای واردشده را اصلاح کنید.</noscript>
+            }
+            else if (Model.Items.Count == 0 && routes.Count > 0)
+            {
+                <p class="text-center text-gray-700 py-7 mb-0">سفارشی با این مشخصات پیدا نشد. فیلترها را تغییر دهید یا پاک کنید.</p>
+            }
+            else if (Model.Items.Count == 0)
+            {
+                <div class="text-center py-10">
+                    <h2 class="fs-4 fw-bold text-gray-800">هنوز سفارشی ثبت نشده است.</h2>
+                    <p class="text-gray-600 mb-0">پس از ثبت اولین سفارش، مشخصات آن در این فهرست نمایش داده می‌شود.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle table-row-dashed fs-6 gy-5 mb-0" aria-labelledby="orders-title">
+                        <thead>
+                            <tr class="d-none d-xl-table-row text-gray-600 fw-bold">
+                                <th scope="col">شماره و تاریخ سفارش</th>
+                                <th scope="col">گیرنده</th>
+                                <th scope="col">وضعیت سفارش</th>
+                                <th scope="col">وضعیت پرداخت</th>
+                                <th scope="col" class="text-end">مبلغ نهایی (تومان)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="fw-semibold text-gray-700">
+                            @foreach (var order in Model.Items)
+                            {
+                                <tr class="d-flex flex-column gap-3 d-xl-table-row py-5">
+                                    <th scope="row" class="py-0 py-xl-5">
+                                        <span class="d-xl-none text-gray-600">شماره سفارش </span>
+                                        @if (canViewDetails)
+                                        {
+                                            <a asp-action="Details" asp-all-route-data="@filters.RouteValues()" asp-route-id="@order.OrderId" asp-route-pageNumber="@Model.PageNumber"
+                                               class="fw-bold text-primary text-hover-primary" aria-label="جزئیات سفارش @order.OrderNumber">
+                                                <bdi dir="ltr">@order.OrderNumber</bdi>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <bdi dir="ltr" class="text-gray-900 fw-bold text-wrap">@order.OrderNumber</bdi>
+                                        }
+                                        <div class="text-gray-600 fs-7 fw-semibold mt-1">
+                                            <bdi dir="ltr">@DateText(order.OrderDate)</bdi>
+                                        </div>
+                                    </th>
+                                    <td class="d-flex justify-content-between gap-3 d-xl-table-cell py-0 py-xl-5">
+                                        <span class="d-xl-none text-gray-600">گیرنده</span>
+                                        <bdi class="text-wrap">@(string.IsNullOrWhiteSpace(order.RecipientFullName) ? "—" : order.RecipientFullName)</bdi>
+                                    </td>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-xl-table-cell py-0 py-xl-5">
+                                        <span class="d-xl-none text-gray-600">وضعیت سفارش</span>
+                                        <span class="badge @Badge(order.Status)">@Label(order.Status)</span>
+                                    </td>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-xl-table-cell py-0 py-xl-5">
+                                        <span class="d-xl-none text-gray-600">وضعیت پرداخت</span>
+                                        <span class="badge @Badge(order.PaymentStatus)">@Label(order.PaymentStatus)</span>
+                                    </td>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-xl-table-cell py-0 py-xl-5 text-end fw-bold text-gray-900">
+                                        <span class="d-xl-none text-gray-600">مبلغ نهایی</span>
+                                        <span>@Money(order.TotalAmount) <span class="d-xl-none">تومان</span></span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.TotalPages > 1)
+                {
+                    <nav class="mt-7" aria-label="صفحه‌بندی سفارشات">
+                        <ul class="pagination flex-wrap gap-2">
+                            @if (Model.HasPreviousPage)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@filters.RouteValues()" asp-route-pageNumber="@(Model.PageNumber - 1)" rel="prev">قبلی</a></li>
+                            }
+                            <li class="page-item active"><span class="page-link" aria-current="page">@Fa(Model.PageNumber.ToString()) از @Fa(Model.TotalPages.ToString())</span></li>
+                            @if (Model.HasNextPage)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@filters.RouteValues()" asp-route-pageNumber="@(Model.PageNumber + 1)" rel="next">بعدی</a></li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            }
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div id="order-filter-toasts" dir="rtl" lang="fa" aria-live="polite"
+             class="toast-container position-fixed top-0 start-0 end-0 app-wrapper w-auto mt-0 d-flex flex-column align-items-center gap-2 p-2 pe-none">
+            <template>
+                <div class="toast pe-auto border-0 shadow" role="alert" aria-atomic="true">
+                    <div class="toast-header bg-danger text-white text-start">
+                        <strong class="flex-grow-1">✕ خطا</strong>
+                        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="بستن پیام"></button>
+                    </div>
+                    <div class="toast-body text-start fw-semibold"></div>
+                </div>
+            </template>
+        </div>
+        <script>
+            (() => {
+                // The shared layout handles ModelState when its toast service is available.
+                if (window.AppToast || !window.bootstrap?.Toast) return;
+                const host = document.getElementById('order-filter-toasts');
+                const messages = new Set();
+                for (const field of document.querySelectorAll('form[role="search"] .field-validation-error')) {
+                    const text = field.textContent.trim();
+                    if (!text) continue;
+                    field.classList.add('visually-hidden');
+                    messages.add(/^[\u0600-\u06ff]/.test(text) ? text.replace(/[0-9٠-٩]/g, c => '۰۱۲۳۴۵۶۷۸۹'[c.charCodeAt(0) % 16]) : 'مقدار واردشده معتبر نیست.');
+                }
+                for (const message of messages) {
+                    const node = host.querySelector('template').content.firstElementChild.cloneNode(true);
+                    node.querySelector('.toast-body').textContent = message;
+                    host.append(node);
+                    const toast = new bootstrap.Toast(node, { delay: 5000 });
+                    node.addEventListener('hidden.bs.toast', () => {
+                        toast.dispose();
+                        node.remove();
+                    }, { once: true });
+                    toast.show();
+                }
+            })();
+        </script>
+    }
+}

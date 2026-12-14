@@ -140,6 +140,11 @@ internal static class PanelPermissions
             new[] { new[] { "Admin", "SuperAdmin" } }, Array.Empty<string>())
     };
 
+    internal const string OrderListKey = "Order.Index";
+
+    internal static PanelRule[] Navigation(IActionDescriptorCollectionProvider provider) =>
+        Rules(provider).Where(r => r.Key is OrderListKey).ToArray();
+
     internal static List<PanelRule> Rules(IActionDescriptorCollectionProvider provider) =>
         provider.ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
             .Select(Describe).OfType<PanelRule>().Concat(Dashboard).GroupBy(r => r.Key)
@@ -187,8 +192,24 @@ internal static class PanelPermissions
     }
 }
 
-public sealed class PanelPermissionFilter(ApplicationDbContext db) : IAsyncAuthorizationFilter
+public sealed class PanelPermissionFilter(ApplicationDbContext db, IActionDescriptorCollectionProvider actions)
+    : IAsyncAuthorizationFilter, IAsyncResultFilter
 {
+    public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
+    {
+        if (context.Result is ViewResult view &&
+            context.ActionDescriptor.RouteValues.TryGetValue("area", out var area) && area == "Administrator" &&
+            view.ViewData["CanListOrders"] is not bool &&
+            context.HttpContext.User is { Identity.IsAuthenticated: true } user &&
+            int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+        {
+            var rules = PanelPermissions.Navigation(actions);
+            var allowed = await AllowedAsync(db, user, id, rules, context.HttpContext.RequestAborted);
+            view.ViewData["CanListOrders"] = allowed.Contains(PanelPermissions.OrderListKey);
+        }
+        await next();
+    }
+
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         if (context.ActionDescriptor is not ControllerActionDescriptor action ||

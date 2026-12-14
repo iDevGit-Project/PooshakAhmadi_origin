@@ -1,0 +1,238 @@
+@using Gbook.Web.Areas.Administrator.Models
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model PooshakAhmadi.Application.Orders.DTOs.OrderResult
+@{
+    ViewData["Title"] = "جزئیات سفارش";
+    var routes = (ViewData["Filters"] as OrderFilters ?? new OrderFilters()).RouteValues();
+    var pageNumber = ViewData["PageNumber"] as int? ?? 1;
+    var address = string.Join("، ", new[] { Model.ShippingCountry, Model.ShippingProvince, Model.ShippingCity, Model.ShippingAddressLine }
+        .Where(value => !string.IsNullOrWhiteSpace(value)));
+    string TextOrDash(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+}
+<div id="kt_app_content_container" class="app-container container-xxl d-flex flex-column gap-6" dir="rtl">
+    <section class="card card-flush shadow-none" aria-labelledby="order-title">
+        <div class="card-header mt-6 align-items-center gap-3">
+            <div class="card-title flex-column align-items-start">
+                <h1 id="order-title" class="fw-bold fs-3 mb-1">سفارش <bdi dir="ltr">@Model.OrderNumber</bdi></h1>
+                <span class="fs-6 fw-semibold text-gray-600">تاریخ ثبت <bdi dir="ltr">@DateText(Model.OrderDate)</bdi></span>
+            </div>
+            @if (ViewData["CanViewList"] is true)
+            {
+                <div class="card-toolbar">
+                    <a asp-action="Index" asp-all-route-data="@routes" asp-route-pageNumber="@pageNumber" class="btn btn-sm btn-light-primary">بازگشت به فهرست</a>
+                </div>
+            }
+        </div>
+        <div class="card-body pt-5">
+            <dl class="row g-5 mb-0">
+                <div class="col-sm-6 col-xl-3">
+                    <dt class="text-gray-600 mb-2">وضعیت سفارش</dt>
+                    <dd class="mb-0"><span class="badge @Badge(Model.Status)">@Label(Model.Status)</span></dd>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <dt class="text-gray-600 mb-2">وضعیت پرداخت</dt>
+                    <dd class="mb-0"><span class="badge @Badge(Model.PaymentStatus)">@Label(Model.PaymentStatus)</span></dd>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <dt class="text-gray-600 mb-2">کانال فروش</dt>
+                    <dd class="fw-bold mb-0">@Label(Model.SalesChannel)</dd>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <dt class="text-gray-600 mb-2">زمان پرداخت</dt>
+                    <dd class="fw-bold mb-0"><bdi dir="ltr">@(Model.PaidAt is DateTime paid ? DateText(paid) : "—")</bdi></dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+    @if (ViewData["Activity"] is OrderActivity activity)
+    {
+        @if (activity.Next is PooshakAhmadi.Domain.Enums.OrderStatus next)
+        {
+            <section class="card card-flush shadow-none" aria-labelledby="change-status-title">
+                <div class="card-header mt-6 align-items-center gap-3">
+                    <h2 class="card-title fw-bold fs-3" id="change-status-title">تغییر وضعیت سفارش</h2>
+                </div>
+                <div class="card-body pt-5">
+                    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge @Badge(Model.Status)">@Label(Model.Status)</span>
+                            <span class="text-gray-600">به</span>
+                            <span class="badge @Badge(next)">@Label(next)</span>
+                        </div>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#order-change">
+                            تغییر به «@Label(next)»
+                        </button>
+                    </div>
+                </div>
+            </section>
+            <div class="modal fade" id="order-change" tabindex="-1" aria-labelledby="order-confirm-title" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                    <form class="modal-content" asp-action="ChangeStatus" method="post" asp-antiforgery="true"
+                          asp-all-route-data="@(new Dictionary<string, string>(routes))" asp-route-pageNumber="@pageNumber" data-admin-loading="true">
+                        <div class="modal-header">
+                            <h3 id="order-confirm-title" class="modal-title fs-4">تأیید تغییر وضعیت سفارش</h3>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
+                        </div>
+                        <div class="modal-body">
+                            <input type="hidden" name="OrderId" value="@Model.OrderId" />
+                            <input type="hidden" name="NewStatus" value="@((int)next)" />
+                            <input type="hidden" name="ExpectedRowVersion" value="@Convert.ToBase64String(Model.RowVersion!)" />
+                            <p class="fw-semibold text-gray-800">وضعیت سفارش <bdi dir="ltr">@Model.OrderNumber</bdi> از «@Label(Model.Status)» به «@Label(next)» تغییر کند؟</p>
+                            <p class="text-gray-600 fs-7">این تغییر در تاریخچه ثبت می‌شود و بازگشت به مرحلهٔ قبلی از پنل ممکن نیست.</p>
+                            <label for="order-reason" class="form-label">توضیح تغییر وضعیت (اختیاری)</label>
+                            <textarea name="Reason" id="order-reason" class="form-control form-control-solid" rows="3"
+                                      maxlength="1000" placeholder="حداکثر ۱۰۰۰ نویسه"></textarea>
+                        </div>
+                        <div class="modal-footer gap-2">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">انصراف</button>
+                            <button type="submit" class="btn btn-primary" name="confirmed" value="true">تأیید و ثبت تغییر</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+        else if (activity.BlockedReason != null)
+        {
+            <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 text-gray-800">
+                @activity.BlockedReason
+            </div>
+        }
+    }
+
+    <section class="card card-flush shadow-none" aria-labelledby="items-title">
+        <div class="card-header mt-6 align-items-center gap-3">
+            <h2 class="card-title fw-bold fs-3" id="items-title">اقلام سفارش</h2>
+            <span class="text-gray-600 fs-6">مبالغ به تومان</span>
+        </div>
+        <div class="card-body pt-5">
+            @if (Model.Items.Count == 0)
+            {
+                <p class="text-center text-gray-600 py-5 mb-0">برای این سفارش کالایی ثبت نشده است.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle table-row-dashed fs-6 gy-5 mb-0" aria-labelledby="items-title">
+                        <thead>
+                            <tr class="d-none d-xl-table-row text-gray-600 fw-bold">
+                                <th scope="col">کالا و تنوع</th>
+                                <th scope="col">تعداد</th>
+                                <th scope="col">قیمت واحد</th>
+                                <th scope="col">تخفیف ردیف</th>
+                                <th scope="col" class="text-end">مبلغ نهایی ردیف</th>
+                            </tr>
+                        </thead>
+                        <tbody class="fw-semibold text-gray-700">
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr class="d-flex flex-column gap-3 d-xl-table-row py-5">
+                                    <th scope="row" class="py-0 py-xl-5">
+                                        <div class="fw-bold text-gray-900">@TextOrDash(item.ProductTitle)</div>
+                                        <div class="fs-7 fw-semibold text-gray-600 mt-1">کد کالا <bdi dir="ltr">@TextOrDash(item.SKU)</bdi></div>
+                                        <div class="d-flex flex-wrap gap-3 fs-7 text-gray-600">
+                                            @if (!string.IsNullOrWhiteSpace(item.ColorTitle))
+                                            {
+                                                <span>رنگ @item.ColorTitle</span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(item.SizeTitle))
+                                            {
+                                                <span>اندازه <bdi>@item.SizeTitle</bdi></span>
+                                            }
+                                        </div>
+                                    </th>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-xl-table-cell py-0 py-xl-5">
+                                        <span class="d-xl-none text-gray-600">تعداد</span>
+                                        <span>@Fa(item.Quantity.ToString())</span>
+                                    </td>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-xl-table-cell py-0 py-xl-5">
+                                        <span class="d-xl-none text-gray-600">قیمت واحد</span>
+                                        <span>@Money(item.UnitListPrice)</span>
+                                    </td>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-xl-table-cell py-0 py-xl-5">
+                                        <span class="d-xl-none text-gray-600">تخفیف ردیف</span>
+                                        <span>@Money(item.LineDiscountAmount)</span>
+                                    </td>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-xl-table-cell py-0 py-xl-5 text-end fw-bold text-gray-900">
+                                        <span class="d-xl-none text-gray-600">مبلغ نهایی ردیف</span>
+                                        <span>@Money(item.LineTotal)</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+    <div class="row g-6">
+        <div class="col-xl-7">
+            <section class="card card-flush shadow-none h-100" aria-labelledby="recipient-title">
+                <div class="card-header mt-6">
+                    <h2 class="card-title fw-bold fs-3" id="recipient-title">گیرنده و ارسال</h2>
+                </div>
+                <div class="card-body pt-5">
+                    <dl class="row g-5 mb-0">
+                        <div class="col-sm-6">
+                            <dt class="text-gray-600 mb-2">نام گیرنده</dt>
+                            <dd class="fw-bold mb-0">@TextOrDash(Model.RecipientFullName)</dd>
+                        </div>
+                        <div class="col-sm-6">
+                            <dt class="text-gray-600 mb-2">شمارهٔ همراه</dt>
+                            <dd class="fw-bold mb-0"><bdi dir="ltr">@TextOrDash(Model.RecipientMobileNumber)</bdi></dd>
+                        </div>
+                        <div class="col-12">
+                            <dt class="text-gray-600 mb-2">نشانی</dt>
+                            <dd class="fw-bold mb-0">@TextOrDash(address)</dd>
+                        </div>
+                        <div class="col-sm-6">
+                            <dt class="text-gray-600 mb-2">کد پستی</dt>
+                            <dd class="fw-bold mb-0"><bdi dir="ltr">@TextOrDash(Model.ShippingPostalCode)</bdi></dd>
+                        </div>
+                        <div class="col-sm-6">
+                            <dt class="text-gray-600 mb-2">کد رهگیری</dt>
+                            <dd class="fw-bold mb-0"><bdi dir="ltr">@TextOrDash(Model.TrackingCode)</bdi></dd>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+                        {
+                            <div class="col-12">
+                                <dt class="text-gray-600 mb-2">یادداشت مشتری</dt>
+                                <dd class="mb-0">@Model.CustomerNote</dd>
+                            </div>
+                        }
+                    </dl>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="card card-flush shadow-none h-100" aria-labelledby="amounts-title">
+                <div class="card-header mt-6">
+                    <h2 class="card-title fw-bold fs-3" id="amounts-title">خلاصهٔ مالی</h2>
+                </div>
+                <div class="card-body pt-5">
+                    <dl class="d-flex flex-column gap-5 fs-6 mb-0">
+                        <div class="d-flex flex-wrap justify-content-between gap-2 text-gray-700">
+                            <dt>جمع کالاها</dt>
+                            <dd class="fw-bold mb-0">@Money(Model.SubtotalAmount) تومان</dd>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between gap-2 text-gray-700">
+                            <dt>تخفیف</dt>
+                            <dd class="fw-bold mb-0">@Money(Model.DiscountAmount) تومان</dd>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between gap-2 text-gray-700">
+                            <dt>هزینهٔ ارسال</dt>
+                            <dd class="fw-bold mb-0">@Money(Model.ShippingAmount) تومان</dd>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between gap-2 border-top pt-5 text-primary fs-5">
+                            <dt>مبلغ نهایی</dt>
+                            <dd class="fw-bold mb-0">@Money(Model.TotalAmount) تومان</dd>
+                        </div>
+                    </dl>
+                </div>
+            </section>
+        </div>
+    </div>
+    @if (ViewData["Activity"] is OrderActivity events)
+    {
+        <partial name="_OrderHistory" model="events" />
+    }
+</div>

@@ -8,6 +8,16 @@
 </div>
 <!--end:Menu item-->
 <!--begin:Menu item-->
+<div class="menu-item">
+	<a asp-area="Administrator" asp-controller="Order" asp-action="Index"
+	   class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Order" ? "active" : null)"
+	   data-loader-text="در حال دریافت فهرست سفارشات...">
+		<span class="menu-bullet">
+			<span class="bullet bullet-dot"></span>
+		</span>
+		<span class="menu-title">مدیریت سفارشات</span>
+	</a>
+</div>
 @* <div data-kt-menu-trigger="click" class="menu-item menu-accordion">
 	<!--begin:Menu link-->
 	<span class="menu-link">

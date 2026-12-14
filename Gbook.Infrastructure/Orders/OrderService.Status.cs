@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Gbook.Domain.Context;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using PooshakAhmadi.Application.Orders.DTOs;
 using PooshakAhmadi.Domain.Entities;
 using PooshakAhmadi.Domain.Enums;
@@ -88,7 +90,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
             // Execute Atomic Status Change
             // ======================================
 
-            int orderId = await ExecuteWriteAsync(
+            int orderId = await ExecuteStatusWriteAsync(
                 async (db, ct) =>
                 {
                     // ==================================
@@ -112,10 +114,12 @@ namespace PooshakAhmadi.Infrastructure.Orders
                     // Load Order
                     // ==================================
 
-                    var order = await db.Orders
-                        .SingleOrDefaultAsync(
-                            x => x.Id == request.OrderId,
-                            ct);
+                    // Serialize writers before checking RowVersion to avoid lock conversion deadlocks.
+                    var order = db.Database.IsSqlServer()
+                        ? await db.Orders
+                            .FromSqlInterpolated($"SELECT * FROM [Orders] WITH (UPDLOCK) WHERE [Id] = {request.OrderId}")
+                            .SingleOrDefaultAsync(ct)
+                        : await db.Orders.SingleOrDefaultAsync(x => x.Id == request.OrderId, ct);
 
                     if (order == null)
                     {
@@ -168,9 +172,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                     // Validate Allowed Transition
                     // ==================================
 
-                    if (!IsAllowedAdminTransition(
-                        order.Status,
-                        request.NewStatus))
+                    if (OrderStatusTransitions.Next(order.Status) != request.NewStatus)
                     {
                         throw new InvalidOperationException(
                             "انتقال وضعیت سفارش مجاز نیست.");
@@ -282,39 +284,20 @@ namespace PooshakAhmadi.Infrastructure.Orders
             return updatedOrder;
         }
 
-
-        // ==========================================
-        // Validate Admin Status Transition
-        // ==========================================
-
-        private static bool IsAllowedAdminTransition(
-            OrderStatus currentStatus,
-            OrderStatus targetStatus)
+        private async Task<int> ExecuteStatusWriteAsync(
+            Func<ApplicationDbContext, CancellationToken, Task<int>> operation,
+            CancellationToken cancellationToken)
         {
-            return (currentStatus, targetStatus) switch
+            try
             {
-                (
-                    OrderStatus.Paid,
-                    OrderStatus.Processing
-                ) => true,
-
-                (
-                    OrderStatus.Processing,
-                    OrderStatus.ReadyToShip
-                ) => true,
-
-                (
-                    OrderStatus.ReadyToShip,
-                    OrderStatus.Shipped
-                ) => true,
-
-                (
-                    OrderStatus.Shipped,
-                    OrderStatus.Delivered
-                ) => true,
-
-                _ => false
-            };
+                return await ExecuteWriteAsync(operation, cancellationToken);
+            }
+            catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
+            {
+                // SQL Server rolled back this writer. Do not replay the decision automatically.
+                throw new DbUpdateConcurrencyException(
+                    "به دلیل تداخل هم‌زمان، تغییر وضعیت سفارش ثبت نشد.", ex);
+            }
         }
     }
 }
