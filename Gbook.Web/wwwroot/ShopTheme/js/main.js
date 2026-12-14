@@ -778,7 +778,7 @@
           }
         },
         error: function (jqXHR, textStatus, errorThrown) {
-          alert("Connection error");
+          window.AppToast("error", "ارتباط با سرور برقرار نشد.");
         },
         complete: function (data) {
           window.ajaxCalling = false;

@@ -12,15 +12,7 @@ var KTPasswordReset = function () {
             var phoneNumber = document.getElementById('PhoneNumber').value;
 
             if (!phoneNumber) {
-                Swal.fire({
-                    text: "لطفا شماره موبایل خود را وارد کنید.",
-                    icon: "warning",
-                    buttonsStyling: false,
-                    confirmButtonText: "باشه",
-                    customClass: {
-                        confirmButton: "btn btn-primary"
-                    }
-                });
+                window.AppToast("warning", "لطفا شماره موبایل خود را وارد کنید.");
                 return;
             }
 
@@ -40,19 +32,9 @@ var KTPasswordReset = function () {
                     submitButton.removeAttribute('data-kt-indicator');
                     submitButton.disabled = false;
 
-                    Swal.fire({
-                        text: "کد تایید با موفقیت برای شما ارسال شد.",
-                        icon: "success",
-                        buttonsStyling: false,
-                        confirmButtonText: "مرحله بعد",
-                        customClass: {
-                            confirmButton: "btn btn-primary"
-                        }
-                    }).then(function (result) {
-                        if (result.isConfirmed) {
-                            // هدایت کاربر به صفحه تغییر رمز (مرحله دوم) به همراه شماره موبایل
-                            window.location.href = '/Account/ResetPassword?phone=' + encodeURIComponent(phoneNumber);
-                        }
+                    window.AppToast("success", "کد تایید با موفقیت برای شما ارسال شد.", {
+                        timeOut: 0,
+                        action: { label: "مرحله بعد", run: () => { window.location.href = '/Account/ResetPassword?phone=' + encodeURIComponent(phoneNumber); } }
                     });
                 },
                 error: function (xhr) {
@@ -64,15 +46,7 @@ var KTPasswordReset = function () {
                         errorMessage = xhr.responseJSON.message;
                     }
 
-                    Swal.fire({
-                        text: errorMessage,
-                        icon: "error",
-                        buttonsStyling: false,
-                        confirmButtonText: "متوجه شدم",
-                        customClass: {
-                            confirmButton: "btn btn-primary"
-                        }
-                    });
+                    window.AppToast("error", errorMessage);
                 }
             });
         });

@@ -927,7 +927,7 @@
             if (document.readyState !== 'complete') {
                 window.addEventListener('load', startCategoryModule, { once: true });
             } else if (document.getElementById('datatable_category')) {
-                window.alert('کتابخانه jQuery صفحه دسته‌بندی‌ها بارگذاری نشده است.');
+                window.AppToast('error', 'کتابخانهٔ لازم برای نمایش دسته‌بندی‌ها بارگذاری نشد.');
             }
             return;
         }

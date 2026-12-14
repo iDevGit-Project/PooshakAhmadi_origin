@@ -502,31 +502,3 @@
     </div>
 
 </div>
-
-@section scripts {
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-
-            const form = document.getElementById('warehouse-create-form');
-
-            if (!form) return;
-
-            // نمایش خطاهای سرور با سازوکار Toast سراسری پروژه.
-            // هیچ Toast مستقل یا کتابخانه جدیدی تعریف نمی‌شود.
-
-            const hasServerErrors = @(ViewData.ModelState.ErrorCount > 0 ? "true" : "false");
-
-            if (hasServerErrors &&
-                window.AdminFeedback &&
-                typeof window.AdminFeedback.toast === 'function') {
-
-                window.AdminFeedback.toast(
-                    'error',
-                    'اطلاعات فرم معتبر نیست؛ فیلدهای مشخص‌شده را بررسی کنید.'
-                );
-            }
-        });
-    </script>
-
-}

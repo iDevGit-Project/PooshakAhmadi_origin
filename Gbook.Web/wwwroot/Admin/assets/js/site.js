@@ -125,7 +125,7 @@ $(document).ready(function () {
 function CallBackHandler(data, action, form) {
     switch (action) {
         case "Message":
-            alert(data.Message);
+            window.AppToast("error", data.Message);
             break;
         case "Refresh":
             if (data.isSuccedded) {
@@ -318,26 +318,14 @@ function message(final) {
     switch (final) {
         case 1:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'success',
-                    title: 'ثبت اطلاعات انجام شد.',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("success", 'ثبت اطلاعات انجام شد.')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 1890)
             break;
         case 2:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'success',
-                    title: 'ویرایش اطلاعات انجام شد.',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("success", 'ویرایش اطلاعات انجام شد.')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 1890)
@@ -345,39 +333,21 @@ function message(final) {
 
         case 3:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'error',
-                    title: 'اطلاعات حذف شد.',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("error", 'اطلاعات حذف شد.')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 1890)
             break;
         case 4:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'error',
-                    title: 'خطا. با مدیرسیستم تماس بگیرید',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("error", 'خطا. با مدیرسیستم تماس بگیرید')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 3000)
             break;
         case 5:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'error',
-                    title: 'اطلاعات وارد شده تکراریست.',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("error", 'اطلاعات وارد شده تکراریست.')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 1890)

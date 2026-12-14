@@ -26,20 +26,8 @@ window.hideGlobalLoader = function () {
 
 window.showGlobalError = function (title, message) {
     window.hideGlobalLoader();
-
-    const errorOverlay = document.getElementById("global-error-overlay");
-    const titleEl = document.getElementById("global-error-title");
-    const messageEl = document.getElementById("global-error-subtitle");
-
-    if (errorOverlay) {
-        if (title && titleEl) titleEl.innerText = title;
-        if (message && messageEl) messageEl.innerText = message;
-
-        errorOverlay.style.display = "flex";
-        setTimeout(() => { errorOverlay.style.opacity = "1"; }, 10);
-    }
+    window.AppToast('error', message || title);
 };
-
 window.hideGlobalError = function () {
     const errorOverlay = document.getElementById("global-error-overlay");
     if (errorOverlay) {

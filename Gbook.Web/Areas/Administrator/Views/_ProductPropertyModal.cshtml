@@ -97,7 +97,7 @@
                 btn.disabled = false;
 
                 if (res.success) {
-                    Swal.fire({ text: res.message, icon: "success", buttonsStyling: false, timer: 1500, showConfirmButton: false });
+                    window.AppToast("success", res.message);
 
                     $('#noDataRow').remove();
 
@@ -116,13 +116,13 @@
                     valueInput.value = '';
                     titleInput.focus();
                 } else {
-                    Swal.fire({ text: res.message, icon: "warning", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-danger" } });
+                    window.AppToast("warning", res.message);
                 }
             },
             error: function () {
                 btn.removeAttribute('data-kt-indicator');
                 btn.disabled = false;
-                Swal.fire({ text: "خطای ارتباط با سرور!", icon: "error", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-danger" } });
+                window.AppToast("error", "خطای ارتباط با سرور!");
             }
         });
     }
@@ -147,7 +147,7 @@
                     data: { id: id },
                     success: function (res) {
                         if (res.success) {
-                            Swal.fire({ text: res.message, icon: "success", buttonsStyling: false, timer: 1500, showConfirmButton: false });
+                            window.AppToast("success", res.message);
                             $(btnElement).closest('tr').fadeOut(300, function() {
                                 $(this).remove();
                                 if($('#propertiesTableBody tr').length === 0) {
@@ -155,7 +155,7 @@
                                 }
                             });
                         } else {
-                            Swal.fire({ text: res.message, icon: "error", buttonsStyling: false, confirmButtonText: "باشه", customClass: { confirmButton: "btn btn-danger" } });
+                            window.AppToast("error", res.message);
                         }
                     }
                 });

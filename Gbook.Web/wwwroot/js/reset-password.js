@@ -23,28 +23,12 @@ var KTPasswordReset = function () {
 
             // اعتبارسنجی ساده در سمت کلاینت
             if (!token || !newPassword || !confirmPassword) {
-                Swal.fire({
-                    text: "لطفا تمام فیلدها را پر کنید.",
-                    icon: "warning",
-                    buttonsStyling: false,
-                    confirmButtonText: "باشه",
-                    customClass: {
-                        confirmButton: "btn btn-primary"
-                    }
-                });
+                window.AppToast("warning", "لطفا تمام فیلدها را پر کنید.");
                 return;
             }
 
             if (newPassword !== confirmPassword) {
-                Swal.fire({
-                    text: "رمز عبور و تکرار آن با هم مطابقت ندارند.",
-                    icon: "error",
-                    buttonsStyling: false,
-                    confirmButtonText: "باشه",
-                    customClass: {
-                        confirmButton: "btn btn-primary"
-                    }
-                });
+                window.AppToast("error", "رمز عبور و تکرار آن با هم مطابقت ندارند.");
                 return;
             }
 
@@ -66,18 +50,9 @@ var KTPasswordReset = function () {
                     submitButton.removeAttribute('data-kt-indicator');
                     submitButton.disabled = false;
 
-                    Swal.fire({
-                        text: "رمز عبور شما با موفقیت تغییر کرد.",
-                        icon: "success",
-                        buttonsStyling: false,
-                        confirmButtonText: "ورود به پنل",
-                        customClass: {
-                            confirmButton: "btn btn-primary"
-                        }
-                    }).then(function (result) {
-                        if (result.isConfirmed) {
-                            window.location.href = '/Account/SignIn';
-                        }
+                    window.AppToast("success", "رمز عبور شما با موفقیت تغییر کرد.", {
+                        timeOut: 0,
+                        action: { label: "ورود به پنل", run: () => { window.location.href = '/Account/SignIn'; } }
                     });
                 },
                 error: function (xhr) {
@@ -89,15 +64,7 @@ var KTPasswordReset = function () {
                         errorMessage = xhr.responseJSON.message;
                     }
 
-                    Swal.fire({
-                        text: errorMessage,
-                        icon: "error",
-                        buttonsStyling: false,
-                        confirmButtonText: "متوجه شدم",
-                        customClass: {
-                            confirmButton: "btn btn-primary"
-                        }
-                    });
+                    window.AppToast("error", errorMessage);
                 }
             });
         });
@@ -114,16 +81,9 @@ var KTPasswordReset = function () {
                 if (phoneFromUrl) {
                     document.getElementById('PhoneNumber').value = phoneFromUrl;
                 } else {
-                    Swal.fire({
-                        text: "شماره موبایل یافت نشد. لطفا ابتدا درخواست بازیابی را ثبت کنید.",
-                        icon: "warning",
-                        buttonsStyling: false,
-                        confirmButtonText: "بازگشت",
-                        customClass: {
-                            confirmButton: "btn btn-primary"
-                        }
-                    }).then(function () {
-                        window.location.href = '/Account/ForgotPassword';
+                    window.AppToast("warning", "شماره موبایل یافت نشد. لطفا ابتدا درخواست بازیابی را ثبت کنید.", {
+                        timeOut: 0,
+                        action: { label: "بازگشت", run: () => { window.location.href = '/Account/ForgotPassword'; } }
                     });
                 }
 

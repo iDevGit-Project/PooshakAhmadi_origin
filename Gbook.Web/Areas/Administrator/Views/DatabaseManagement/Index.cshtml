@@ -23,7 +23,6 @@
             در حال تولید فایل پشتیبان... لطفاً صبور باشید.
         </div>
 
-        <div id="errorMessage" class="mt-3 text-danger" style="display: none;"></div>
     </div>
 </div>
 
@@ -35,7 +34,6 @@
 
             var btn = this;
             var loading = document.getElementById('loadingIndicator');
-            var errorDiv = document.getElementById('errorMessage');
 
             // دریافت توکن امنیتی به صورت ایمن
             var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
@@ -44,7 +42,6 @@
             // تغییر وضعیت UI
             btn.disabled = true;
             if (loading) loading.style.display = 'block';
-            if (errorDiv) errorDiv.style.display = 'none';
 
             fetch('/Administrator/DatabaseManagement/GenerateBackup', {
                 method: 'POST',
@@ -100,12 +97,7 @@
             })
             .catch(error => {
                 console.error('Error:', error);
-                if (errorDiv) {
-                    errorDiv.innerText = error.message || "خطای نامشخصی رخ داده است.";
-                    errorDiv.style.display = 'block';
-                } else {
-                    alert("خطا: " + error.message);
-                }
+                window.AppToast("error", error.message || "دریافت فایل انجام نشد.");
             })
             .finally(() => {
                 // استفاده از finally برای اطمینان صد در صدی از بازگشت وضعیت دکمه

@@ -17,13 +17,7 @@ OpenModal.LoadModal = function () {
             showModal();
         }).fail(function (error) {
             setTimeout(function () {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'error',
-                    title: 'خطا در انجام عملیات .',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("error", 'خطا در انجام عملیات .')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 2000)
@@ -75,7 +69,7 @@ $(document).ready(function () {
 
                     },
                     error: function (data) {
-                        alert("خطا در انجام عملیات .");
+                        window.AppToast("error", "خطا در انجام عملیات .");
                     }
                 });
             }
@@ -88,26 +82,14 @@ function message(final) {
     switch (final) {
         case 1:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'success',
-                    title: 'گارانتی با موفقیت اضافه شد .',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("success", 'گارانتی با موفقیت اضافه شد .')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 2000)
             break;
         case 2:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'top-start',
-                    icon: 'success',
-                    title: 'گارانتی با موفقیت ویرایش شد .',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("success", 'گارانتی با موفقیت ویرایش شد .')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 2000)
@@ -115,39 +97,21 @@ function message(final) {
 
         case 3:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'success',
-                    title: 'گارانتی با موفقیت حذف شد .',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("success", 'گارانتی با موفقیت حذف شد .')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 2000)
             break;
         case 4:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'error',
-                    title: 'خطا در انجام عملیات .',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("error", 'خطا در انجام عملیات .')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 2000)
             break;
         case 5:
             setTimeout(function () {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'error',
-                    title: 'گارانتی تکراری است .',
-                    showConfirmButton: false,
-                    timer: 1800
-                })
+                window.AppToast("error", 'گارانتی تکراری است .')
 
             }, 50)
             setTimeout(function () { window.location.reload() }, 2000)

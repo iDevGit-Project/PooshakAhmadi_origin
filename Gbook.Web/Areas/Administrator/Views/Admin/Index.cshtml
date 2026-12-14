@@ -295,13 +295,6 @@
 
 				// تنظیمات دلخواه Toastr
 					setTimeout(() => {
-						toastr.options = {
-							debug: false, closeButton: false, newestOnTop: false, progressBar: false,
-							positionClass: "toastr-top-center", preventDuplicates: false,
-							showDuration: "800", hideDuration: "2200", timeOut: "2500",
-							extendedTimeOut: "2200", showEasing: "swing", hideEasing: "linear",
-							showMethod: "fadeIn", hideMethod: "fadeOut", progressBar: true,
-						};
 						toastr.success(@Json.Serialize(userFullName + " عزیز، خوش آمدید."), null, { escapeHtml: true });
 					}, 800);
 				// پاک کردن Flag برای جلوگیری از نمایش مجدد پیام در صورت Refresh کردن صفحه
@@ -310,35 +303,7 @@
 			}
 		});
 	</script>
-	<style>
-		/* شخصی‌سازی ظاهر Toastr برای پیام‌های موفقیت‌آمیز */
-		#toast-container > .toast-success {
-			background-color: #01CA9B24 !important; /* رنگ پس‌زمینه */
-			color: #01CA9B !important; /* رنگ متن اصلی */
-			border: 1px solid #01ca9b40 !important; /* یک حاشیه ملایم برای زیبایی بیشتر */
-			border-radius: 8px !important; /* گوشه‌های گرد */
-			box-shadow: 0 4px 12px rgba(0,0,0,0.05) !important; /* سایه نرم */
-		}
 
-			/* بزرگ‌تر کردن سایز فونت و تنظیم رنگ متن پیام */
-			#toast-container > .toast-success .toast-message {
-				color: #01CA9B !important;
-				font-size: 16px !important; /* فونت بزرگتر (سایز دلخواه را تنظیم کنید) */
-				font-weight: 500 !important;
-				line-height: 1.5;
-			}
-
-			/* تغییر رنگ نوار پیشرفت (Progress Bar) برای هماهنگی با تم */
-			#toast-container > .toast-success .toast-progress {
-				background-color: #01CA9B !important;
-			}
-
-			/* تغییر رنگ آیکون تیک (در صورت نمایش) */
-			#toast-container > .toast-success:before {
-				color: #01CA9B !important;
-				font-size: 20px !important; /* بزرگتر کردن آیکون */
-			}
-	</style>
 	<script>
 		$(document).ready(function () {
 			$('#kt_logout_button').on('click', function (e) {
@@ -367,12 +332,7 @@
 								window.location.href = '/Administrator/Account/Login'; // مسیر صفحه لاگین خود را اینجا قرار دهید
 							},
 							error: function (xhr) {
-								Swal.fire({
-									icon: 'error',
-									title: 'خطا',
-									text: 'هنگام خروج از سیستم مشکلی رخ داد. لطفاً مجدداً تلاش کنید.',
-									confirmButtonText: 'متوجه شدم'
-								});
+								window.AppToast("error", 'هنگام خروج از سیستم مشکلی رخ داد. لطفاً مجدداً تلاش کنید.');
 							}
 						});
 					}

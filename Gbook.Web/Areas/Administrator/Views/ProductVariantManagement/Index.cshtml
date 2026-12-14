@@ -325,7 +325,7 @@
                 } else if (window.toastr && typeof window.toastr.error === 'function') {
                     window.toastr.error(message);
                 } else {
-                    window.alert(message);
+                    window.AppToast(type, message);
                 }
             }
             function bindMoney(display, hidden) {

@@ -82,7 +82,7 @@ $(document).ready(function () {
 
                     },
                     error: function (data) {
-                        alert("خطا در انجام عملیات .");
+                        window.AppToast("error", "خطا در انجام عملیات .");
                     }
                 });
             }

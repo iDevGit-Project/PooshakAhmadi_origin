@@ -454,45 +454,9 @@
 	<script src="~/admin/lib/sweetalert2/sweetalert2.all.min.js"></script>
 	<script src="~/js/global-loader.js"></script>
 	<partial name="_SiteReferencesJS" />
+	<partial name="~/Views/Shared/_AppToasts.cshtml" />
 
-	<!-- Centralized admin feedback: SweetAlert2 processing + toast-only outcomes -->
 	<style>
-		.pa-feedback-toast.swal2-popup {
-			font-family: inherit;
-			direction: rtl;
-			text-align: right;
-			border-radius: var(--bs-border-radius-lg, 0.75rem);
-			background: var(--bs-body-bg, #fff);
-			color: var(--bs-body-color, #181c32);
-			box-shadow: var(--bs-box-shadow-lg, 0 0.5rem 1.5rem rgba(0,0,0,.13));
-			border-inline-start: 4px solid var(--bs-primary, #0d6efd);
-		}
-
-		.pa-feedback-toast.pa-feedback-success {
-			border-inline-start-color: var(--bs-success, #50cd89);
-		}
-
-		.pa-feedback-toast.pa-feedback-error {
-			border-inline-start-color: var(--bs-danger, #f1416c);
-		}
-
-		.pa-feedback-toast.pa-feedback-warning {
-			border-inline-start-color: var(--bs-warning, #ffc700);
-		}
-
-		.pa-feedback-toast.pa-feedback-info {
-			border-inline-start-color: var(--bs-info, #7239ea);
-		}
-
-		.pa-feedback-toast .swal2-title {
-			font-size: 1rem;
-			font-weight: 700;
-		}
-
-		.pa-feedback-toast .swal2-html-container {
-			font-size: .9rem;
-		}
-
 		.pa-feedback-loading.swal2-popup {
 			direction: rtl;
 			font-family: inherit;
@@ -506,25 +470,6 @@
 		(function () {
 			'use strict';
 			let loadingInterval = null;
-			const labels = { success: 'موفق', error: 'خطا', warning: 'هشدار', info: 'اطلاع‌رسانی' };
-			const safeType = type => Object.prototype.hasOwnProperty.call(labels, type) ? type : 'info';
-
-			function toast(type, message) {
-				if (typeof Swal === 'undefined' || !message) return;
-				type = safeType(type);
-				Swal.fire({
-					toast: true,
-					position: 'top-end',
-					icon: type,
-					title: labels[type],
-					text: String(message),
-					timer: 4600,
-					timerProgressBar: true,
-					showConfirmButton: false,
-					showCloseButton: true,
-					customClass: { popup: 'pa-feedback-toast pa-feedback-' + type }
-				});
-			}
 			function stopLoading() {
 				if (loadingInterval !== null) {
 					clearInterval(loadingInterval);
@@ -564,31 +509,9 @@
 					}
 				});
 			}
-			window.AdminFeedback = { toast, startLoading, stopLoading };
+			Object.assign(window.AdminFeedback, { startLoading, stopLoading });
 
 			document.addEventListener('DOMContentLoaded', function () {
-				// Server-sent TempData: serialized by System.Text.Json to avoid HTML/JS injection.
-				const serverMessages = [
-					['success', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()))],
-					['error', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["ErrorMessage"]?.ToString()))],
-					['warning', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["WarningMessage"]?.ToString()))],
-					['info', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["InfoMessage"]?.ToString()))]
-				].filter(item => !!item[1]);
-				// Avoid competing popups; show one at a time.
-				let i = 0;
-				function nextToast() {
-					if (i >= serverMessages.length || typeof Swal === 'undefined') return;
-					const [type, message] = serverMessages[i++];
-					Swal.fire({
-						toast: true, position: 'top-end', icon: type,
-						title: labels[type], text: message, timer: 4600,
-						timerProgressBar: true, showConfirmButton: false, showCloseButton: true,
-						customClass: { popup: 'pa-feedback-toast pa-feedback-' + type },
-						didClose: nextToast
-					});
-				}
-				nextToast();
-
 				// Opt-in for classic form POSTs: browser navigation ends the loading naturally.
 				// Add data-admin-loading="true" to forms that should display this state.
 				document.querySelectorAll('form[data-admin-loading="true"]').forEach(form => {
@@ -690,67 +613,6 @@
 				});
 			});
 		});
-	</script>
-	<script>
-		(function () {
-			"use strict";
-
-			if (!window.jQuery || !window.AdminFeedback) {
-				return;
-			}
-
-			const $ = window.jQuery;
-
-			function showValidationToast(message) {
-				if (!message) return;
-
-				AdminFeedback.toast("error", message);
-			}
-
-			function highlightInvalidField(element) {
-				if (!element) return;
-
-				element.classList.add("is-invalid");
-				element.classList.remove("is-valid");
-			}
-
-			function clearInvalidField(element) {
-				if (!element) return;
-
-				element.classList.remove("is-invalid");
-			}
-
-			// ==========================================
-			// Global jQuery Validation Integration
-			// ==========================================
-
-			$(document).on("invalid-form.validate", "form", function (event, validator) {
-
-				if (!validator || !validator.errorList) {
-					return;
-				}
-
-				validator.errorList.forEach(function (error) {
-					highlightInvalidField(error.element);
-				});
-
-				const firstError = validator.errorList[0];
-
-				if (firstError) {
-					showValidationToast(firstError.message);
-				}
-			});
-
-			// ==========================================
-			// Clear error styling on input
-			// ==========================================
-
-			$(document).on("input change", "input, select, textarea", function () {
-
-				clearInvalidField(this);
-			});
-
-		})();
 	</script>
 	@await RenderSectionAsync("scripts", false)
 	@await RenderSectionAsync("js", false)

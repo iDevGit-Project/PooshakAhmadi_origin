@@ -2707,23 +2707,6 @@
             }, true);
 
             // ======================================
-            // Server Validation Errors
-            // ======================================
-
-            const hasServerErrors =
-                @(ViewData.ModelState.ErrorCount > 0
-                                    ? "true"
-                                    : "false");
-
-        if (hasServerErrors) {
-
-                showToast(
-                    'error',
-                    'اطلاعات فرم معتبر نیست؛ فیلدها را بررسی کنید.'
-                );
-            }
-
-            // ======================================
             // Initialize Button State
             // ======================================
 

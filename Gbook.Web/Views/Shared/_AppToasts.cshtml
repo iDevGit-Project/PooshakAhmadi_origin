@@ -1,0 +1,27 @@
+@using System.Text.Json
+@{
+    var panel = ViewContext.RouteData.Values["area"]?.ToString() == "Administrator";
+    var notices = new List<object>();
+    foreach (var type in new[] { "Success", "Error", "Warning", "Info" })
+    {
+        if (TempData[type + "Message"] is string message && !string.IsNullOrWhiteSpace(message))
+            notices.Add(new { type = type.ToLowerInvariant(), message });
+    }
+    var errors = ViewData.ModelState.Values.SelectMany(value => value.Errors)
+        .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage) ? "یکی از مقادیر واردشده معتبر نیست." : error.ErrorMessage)
+        .Distinct().ToArray();
+}
+<div id="app-toasts" data-panel="@(panel ? "rtl" : "shop")" dir="rtl" lang="fa"
+     class="toast-container position-fixed top-0 start-0 @(panel ? "app-wrapper end-0 w-auto mt-0" : "w-100") d-flex flex-column align-items-center gap-2 p-2 pe-none"
+     aria-live="polite" aria-relevant="additions"></div>
+<template id="app-toast-template">
+    <div class="toast pe-auto border-0 shadow" dir="rtl" aria-atomic="true">
+        <div class="toast-header">
+            <strong class="flex-grow-1"></strong>
+            <button type="button" class="btn-close" aria-label="بستن پیام"></button>
+        </div>
+        <div class="toast-body fw-semibold"></div>
+    </div>
+</template>
+<script type="application/json" id="app-toast-data">@Html.Raw(JsonSerializer.Serialize(new { notices, errors }))</script>
+<script src="~/js/app-toasts.js" asp-append-version="true"></script>

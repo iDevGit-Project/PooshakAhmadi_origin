@@ -143,13 +143,7 @@
                 }
             },
             error: function (xhr) {
-                Swal.fire({
-                    title: 'خطا',
-                    html: 'خطا در بارگذاری فرم ویرایش.',
-                    icon: 'error',
-                    showConfirmButton: true,
-                    confirmButtonText: 'بستن'
-                });
+                window.AppToast("error", "خطا در بارگذاری فرم ویرایش.");
                 console.error("Error loading edit modal: ", xhr);
             }
         });
@@ -171,10 +165,10 @@
                 if (response.success) {
                     $('#brandModal').modal('hide');
                     BrandManager.loadTable();
-                    Swal.fire('موفقیت!', response.message || 'برند با موفقیت ویرایش شد.', 'success');
+                    window.AppToast("success", response.message || 'برند با موفقیت ویرایش شد.');
                 } else {
                     const errors = response.errors ? response.errors.join('<br>') : (response.message || "خطای ناشناخته");
-                    Swal.fire('خطا!', errors, 'error');
+                    window.AppToast("error", errors);
                 }
             },
             error: function (xhr) {
@@ -187,7 +181,7 @@
                         if (errorData.message) errorMessage = errorData.message;
                     } catch (e) { errorMessage = xhr.responseText.substring(0, 200); }
                 }
-                Swal.fire('خطا!', errorMessage, 'error');
+                window.AppToast("error", errorMessage);
                 console.error("Error submitting edit form: ", xhr);
             },
             complete: function () {
@@ -214,10 +208,10 @@
                     method: 'POST', // یا DELETE, PUT
                     success: function (response) {
                         if (response.success) {
-                            Swal.fire('حذف شد!', response.message || 'برند با موفقیت حذف شد.', 'success');
+                            window.AppToast("success", response.message || 'برند با موفقیت حذف شد.');
                             BrandManager.loadTable();
                         } else {
-                            Swal.fire('خطا!', response.message || 'خطا در حذف برند.', 'error');
+                            window.AppToast("error", response.message || 'خطا در حذف برند.');
                         }
                     },
                     error: function (xhr) {
@@ -230,7 +224,7 @@
                                 if (errorData.message) errorMessage = errorData.message;
                             } catch (e) { errorMessage = xhr.responseText.substring(0, 200); }
                         }
-                        Swal.fire('خطا!', `خطا در حذف برند: ${errorMessage}`, 'error');
+                        window.AppToast("error", `خطا در حذف برند: ${errorMessage}`);
                         console.error("Error deleting brand: ", xhr);
                     }
                 });
@@ -255,10 +249,10 @@
                     method: 'POST', // یا PUT
                     success: function (response) {
                         if (response.success) {
-                            Swal.fire('فعال شد!', response.message || 'برند با موفقیت فعال شد.', 'success');
+                            window.AppToast("success", response.message || 'برند با موفقیت فعال شد.');
                             BrandManager.loadTable();
                         } else {
-                            Swal.fire('خطا!', response.message || 'خطا در فعال‌سازی برند.', 'error');
+                            window.AppToast("error", response.message || 'خطا در فعال‌سازی برند.');
                         }
                     },
                     error: function (xhr) {
@@ -271,7 +265,7 @@
                                 if (errorData.message) errorMessage = errorData.message;
                             } catch (e) { errorMessage = xhr.responseText.substring(0, 200); }
                         }
-                        Swal.fire('خطا!', `خطا در فعال‌سازی برند: ${errorMessage}`, 'error');
+                        window.AppToast("error", `خطا در فعال‌سازی برند: ${errorMessage}`);
                         console.error("Error restoring brand: ", xhr);
                     }
                 });
@@ -295,7 +289,7 @@
             },
             error: function (xhr) {
                 console.error("Error opening create modal: ", xhr);
-                alert("خطا در باز کردن فرم ایجاد.");
+                window.AppToast("error", "خطا در باز کردن فرم ایجاد.");
             }
         });
     },
@@ -316,10 +310,10 @@
                 if (response.success) {
                     $('#brandModal').modal('hide');
                     BrandManager.loadTable();
-                    Swal.fire('موفقیت!', response.message || 'برند با موفقیت ایجاد شد.', 'success');
+                    window.AppToast("success", response.message || 'برند با موفقیت ایجاد شد.');
                 } else {
                     const errors = response.errors ? response.errors.join('<br>') : (response.message || "خطای ناشناخته");
-                    Swal.fire('خطا!', errors, 'error');
+                    window.AppToast("error", errors);
                 }
             },
             error: function (xhr) {
@@ -332,7 +326,7 @@
                         if (errorData.message) errorMessage = errorData.message;
                     } catch (e) { errorMessage = xhr.responseText.substring(0, 200); }
                 }
-                Swal.fire('خطا!', errorMessage, 'error');
+                window.AppToast("error", errorMessage);
                 console.error("Error submitting create form: ", xhr);
             },
             complete: function () {

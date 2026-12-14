@@ -9,12 +9,7 @@ function addImage() {
     var fileInput = $('#imageFileInput')[0];
 
     if (fileInput.files.length === 0) {
-        Swal.fire({
-            icon: 'warning',
-            title: 'هشدار',
-            text: 'لطفاً یک تصویر را انتخاب کنید.',
-            confirmButtonText: 'متوجه شدم'
-        });
+        if (Swal.isLoading()) Swal.close(); window.AppToast("warning", 'لطفاً یک تصویر را انتخاب کنید.');
         return;
     }
 
@@ -41,31 +36,13 @@ function addImage() {
         processData: false,
         success: function (response) {
             if (response.success) {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'موفقیت‌آمیز',
-                    text: 'تصویر با موفقیت اضافه شد.',
-                    confirmButtonText: 'باشه'
-                }).then((result) => {
-                    // چون اطلاعات عکس جدید برگشت داده نشده، صفحه را رفرش می‌کنیم تا گرید آپدیت شود
-                    location.reload();
-                });
+                Swal.close(); window.AppToast("success", 'تصویر با موفقیت اضافه شد.', { onClose: () => location.reload() });
             } else {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'خطا',
-                    text: response.message || 'خطایی در آپلود تصویر رخ داد.',
-                    confirmButtonText: 'بستن'
-                });
+                if (Swal.isLoading()) Swal.close(); window.AppToast("error", response.message || 'خطایی در آپلود تصویر رخ داد.');
             }
         },
         error: function () {
-            Swal.fire({
-                icon: 'error',
-                title: 'خطای سرور',
-                text: 'ارتباط با سرور برقرار نشد.',
-                confirmButtonText: 'بستن'
-            });
+            if (Swal.isLoading()) Swal.close(); window.AppToast("error", 'ارتباط با سرور برقرار نشد.');
         }
     });
 }
@@ -102,13 +79,7 @@ function deleteImage(id) {
                 data: { id: id }, // ارسال آیدی از طریق بدنه به عنوان احتیاط
                 success: function (response) {
                     if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'حذف شد!',
-                            text: 'تصویر با موفقیت حذف گردید.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        });
+                        if (Swal.isLoading()) Swal.close(); window.AppToast("success", 'تصویر با موفقیت حذف گردید.');
 
                         // حذف کارت تصویر از DOM با انیمیشن
                         $('#imageCard-' + id).fadeOut(400, function () {
@@ -121,21 +92,11 @@ function deleteImage(id) {
                         });
 
                     } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'خطا',
-                            text: 'امکان حذف این تصویر وجود ندارد.',
-                            confirmButtonText: 'بستن'
-                        });
+                        if (Swal.isLoading()) Swal.close(); window.AppToast("error", 'امکان حذف این تصویر وجود ندارد.');
                     }
                 },
                 error: function () {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'خطای سرور',
-                        text: 'مشکلی در ارتباط با سرور پیش آمد.',
-                        confirmButtonText: 'بستن'
-                    });
+                    if (Swal.isLoading()) Swal.close(); window.AppToast("error", 'مشکلی در ارتباط با سرور پیش آمد.');
                 }
             });
         }
