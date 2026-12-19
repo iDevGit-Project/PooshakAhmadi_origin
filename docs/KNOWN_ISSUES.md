@@ -42,9 +42,9 @@
 |---|---|---|---|
 | PRD-FIX-01 | فراخوانی قدیمی `toggleDigitalSection` | Implemented but Not Verified | در فرم ویرایش فقط توضیح خط ۴۳۰ باقی است. نتیجهٔ مستقل کنسول ثبت نشده است. |
 | PRD-FIX-02 | ۴۰۴ `/uploads/products/...webp` | P1؛ باز | وجود فایل، URL و static root؛ تصویر قدیمی بدون حذف رکورد؛ اصلاح فقط با شاهد |
-| PRD-FIX-03 / DASH-FIX-01 | Avatar نسبی با prefix Administrator | P1؛ نتیجه رفع قطعی نیست | partial مشترک، root-relative/Url.Content؛ نام واقعی |
+| PRD-FIX-03 / DASH-FIX-01 | Avatar نسبی با prefix Administrator | در پیشخوان rc.2 بازتولید نشد | تصویر خراب یا مسیر /Administrator/assets/ دیده نشد. فرم محصول جداگانه بررسی شود. |
 | PRD-FIX-04 | تأخیر پنجرهٔ انتخاب فایل | Confirmed and Completed | کاربر سرعت باز شدن و حفظ نام فایل پس از انصراف را تأیید کرد. |
-| PRD-FIX-05 / DASH-FIX-02 | BrowserLink unload violation | P3؛ محیط توسعه | Disable Browser Link در VS در صورت نیاز؛ تضعیف security policy ممنوع |
+| PRD-FIX-05 / DASH-FIX-02 | BrowserLink unload violation | P3؛ مخصوص محیط توسعه | در اجرای Release بدون BrowserLink مشاهده نشد. رفتار داخل Visual Studio بررسی نشده است. |
 | PPV | آزمون مقادیر ویژگی محصول | Confirmed and Completed | آزمون AT-C01 با ویژگی موقت و حذف منطقی انجام شد. |
 | PVM-DB01 | unique default در DB | P2؛ فاز دوم | بررسی قیود روی DB test؛ بدون migration خودکار |
 | PVM-E02 / PVM-S03 | نرمال‌سازی فارسی و SKU collation | P2 | حفظ قرارداد فعلی، بررسی بعدی |
