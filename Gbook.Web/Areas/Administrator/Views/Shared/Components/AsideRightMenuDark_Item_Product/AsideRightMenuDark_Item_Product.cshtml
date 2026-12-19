@@ -1,4 +1,5 @@
-﻿<!--begin:Menu item-->
+@model (bool CanList, bool CanCreate)
+<!--begin:Menu item-->
 <div class="menu-item">
 	<!--begin:Menu content-->
 	<div class="menu-content">
@@ -21,65 +22,31 @@
 	<!--begin:Menu sub-->
 	<div class="menu-sub menu-sub-accordion">
 		<!--begin:menu item-->
-		<div class="menu-item">
-			<!--begin:menu link-->
-			<a class="menu-link" onclick="navigateWithLoader('/Administrator/Product/Index')">
-				<span class="menu-bullet">
-					<span class="bullet bullet-dot"></span>
-				</span>
-				<span class="menu-title">فهرست محصولات</span>
-			</a>
-			<!--end:menu link-->
-		</div>
+		@if (Model.CanList)
+		{
+			<div class="menu-item">
+				<!--begin:menu link-->
+				<a class="menu-link" asp-area="Administrator" asp-controller="Product" asp-action="Index" data-loader-text="در حال بارگذاری صفحهٔ محصولات...">
+					<span class="menu-bullet">
+						<span class="bullet bullet-dot"></span>
+					</span>
+					<span class="menu-title">فهرست محصولات</span>
+				</a>
+				<!--end:menu link-->
+			</div>
+		}
+		@if (Model.CanCreate)
+		{
+			<div class="menu-item">
+				<a class="menu-link" asp-area="Administrator" asp-controller="Product" asp-action="Create" data-loader-text="در حال بارگذاری فرم کالای جدید...">
+					<span class="menu-bullet">
+						<span class="bullet bullet-dot"></span>
+					</span>
+					<span class="menu-title">ثبت کالای جدید</span>
+				</a>
+			</div>
+		}
 		<!--end:menu item-->
-		<!--begin:menu item-->
-		<div class="menu-item">
-			<!--begin:menu link-->
-			<a class="menu-link" onclick="navigateWithLoader('/Administrator/Product/Create')">
-				<span class="menu-bullet">
-					<span class="bullet bullet-dot"></span>
-				</span>
-				<span class="menu-title">ثبت کالای جدید</span>
-			</a>
-			<!--end:menu link-->
-		</div>
-		<!--end:menu item-->
-		<!--begin:Menu item-->
-		<div class="menu-item">
-			<!--begin:menu link-->
-			<a class="menu-link" onclick="navigateWithLoader('/Administrator/ProductPropertyGroup/Index')">
-				<span class="menu-bullet">
-					<span class="bullet bullet-dot"></span>
-				</span>
-				<span class="menu-title">گروه‌های ویژگی</span>
-			</a>
-			<!--end:menu link-->
-		</div>
-		<!--end:Menu item-->
-		<!--begin:Menu item-->
-		<div class="menu-item">
-			<!--begin:menu link-->
-			<a class="menu-link" onclick="navigateWithLoader('/Administrator/ProductPropertyName/Index')">
-				<span class="menu-bullet">
-					<span class="bullet bullet-dot"></span>
-				</span>
-				<span class="menu-title">عنوان ویژگی‌ها</span>
-			</a>
-			<!--end:menu link-->
-		</div>
-		<!--end:Menu item-->
-		<!--begin:Menu item-->
-		<div class="menu-item">
-			<!--begin:menu link-->
-			<a class="menu-link" onclick="navigateWithLoader('/Administrator/ProductPropertyValue/Index')">
-				<span class="menu-bullet">
-					<span class="bullet bullet-dot"></span>
-				</span>
-				<span class="menu-title">مقادیر ویژگی‌ها</span>
-			</a>
-			<!--end:menu link-->
-		</div>
-		<!--end:Menu item-->
 	</div>
 	<!--end:Menu sub-->
 </div>
