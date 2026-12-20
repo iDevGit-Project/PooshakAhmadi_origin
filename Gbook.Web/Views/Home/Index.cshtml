@@ -605,8 +605,7 @@
                                                                                     alt="image-product">
                                                                             </div>
                                                                             <div class="list-product-btn absolute-2">
-                                                                                <a href="#shoppingCart"
-                                                                                    data-bs-toggle="modal"
+                                                                                <a asp-controller="Catalog" asp-action="Index"
                                                                                     class="box-icon bg_white quick-add tf-btn-loading">
                                                                                     <span class="icon icon-bag"></span>
                                                                                     <span class="tooltip">افزودن
@@ -1499,10 +1498,10 @@
                                     src="/ShopTheme/images/products/white-4.jpg" alt="تصویر محصول">
                             </a>
                             <div class="list-product-btn absolute-2">
-                                <a href="#shoppingCart" data-bs-toggle="modal"
+                                <a asp-controller="Catalog" asp-action="Index"
                                     class="box-icon bg_white quick-add tf-btn-loading">
                                     <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن به سبد خرید</span>
+                                    <span class="tooltip">مشاهدهٔ کالاهای موجود</span>
                                 </a>
                                 <a href="#" class="box-icon bg_white wishlist btn-icon-action">
                                     <span class="icon icon-heart"></span>
@@ -3325,8 +3324,8 @@
                             <span class="btn-open-sub"></span>
                         </a>
                         <div id="dropdown-menu-two" class="collapse">
-                                <li><a asp-controller="Catalog" asp-action="Index" class="sub-nav-link">مشاهدهٔ کالاهای موجود</a></li>
                             <ul class="sub-nav-menu" id="sub-menu-navigation">
+                                <li><a asp-controller="Catalog" asp-action="Index" class="sub-nav-link">مشاهدهٔ کالاهای موجود</a></li>
                                 <li><a href="#sub-shop-one" class="sub-nav-link collapsed" data-bs-toggle="collapse"
                                         aria-expanded="true" aria-controls="sub-shop-one">
                                         <span>چیدمان‌های فروشگاه</span>

@@ -1,6 +1,7 @@
 using Gbook.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using PooshakAhmadi.Application.Pricing;
+using PooshakAhmadi.Application.ShoppingCart;
 using PooshakAhmadi.Domain.Entities;
 using PooshakAhmadi.Domain.Enums;
 
@@ -8,9 +9,11 @@ namespace PooshakAhmadi.Application.Catalog;
 
 public record CatalogOption(int Id, string Title);
 public record CatalogFilter(int? Category, int? Brand, int? Color, int? Size, int Page = 1);
-public record CatalogSku(int Id, string Code, string Color, string Size, decimal ListPrice, decimal Price);
+public record CatalogSku(int Id, string Code, string Color, string Size, decimal ListPrice, decimal? Price,
+    decimal? WholesalePrice, long Available);
+public record CatalogPack(int Id, string Title, decimal Price, long Available, IReadOnlyList<string> Components);
 public record CatalogItem(int Id, string Title, string Brand, string Category, string Image,
-    string Description, IReadOnlyList<CatalogSku> Choices);
+    string Description, IReadOnlyList<CatalogSku> Choices, IReadOnlyList<CatalogPack> Packs, int? WholesaleMinimum);
 public record CatalogPage(CatalogFilter Filter, IReadOnlyList<CatalogItem> Items, bool HasNext,
     List<CatalogOption> Categories, List<CatalogOption> Brands, List<CatalogOption> Colors, List<CatalogOption> Sizes);
 
@@ -40,7 +43,8 @@ public static class CatalogQuery
                  a.ProductAttributeValue.ProductAttributeId != a.ProductAttributeId)));
 
     public static async Task<CatalogPage> ListAsync(IGenericRepository<ProductVariant> source,
-        IInventoryBasedPricingEngine pricing, CatalogFilter filter, CancellationToken ct)
+        IGenericRepository<ProductSalePack> packs, IInventoryBasedPricingEngine pricing,
+        CatalogFilter filter, bool wholesaleApproved, CancellationToken ct)
     {
         var all = Eligible(source);
         var categories = await all.Select(v => new CatalogOption(v.Product.CategoryId, v.Product.Category.Title))
@@ -68,40 +72,82 @@ public static class CatalogQuery
             .OrderBy(x => x.DisplayOrder).ThenByDescending(x => x.ProductId)
             .Skip((filter.Page - 1) * PageSize).Take(PageSize + 1).Select(x => x.ProductId).ToListAsync(ct);
         var selected = ids.Take(PageSize).ToArray();
-        var items = await ReadAsync(query.Where(v => selected.Contains(v.ProductId)), pricing, ct);
+        var matching = await query.Where(v => selected.Contains(v.ProductId)).Select(v => v.Id).ToListAsync(ct);
+        var items = await ReadAsync(all.Where(v => selected.Contains(v.ProductId)), packs, pricing,
+            wholesaleApproved, matching.ToHashSet(), ct);
         return new(filter, items, ids.Count > PageSize, categories, brands, Options("color"), Options("size"));
     }
 
     public static async Task<CatalogItem> DetailsAsync(IGenericRepository<ProductVariant> source,
-        IInventoryBasedPricingEngine pricing, int id, CancellationToken ct) =>
-        (await ReadAsync(Eligible(source).Where(v => v.ProductId == id), pricing, ct)).SingleOrDefault();
+        IGenericRepository<ProductSalePack> packs, IInventoryBasedPricingEngine pricing,
+        int id, bool wholesaleApproved, CancellationToken ct) =>
+        (await ReadAsync(Eligible(source).Where(v => v.ProductId == id), packs, pricing,
+            wholesaleApproved, null, ct)).SingleOrDefault();
 
     private static async Task<List<CatalogItem>> ReadAsync(IQueryable<ProductVariant> query,
-        IInventoryBasedPricingEngine pricing, CancellationToken ct)
+        IGenericRepository<ProductSalePack> packSource, IInventoryBasedPricingEngine pricing,
+        bool wholesaleApproved, HashSet<int> matching, CancellationToken ct)
     {
         var rows = await query.OrderBy(v => v.Product.DisplayOrder).ThenByDescending(v => v.ProductId)
             .ThenByDescending(v => v.IsDefault).ThenBy(v => v.DisplayOrder).ThenBy(v => v.Id)
             .Select(v => new {
                 v.ProductId, v.Product.Title, Brand = v.Product.Brand.Title, Category = v.Product.Category.Title,
                 v.Product.ImageUrl, v.Product.ShortDescription, v.Id, v.SKU,
+                v.Product.RetailSaleEnabled, v.Product.WholesaleMinimumQuantity, v.WholesaleUnitPrice,
                 Color = v.VariantAttributeValues.Where(a => a.IsActive && !a.IsDeleted &&
                     a.ProductAttribute.Code == "color").Select(a => a.ProductAttributeValue.Title).FirstOrDefault(),
                 Size = v.VariantAttributeValues.Where(a => a.IsActive && !a.IsDeleted &&
                     a.ProductAttribute.Code == "size").Select(a => a.ProductAttributeValue.Title).FirstOrDefault()
             }).ToListAsync(ct);
+        var productIds = rows.Select(row => row.ProductId).Distinct().ToArray();
+        var packGroups = await packSource.GetQueryable().AsNoTracking().Include(p => p.Components)
+            .Where(p => p.IsActive && productIds.Contains(p.ProductId)).OrderBy(p => p.Id).ToListAsync(ct);
+        var packsByProduct = packGroups.ToLookup(p => p.ProductId);
         var result = new List<CatalogItem>();
         foreach (var group in rows.GroupBy(v => v.ProductId))
         {
-            // Independent channel pricing is disabled. Preview once per product, never per SKU.
             var prices = (await pricing.PreviewOnlineAsync(group.Key, ct))
-                .Where(p => p.Scope == PriceScope.Global && p.CanSell && p.AvailableStock > 0 && p.FinalPrice > 0)
+                .Where(p => p.Scope == PriceScope.Global && p.AvailableStock > 0)
                 .ToDictionary(p => p.ProductVariantId);
-            var choices = group.Where(v => prices.ContainsKey(v.Id)).Select(v =>
-                new CatalogSku(v.Id, v.SKU, v.Color, v.Size, prices[v.Id].ListPrice, prices[v.Id].FinalPrice)).ToList();
+            var variants = group.Where(v => prices.ContainsKey(v.Id)).ToDictionary(v => v.Id);
+            var skus = variants.Values.ToDictionary(v => v.Id, v => new SaleSku(v.ProductId, true,
+                v.RetailSaleEnabled, v.WholesaleMinimumQuantity, wholesaleApproved ? v.WholesaleUnitPrice : null, prices[v.Id]));
+            var definitions = packsByProduct[group.Key].ToDictionary(p => p.Id, p => new SalePack(
+                p.ProductId, p.Price, p.Components.OrderBy(c => c.ProductVariantId)
+                    .Select(c => new PhysicalSaleItem(c.ProductVariantId, c.Quantity)).ToArray()));
+            var offers = new List<CatalogPack>();
+            var packSkus = new HashSet<int>();
+            foreach (var pack in packsByProduct[group.Key])
+            {
+                var definition = definitions[pack.Id];
+                if (matching != null && !definition.Components.Any(c => matching.Contains(c.SkuId))) continue;
+                if (!SaleRules.Evaluate([new SaleLine(1, SaleMode.Pack, pack.Id, 1)], skus, definitions, false).CanProceed)
+                    continue;
+                var count = definition.Components.Min(c => Math.Min(int.MaxValue, prices[c.SkuId].AvailableStock) / c.Units);
+                var components = definition.Components.Select(c =>
+                {
+                    packSkus.Add(c.SkuId);
+                    var v = variants[c.SkuId];
+                    return $"{v.Color} / {v.Size} · {v.SKU} × {c.Units}";
+                }).ToArray();
+                offers.Add(new(pack.Id, pack.Title, pack.Price, count, components));
+            }
+            var choices = new List<CatalogSku>();
+            foreach (var v in variants.Values)
+            {
+                if (matching != null && !matching.Contains(v.Id)) continue;
+                var price = prices[v.Id];
+                decimal? retail = v.RetailSaleEnabled && price.CanSell && price.FinalPrice > 0 ? price.FinalPrice : null;
+                decimal? wholesale = wholesaleApproved && v.WholesaleMinimumQuantity > 0 &&
+                    v.WholesaleUnitPrice is > 0 && price.CostFloor is >= 0 && v.WholesaleUnitPrice >= price.CostFloor
+                    ? v.WholesaleUnitPrice : null;
+                if (retail == null && wholesale == null && !packSkus.Contains(v.Id)) continue;
+                choices.Add(new(v.Id, v.SKU, v.Color, v.Size, price.ListPrice, retail, wholesale, price.AvailableStock));
+            }
             if (choices.Count == 0) continue;
             var first = group.First();
             result.Add(new(first.ProductId, first.Title, first.Brand, first.Category,
-                first.ImageUrl, first.ShortDescription, choices));
+                first.ImageUrl, first.ShortDescription, choices, offers, wholesaleApproved ? first.WholesaleMinimumQuantity : null));
         }
         return result;
     }

@@ -3,6 +3,7 @@
     var (item, choice) = Model;
     ViewData["Title"] = item.Title + " | ";
 }
+@section ShopStyles { <link rel="stylesheet" href="~/css/shop-cart.css" asp-append-version="true" /> }
 @section CatalogStyles { <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" /> }
 <main class="pa-shop">
     <partial name="_CatalogHeader" />
@@ -11,7 +12,6 @@
         <div>
             <small>@item.Brand · @item.Category</small>
             <h1>@item.Title</h1>
-            <partial name="_Price" model="choice" />
             <p>@item.Description</p>
             <h2>انتخاب رنگ و سایز</h2>
             <div class="pa-choices">
@@ -24,7 +24,37 @@
                 }
             </div>
             <p>کد کالا <bdi dir="ltr">@choice.Code</bdi></p>
-            <span class="pa-stock">موجود در انبار</span>
+            @if (choice.Price is decimal retail)
+            {
+                <section class="pa-sale">
+                    <h2>خرید تکی</h2>
+                    <partial name="_Price" model="choice" />
+                    <partial name="_BuyForm" model='(item.Id, choice.Id, (int?)null, "Retail", Math.Min(100L, choice.Available), "عدد")' />
+                </section>
+            }
+            @if (choice.WholesalePrice is decimal wholesale)
+            {
+                <section class="pa-sale">
+                    <h2>خرید عمده</h2>
+                    <p><partial name="/Views/Shared/_ShopAmount.cshtml" model="wholesale" /> برای هر عدد · حداقل @item.WholesaleMinimum عدد از همین محصول</p>
+                    <partial name="_BuyForm" model='(item.Id, choice.Id, (int?)null, "Wholesale", Math.Min(100L, choice.Available), "عدد عمده")' />
+                </section>
+            }
+            @if (item.Packs.Count > 0)
+            {
+                <section class="pa-sale">
+                    <h2>پک‌های قابل خرید</h2>
+                    @foreach (var pack in item.Packs)
+                    {
+                        <div class="pa-pack">
+                            <h3>@pack.Title</h3>
+                            <ul>@foreach (var component in pack.Components) { <li><bdi>@component</bdi></li> }</ul>
+                            <p><partial name="/Views/Shared/_ShopAmount.cshtml" model="pack.Price" /> برای هر پک</p>
+                            <partial name="_BuyForm" model='(item.Id, 0, (int?)pack.Id, "Pack", pack.Available, "پک")' />
+                        </div>
+                    }
+                </section>
+            }
         </div>
     </article>
 </main>

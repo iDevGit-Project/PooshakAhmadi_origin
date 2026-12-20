@@ -3,7 +3,14 @@
     string Money(decimal value) => string.Concat(value.ToString("#,0.##", CultureInfo.InvariantCulture)
         .Select(c => c >= '0' && c <= '9' ? (char)('۰' + c - '0') : c == ',' ? '٬' : c));
 }
-<span class="pa-price">
-    @if (Model.Price < Model.ListPrice) { <del>@Money(Model.ListPrice)</del> }
-    <strong>@Money(Model.Price)</strong> تومان
-</span>
+@if (Model.Price is decimal retailPrice)
+{
+    <span class="pa-price">
+        @if (retailPrice < Model.ListPrice) { <del>@Money(Model.ListPrice)</del> }
+        <strong>@Money(retailPrice)</strong> تومان
+    </span>
+}
+else if (Model.WholesalePrice is decimal wholesalePrice)
+{
+    <span class="pa-price">عمده <strong>@Money(wholesalePrice)</strong> تومان</span>
+}

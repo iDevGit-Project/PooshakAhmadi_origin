@@ -40,6 +40,7 @@
                 <h2>@item.Title</h2>
                 <span>@choice.Color <bdi>@choice.Size</bdi></span>
                 <partial name="_Price" model="choice" />
+                @if (item.Packs.Count > 0) { <span class="pa-stock">پک‌های قابل خرید</span> }
             </a>
         }
     </div>
