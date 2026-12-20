@@ -40,6 +40,14 @@ namespace PooshakAhmadi.Infrastructure.Pricing
         // Public Evaluation
         // ==========================================
 
+        public async Task<IReadOnlyList<SmartPriceResult>> PreviewOnlineAsync(
+            int productId, CancellationToken cancellationToken = default)
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            return await PreviewOnlineAsync(db, productId, cancellationToken);
+        }
+
         internal Task<IReadOnlyList<SmartPriceResult>> PreviewOnlineAsync(
             ApplicationDbContext db, int productId, CancellationToken ct) =>
             EvaluateCoreAsync(db, productId, null, null, ct, previewOnly: true);

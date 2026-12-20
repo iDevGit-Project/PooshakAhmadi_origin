@@ -49,6 +49,10 @@ namespace PooshakAhmadi.Application.Pricing
 
     public interface IInventoryBasedPricingEngine
     {
+        // Preview online prices without reconciling discount state or recording history.
+        Task<IReadOnlyList<SmartPriceResult>> PreviewOnlineAsync(
+            int productId, CancellationToken cancellationToken = default);
+
         Task<IReadOnlyList<SmartPriceResult>> EvaluateProductAsync(
             int productId,
             CancellationToken cancellationToken = default);

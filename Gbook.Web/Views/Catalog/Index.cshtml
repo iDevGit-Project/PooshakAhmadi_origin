@@ -1,0 +1,50 @@
+@model CatalogPage
+@{
+    ViewData["Title"] = "فروشگاه | ";
+    var f = Model.Filter;
+    string PageLink(int n) => Url.Action("Index", new { f.Category, f.Brand, f.Color, f.Size, page = n });
+}
+@section CatalogStyles { <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" /> }
+<main class="pa-shop">
+    <partial name="_CatalogHeader" />
+    <h1>پوشاک مردانه</h1>
+    <form method="get" asp-action="Index" class="pa-filters">
+        @foreach (var (key, label, value, options) in new[] {
+            ("category","دسته‌بندی",f.Category,Model.Categories), ("brand","برند",f.Brand,Model.Brands),
+            ("color","رنگ",f.Color,Model.Colors), ("size","سایز",f.Size,Model.Sizes) })
+        {
+            <label>@label
+                <select name="@key">
+                    <option value="">همه</option>
+                    @foreach (var option in options.OrderBy(o => o.Title))
+                    {
+                        <option value="@option.Id" selected="@(option.Id == value)">@option.Title</option>
+                    }
+                </select>
+            </label>
+        }
+        <button type="submit">اعمال فیلتر</button>
+        <a asp-action="Index">پاک‌کردن</a>
+    </form>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="pa-empty">کالای قابل فروش با این مشخصات پیدا نشد.</p>
+    }
+    <div class="pa-grid">
+        @foreach (var item in Model.Items)
+        {
+            var choice = item.Choices.First();
+            <a class="pa-card" asp-action="Details" asp-route-id="@item.Id" asp-route-variant="@choice.Id">
+                <partial name="_Picture" model="item" />
+                <small>@item.Brand · @item.Category</small>
+                <h2>@item.Title</h2>
+                <span>@choice.Color <bdi>@choice.Size</bdi></span>
+                <partial name="_Price" model="choice" />
+            </a>
+        }
+    </div>
+    <nav class="pa-pages">
+        @if (f.Page > 1) { <a href="@PageLink(f.Page - 1)">صفحه قبل</a> }
+        @if (Model.HasNext) { <a href="@PageLink(f.Page + 1)">صفحه بعد</a> }
+    </nav>
+</main>

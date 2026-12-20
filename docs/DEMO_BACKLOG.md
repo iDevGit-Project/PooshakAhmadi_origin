@@ -11,7 +11,7 @@
 | BL-05 | D | P0 | کنترل تنوع، قیمت، موجودی و دادهٔ دمو | Confirmed and Completed — AT-D01 و AT-D02 |
 | BL-06 | E | P0 | کنترل دسترسی سه نقش و رد نشست حساب غیرفعال | Confirmed and Completed — AT-E01 و AT-E02 |
 | BL-07 | F | P0 | آماده‌سازی نسخهٔ پنل و ثبت نتیجهٔ پذیرش | Confirmed and Completed — پذیرش محلی |
-| BL-08 | StoreFront | P0 | خواندن سورس Ecomus و سرویس‌ها؛ صفحه لیست/جزئیات و فیلتر، SKU فعال و موجودی معتبر | تأیید شروع پس از پذیرش پنل |
+| BL-08 | StoreFront | P0 | خواندن سورس Ecomus و سرویس‌ها؛ صفحه لیست/جزئیات و فیلتر، SKU فعال و موجودی معتبر | In Progress — آزمون مستقل موفق، پذیرش با دادهٔ واقعی باز است |
 | BL-09 | StoreFront | P0 | قواعد فروش تکی/پکی/عمده از قرارداد یا implementation واقعی، اعتبارسنجی سمت سرور و قیمت | Unknown جزئیات؛ BL-08؛ عدم فرض اعداد |
 | BL-10 | StoreFront | P0 | سبد و تغییر تعداد، Checkout Preview، رزرو و expiry، عدم over-sell | Planned؛ BL-09 |
 | BL-11 | StoreFront | P0 | مشتری/آدرس/ارسال/ثبت سفارش/مالکیت، پرداخت زرین‌پال در صورت دسترسی معتبر و verify callback | Planned؛ BL-10؛ مدارک درگاه |

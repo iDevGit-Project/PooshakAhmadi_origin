@@ -1,0 +1,7 @@
+@model CatalogItem
+@{
+    var path = (Model.Image ?? "").TrimStart('~', '/');
+    var url = Url.IsLocalUrl("/" + path) && !path.Contains("..") && path.Length > 0
+        ? Url.Content("~/" + path) : Url.Content("~/ShopTheme/images/logo/logo.png");
+}
+<img class="pa-photo" loading="lazy" src="@url" alt="@Model.Title" />

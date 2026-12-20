@@ -27,7 +27,7 @@
                         <div class="swiper-wrapper">
                             <div class="swiper-slide">
                                 <p class="top-bar-text fw-5 text_white">
-                                    Spring Fashion Sale <a href="shop-default.html" title="all collection" class="tf-btn btn-line">
+                                    Spring Fashion Sale <a asp-controller="Catalog" asp-action="Index" title="all collection" class="tf-btn btn-line">
                                         Shop
                                         now<i class="icon icon-arrow1-top-left"></i>
                                     </a>
@@ -45,10 +45,10 @@
                 <div class="top-bar-language tf-cur justify-content-end">
                     <div class="tf-currencies">
                         <select class="image-select center style-default type-currencies color-white">
-                            <option data-thumbnail="images/country/fr.svg">EUR € | France</option>
-                            <option data-thumbnail="images/country/de.svg">EUR € | Germany</option>
-                            <option selected data-thumbnail="images/country/us.svg">USD $ | United States</option>
-                            <option data-thumbnail="images/country/vn.svg">VND ₫ | Vietnam</option>
+                            <option data-thumbnail="/ShopTheme/images/country/fr.svg">EUR € | France</option>
+                            <option data-thumbnail="/ShopTheme/images/country/de.svg">EUR € | Germany</option>
+                            <option selected data-thumbnail="/ShopTheme/images/country/us.svg">USD $ | United States</option>
+                            <option data-thumbnail="/ShopTheme/images/country/vn.svg">VND ₫ | Vietnam</option>
                         </select>
                     </div>
                     <div class="tf-languages">
@@ -237,7 +237,7 @@
                                     </div>
                                 </li>
                                 <li class="menu-item">
-                                    <a href="#" class="item-link">فروشگاه<i class="icon icon-arrow-down"></i></a>
+                                    <a asp-controller="Catalog" asp-action="Index" class="item-link">فروشگاه<i class="icon icon-arrow-down"></i></a>
                                     <div class="sub-menu mega-menu">
                                         <div class="container">
                                             <div class="row">
@@ -245,7 +245,7 @@
                                                     <div class="mega-menu-item">
                                                         <div class="menu-heading">چیدمان‌های فروشگاه</div>
                                                         <ul class="menu-list">
-                                                            <li><a href="shop-default.html"
+                                                            <li><a asp-controller="Catalog" asp-action="Index"
                                                                     class="menu-link-text link">نمای پیش‌فرض</a></li>
                                                             <li><a href="shop-left-sidebar.html"
                                                                     class="menu-link-text link">نوار کناری چپ</a></li>
@@ -1021,7 +1021,7 @@
                                 <div class="container">
                                     <h1 class="fade-item fade-item-1">پوشاک<br>احمدی</h1>
                                     <p class="fade-item fade-item-2">از استایل روزمره تا پوشش رسمی، همراه انتخاب شما هستیم</p>
-                                    <a href="shop-default.html"
+                                    <a asp-controller="Catalog" asp-action="Index"
                                         class="fade-item fade-item-3 tf-btn btn-fill animate-hover-btn btn-xl radius-3"><span>مشاهده
                                             محصولات</span><i class="icon icon-arrow-right"></i></a>
                                 </div>
@@ -1035,7 +1035,7 @@
                                 <div class="container">
                                     <h1 class="fade-item fade-item-1">استایل ساده، <br class="md-hidden">انتخاب خاص</h1>
                                     <p class="fade-item fade-item-2">جدیدترین مدل‌های پوشاک مردانه را در پوشاک احمدی ببینید</p>
-                                    <a href="shop-default.html"
+                                    <a asp-controller="Catalog" asp-action="Index"
                                         class="fade-item fade-item-3 tf-btn btn-fill animate-hover-btn btn-xl radius-3"><span>خرید
                                             پوشاک مردانه</span><i class="icon icon-arrow-right"></i></a>
                                 </div>
@@ -1049,7 +1049,7 @@
                                 <div class="container">
                                     <h1 class="fade-item fade-item-1">خوش‌پوشی<br>با احمدی</h1>
                                     <p class="fade-item fade-item-2">تنوعی از لباس‌های شیک و کاربردی برای سلیقه‌های متفاوت</p>
-                                    <a href="shop-default.html"
+                                    <a asp-controller="Catalog" asp-action="Index"
                                         class="fade-item fade-item-3 tf-btn btn-fill animate-hover-btn btn-xl radius-3"><span>مشاهده
                                             مجموعه پوشاک</span><i class="icon icon-arrow-right"></i></a>
                                 </div>
@@ -1175,12 +1175,12 @@
                                 <div class="swiper-slide" lazy="true">
                                     <div class="collection-item style-left hover-img">
                                         <div class="collection-inner">
-                                            <a href="shop-default.html" class="collection-image img-style">
+                                            <a asp-controller="Catalog" asp-action="Index" class="collection-image img-style">
                                                 <img class="lazyload" data-src="/ShopTheme/images/collections/collection-17.jpg"
                                                     src="/ShopTheme/images/collections/collection-17.jpg" alt="پوشاک مردانه">
                                             </a>
                                             <div class="collection-content">
-                                                <a href="shop-default.html"
+                                                <a asp-controller="Catalog" asp-action="Index"
                                                     class="tf-btn collection-title hover-icon fs-15"><span>پوشاک مردانه</span><i
                                                         class="icon icon-arrow1-top-left"></i></a>
                                             </div>
@@ -1190,12 +1190,12 @@
                                 <div class="swiper-slide" lazy="true">
                                     <div class="collection-item style-left hover-img">
                                         <div class="collection-inner">
-                                            <a href="shop-default.html" class="collection-image img-style">
+                                            <a asp-controller="Catalog" asp-action="Index" class="collection-image img-style">
                                                 <img class="lazyload" data-src="/ShopTheme/images/collections/collection-14.jpg"
                                                     src="/ShopTheme/images/collections/collection-14.jpg" alt="عینک آفتابی مردانه">
                                             </a>
                                             <div class="collection-content">
-                                                <a href="shop-default.html"
+                                                <a asp-controller="Catalog" asp-action="Index"
                                                     class="tf-btn collection-title hover-icon fs-15"><span>عینک آفتابی</span><i
                                                         class="icon icon-arrow1-top-left"></i></a>
                                             </div>
@@ -1205,12 +1205,12 @@
                                 <div class="swiper-slide" lazy="true">
                                     <div class="collection-item style-left hover-img">
                                         <div class="collection-inner">
-                                            <a href="shop-default.html" class="collection-image img-style">
+                                            <a asp-controller="Catalog" asp-action="Index" class="collection-image img-style">
                                                 <img class="lazyload" data-src="/ShopTheme/images/collections/collection-18.jpg"
                                                     src="/ShopTheme/images/collections/collection-18.jpg" alt="کیف مردانه">
                                             </a>
                                             <div class="collection-content">
-                                                <a href="shop-default.html"
+                                                <a asp-controller="Catalog" asp-action="Index"
                                                     class="tf-btn collection-title hover-icon fs-15"><span>کیف مردانه</span><i
                                                         class="icon icon-arrow1-top-left"></i></a>
                                             </div>
@@ -1220,12 +1220,12 @@
                                 <div class="swiper-slide" lazy="true">
                                     <div class="collection-item style-left hover-img">
                                         <div class="collection-inner">
-                                            <a href="shop-default.html" class="collection-image img-style">
+                                            <a asp-controller="Catalog" asp-action="Index" class="collection-image img-style">
                                                 <img class="lazyload" data-src="/ShopTheme/images/collections/collection-15.jpg"
                                                     src="/ShopTheme/images/collections/collection-15.jpg" alt="استایل و مد مردانه">
                                             </a>
                                             <div class="collection-content">
-                                                <a href="shop-default.html"
+                                                <a asp-controller="Catalog" asp-action="Index"
                                                     class="tf-btn collection-title hover-icon fs-15"><span>استایل مردانه</span><i
                                                         class="icon icon-arrow1-top-left"></i></a>
                                             </div>
@@ -1235,12 +1235,12 @@
                                 <div class="swiper-slide" lazy="true">
                                     <div class="collection-item style-left hover-img">
                                         <div class="collection-inner">
-                                            <a href="shop-default.html" class="collection-image img-style">
+                                            <a asp-controller="Catalog" asp-action="Index" class="collection-image img-style">
                                                 <img class="lazyload" data-src="/ShopTheme/images/collections/collection-20.jpg"
                                                     src="/ShopTheme/images/collections/collection-20.jpg" alt="اکسسوری مردانه">
                                             </a>
                                             <div class="collection-content">
-                                                <a href="shop-default.html"
+                                                <a asp-controller="Catalog" asp-action="Index"
                                                     class="tf-btn collection-title hover-icon fs-15"><span>اکسسوری مردانه</span><i
                                                         class="icon icon-arrow1-top-left"></i></a>
                                             </div>
@@ -2727,7 +2727,7 @@
         <!-- نوار ابزار پایین صفحه -->
         <div class="tf-toolbar-bottom type-1150">
             <div class="toolbar-item">
-                <a href="#toolbarShopmb" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft">
+                <a asp-controller="Catalog" asp-action="Index">
                     <div class="toolbar-icon">
                         <i class="icon-shop"></i>
                     </div>
@@ -3325,6 +3325,7 @@
                             <span class="btn-open-sub"></span>
                         </a>
                         <div id="dropdown-menu-two" class="collapse">
+                                <li><a asp-controller="Catalog" asp-action="Index" class="sub-nav-link">مشاهدهٔ کالاهای موجود</a></li>
                             <ul class="sub-nav-menu" id="sub-menu-navigation">
                                 <li><a href="#sub-shop-one" class="sub-nav-link collapsed" data-bs-toggle="collapse"
                                         aria-expanded="true" aria-controls="sub-shop-one">
@@ -3333,7 +3334,7 @@
                                     </a>
                                     <div id="sub-shop-one" class="collapse">
                                         <ul class="sub-nav-menu sub-menu-level-2">
-                                            <li><a href="shop-default.html" class="sub-nav-link">نمایش پیش‌فرض</a></li>
+                                            <li><a asp-controller="Catalog" asp-action="Index" class="sub-nav-link">نمایش پیش‌فرض</a></li>
                                             <li><a href="shop-left-sidebar.html" class="sub-nav-link">نوار کناری سمت چپ</a>
                                             </li>
                                             <li><a href="shop-right-sidebar.html" class="sub-nav-link">نوار کناری سمت راست</a>
@@ -3679,16 +3680,16 @@
                             <div class="tf-search-content-title fw-5">دسترسی سریع</div>
                             <ul class="tf-quicklink-list">
                                 <li class="tf-quicklink-item">
-                                    <a href="shop-default.html" class="">استایل مردانه</a>
+                                    <a asp-controller="Catalog" asp-action="Index" class="">استایل مردانه</a>
                                 </li>
                                 <li class="tf-quicklink-item">
-                                    <a href="shop-default.html" class="">پوشاک مردانه</a>
+                                    <a asp-controller="Catalog" asp-action="Index" class="">پوشاک مردانه</a>
                                 </li>
                                 <li class="tf-quicklink-item">
-                                    <a href="shop-default.html" class="">پوشاک زنانه</a>
+                                    <a asp-controller="Catalog" asp-action="Index" class="">پوشاک زنانه</a>
                                 </li>
                                 <li class="tf-quicklink-item">
-                                    <a href="shop-default.html" class="">اکسسوری</a>
+                                    <a asp-controller="Catalog" asp-action="Index" class="">اکسسوری</a>
                                 </li>
                             </ul>
                         </div>
@@ -3751,7 +3752,7 @@
             <div class="mb-body">
                 <ul class="nav-ul-mb" id="wrapper-menu-navigation">
                     <li class="nav-mb-item">
-                        <a href="shop-default.html" class="tf-category-link mb-menu-link">
+                        <a asp-controller="Catalog" asp-action="Index" class="tf-category-link mb-menu-link">
                             <div class="image">
                                 <img src="/ShopTheme/images/shop/cate/cate1.jpg" alt="">
                             </div>
@@ -3759,7 +3760,7 @@
                         </a>
                     </li>
                     <li class="nav-mb-item">
-                        <a href="shop-default.html" class="tf-category-link mb-menu-link">
+                        <a asp-controller="Catalog" asp-action="Index" class="tf-category-link mb-menu-link">
                             <div class="image">
                                 <img src="/ShopTheme/images/shop/cate/cate2.jpg" alt="">
                             </div>
@@ -3767,7 +3768,7 @@
                         </a>
                     </li>
                     <li class="nav-mb-item">
-                        <a href="shop-default.html" class="tf-category-link mb-menu-link">
+                        <a asp-controller="Catalog" asp-action="Index" class="tf-category-link mb-menu-link">
                             <div class="image">
                                 <img src="/ShopTheme/images/shop/cate/cate3.jpg" alt="">
                             </div>
@@ -3775,7 +3776,7 @@
                         </a>
                     </li>
                     <li class="nav-mb-item">
-                        <a href="shop-default.html" class="tf-category-link mb-menu-link">
+                        <a asp-controller="Catalog" asp-action="Index" class="tf-category-link mb-menu-link">
                             <div class="image">
                                 <img src="/ShopTheme/images/shop/cate/cate4.png" alt="">
                             </div>
@@ -3806,7 +3807,7 @@
                                     <div id="cate-shop-one" class="collapse">
                                         <ul class="sub-nav-menu sub-menu-level-2">
                                             <li>
-                                                <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                                <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                                     <div class="image">
                                                         <img src="/ShopTheme/images/shop/cate/cate1.jpg" alt="">
                                                     </div>
@@ -3814,7 +3815,7 @@
                                                 </a>
                                             </li>
                                             <li>
-                                                <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                                <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                                     <div class="image">
                                                         <img src="/ShopTheme/images/shop/cate/cate8.jpg" alt="">
                                                     </div>
@@ -3837,7 +3838,7 @@
                                     <div id="cate-shop-two" class="collapse">
                                         <ul class="sub-nav-menu sub-menu-level-2">
                                             <li>
-                                                <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                                <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                                     <div class="image">
                                                         <img src="/ShopTheme/images/shop/cate/cate4.png" alt="">
                                                     </div>
@@ -3845,7 +3846,7 @@
                                                 </a>
                                             </li>
                                             <li>
-                                                <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                                <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                                     <div class="image">
                                                         <img src="/ShopTheme/images/shop/cate/cate7.jpg" alt="">
                                                     </div>
@@ -3870,7 +3871,7 @@
                         <div id="cate-menu-two" class="collapse list-cate">
                             <ul class="sub-nav-menu" id="cate-menu-navigation1">
                                 <li>
-                                    <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                    <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                         <div class="image">
                                             <img src="/ShopTheme/images/shop/cate/cate1.jpg" alt="">
                                         </div>
@@ -3878,7 +3879,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                    <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                         <div class="image">
                                             <img src="/ShopTheme/images/shop/cate/cate8.jpg" alt="">
                                         </div>
@@ -3889,7 +3890,7 @@
                         </div>
                     </li>
                     <li class="nav-mb-item">
-                        <a href="shop-default.html" class="tf-category-link mb-menu-link">
+                        <a asp-controller="Catalog" asp-action="Index" class="tf-category-link mb-menu-link">
                             <div class="image">
                                 <img src="/ShopTheme/images/shop/cate/cate7.jpg" alt="">
                             </div>
@@ -3897,7 +3898,7 @@
                         </a>
                     </li>
                     <li class="nav-mb-item">
-                        <a href="shop-default.html" class="tf-category-link mb-menu-link">
+                        <a asp-controller="Catalog" asp-action="Index" class="tf-category-link mb-menu-link">
                             <div class="image">
                                 <img src="/ShopTheme/images/shop/cate/cate8.jpg" alt="">
                             </div>
@@ -3916,7 +3917,7 @@
                         <div id="cate-menu-three" class="collapse list-cate">
                             <ul class="sub-nav-menu" id="cate-menu-navigation2">
                                 <li>
-                                    <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                    <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                         <div class="image">
                                             <img src="/ShopTheme/images/shop/cate/cate4.png" alt="">
                                         </div>
@@ -3924,7 +3925,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a href="shop-default.html" class="tf-category-link sub-nav-link">
+                                    <a asp-controller="Catalog" asp-action="Index" class="tf-category-link sub-nav-link">
                                         <div class="image">
                                             <img src="/ShopTheme/images/shop/cate/cate7.jpg" alt="">
                                         </div>
@@ -3937,7 +3938,7 @@
                 </ul>
             </div>
             <div class="mb-bottom">
-                <a href="shop-default.html" class="tf-btn fw-5 btn-line">مشاهده تمام مجموعه‌ها<i
+                <a asp-controller="Catalog" asp-action="Index" class="tf-btn fw-5 btn-line">مشاهده تمام مجموعه‌ها<i
                         class="icon icon-arrow1-top-left"></i></a>
             </div>
         </div>

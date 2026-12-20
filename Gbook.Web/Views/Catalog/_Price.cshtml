@@ -1,0 +1,9 @@
+@model CatalogSku
+@functions {
+    string Money(decimal value) => string.Concat(value.ToString("#,0.##", CultureInfo.InvariantCulture)
+        .Select(c => c >= '0' && c <= '9' ? (char)('۰' + c - '0') : c == ',' ? '٬' : c));
+}
+<span class="pa-price">
+    @if (Model.Price < Model.ListPrice) { <del>@Money(Model.ListPrice)</del> }
+    <strong>@Money(Model.Price)</strong> تومان
+</span>

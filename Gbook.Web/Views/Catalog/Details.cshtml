@@ -1,0 +1,30 @@
+@model System.ValueTuple<CatalogItem,CatalogSku>
+@{
+    var (item, choice) = Model;
+    ViewData["Title"] = item.Title + " | ";
+}
+@section CatalogStyles { <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" /> }
+<main class="pa-shop">
+    <partial name="_CatalogHeader" />
+    <article class="pa-detail">
+        <partial name="_Picture" model="item" />
+        <div>
+            <small>@item.Brand · @item.Category</small>
+            <h1>@item.Title</h1>
+            <partial name="_Price" model="choice" />
+            <p>@item.Description</p>
+            <h2>انتخاب رنگ و سایز</h2>
+            <div class="pa-choices">
+                @foreach (var sku in item.Choices)
+                {
+                    <a asp-action="Details" asp-route-id="@item.Id" asp-route-variant="@sku.Id"
+                       aria-current="@(sku.Id == choice.Id ? "true" : "false")">
+                        @sku.Color <bdi>@sku.Size</bdi>
+                    </a>
+                }
+            </div>
+            <p>کد کالا <bdi dir="ltr">@choice.Code</bdi></p>
+            <span class="pa-stock">موجود در انبار</span>
+        </div>
+    </article>
+</main>
