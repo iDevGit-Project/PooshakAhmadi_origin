@@ -162,18 +162,7 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
 
             if (cartEligibleForFulfillment)
             {
-                var fulfillmentItems = cart.Items
-                    .Select(x => new FulfillmentItemRequest
-                    {
-                        ProductVariantId = x.ProductVariantId,
-                        Quantity = x.Quantity
-                    })
-                    .ToArray();
-
-                var request = new FulfillmentRequest
-                {
-                    Items = fulfillmentItems
-                };
+                var request = FulfillmentRequest.ForCart(cart.Items);
 
                 fulfillment =
                     await _inventoryService

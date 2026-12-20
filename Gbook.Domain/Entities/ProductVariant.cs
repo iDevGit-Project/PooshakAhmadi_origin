@@ -11,6 +11,8 @@ namespace PooshakAhmadi.Domain.Entities
 {
     public class ProductVariant : BaseEntity
     {
+        public decimal? WholesaleUnitPrice { get; set; }
+
         // ==========================================
         // Product Relation
         // ==========================================

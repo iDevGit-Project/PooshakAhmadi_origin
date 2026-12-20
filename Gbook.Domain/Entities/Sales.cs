@@ -225,6 +225,10 @@ namespace Gbook.Domain.Entities
 
     public class OrderItem : BaseEntity
     {
+        public SaleMode SaleMode { get; set; } = SaleMode.Retail;
+        public string? PackTitle { get; set; }
+        public ICollection<OrderItemComponent> Components { get; set; } = new List<OrderItemComponent>();
+
         // ==========================================
         // Order Relation
         // ==========================================

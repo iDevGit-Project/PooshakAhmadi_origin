@@ -59,6 +59,22 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                 int? actorUserId = null,
                 CancellationToken cancellationToken = default)
         {
+            ValidateGroupRequest(request);
+            return RunInTransactionAsync(
+                (db, ct) => ReserveValidatedGroupAsync(db, request, actorUserId, ct), cancellationToken);
+        }
+
+        internal Task<IReadOnlyList<InventoryReservationResult>> ReserveGroupInTransactionAsync(
+            ApplicationDbContext db, ReservationGroupRequest request, CancellationToken ct)
+        {
+            ValidateGroupRequest(request);
+            if (db.Database.CurrentTransaction == null)
+                throw new InvalidOperationException("رزرو سفارش به تراکنش فعال نیاز دارد.");
+            return ReserveValidatedGroupAsync(db, request, null, ct);
+        }
+
+        private static void ValidateGroupRequest(ReservationGroupRequest request)
+        {
             ArgumentNullException.ThrowIfNull(request);
 
             if (request.ReservationGroupId == Guid.Empty ||
@@ -93,55 +109,54 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "تمام اقلام باید متعلق به یک سفارش باشند.");
             }
 
-            return RunInTransactionAsync<
-                IReadOnlyList<InventoryReservationResult>>(
-                async (db, ct) =>
-                {
-                    var options = GetReservationOptions();
+        }
 
-                    var actorName = await GetReservationActorAsync(
-                        db, actorUserId, ct);
+        private async Task<IReadOnlyList<InventoryReservationResult>> ReserveValidatedGroupAsync(
+            ApplicationDbContext db, ReservationGroupRequest request, int? actorUserId, CancellationToken ct)
+        {
+            var options = GetReservationOptions();
 
-                    var existingKeys =
-                        await db.InventoryReservations
-                            .IgnoreQueryFilters()
-                            .Where(x =>
-                                x.ReservationGroupId ==
-                                    request.ReservationGroupId)
-                            .Select(x => x.IdempotencyKey)
-                            .ToListAsync(ct);
+            var actorName = await GetReservationActorAsync(
+                db, actorUserId, ct);
 
-                    if (existingKeys.Count > 0 &&
-                        !existingKeys.ToHashSet().SetEquals(
-                            request.Items.Select(x =>
-                                ReservationKey(x.OperationId))))
-                    {
-                        throw new InvalidOperationException(
-                            "شناسه گروه رزرو قبلاً استفاده شده است.");
-                    }
+            var existingKeys =
+                await db.InventoryReservations
+                    .IgnoreQueryFilters()
+                    .Where(x =>
+                        x.ReservationGroupId ==
+                            request.ReservationGroupId)
+                    .Select(x => x.IdempotencyKey)
+                    .ToListAsync(ct);
 
-                    var results =
-                        new List<InventoryReservationResult>();
+            if (existingKeys.Count > 0 &&
+                !existingKeys.ToHashSet().SetEquals(
+                    request.Items.Select(x =>
+                        ReservationKey(x.OperationId))))
+            {
+                throw new InvalidOperationException(
+                    "شناسه گروه رزرو قبلاً استفاده شده است.");
+            }
 
-                    DateTime now = DateTime.UtcNow;
+            var results =
+                new List<InventoryReservationResult>();
 
-                    foreach (var item in request.Items
-                        .OrderBy(x => x.WarehouseInventoryId))
-                    {
-                        results.Add(await ReserveCoreAsync(
-                            db,
-                            item,
-                            request.ReservationGroupId,
-                            now,
-                            options,
-                            actorUserId,
-                            actorName,
-                            ct));
-                    }
+            DateTime now = DateTime.UtcNow;
 
-                    return results;
-                },
-                cancellationToken);
+            foreach (var item in request.Items
+                .OrderBy(x => x.WarehouseInventoryId))
+            {
+                results.Add(await ReserveCoreAsync(
+                    db,
+                    item,
+                    request.ReservationGroupId,
+                    now,
+                    options,
+                    actorUserId,
+                    actorName,
+                    ct));
+            }
+
+            return results;
         }
 
 

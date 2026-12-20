@@ -196,8 +196,11 @@ namespace Gbook.Domain.Context
                         table.HasCheckConstraint(
                             "CK_CustomerShoppingCartItems_Quantity",
 
-                            "[Quantity] BETWEEN 1 AND 100"
+                            "[Quantity] > 0 AND ([SaleMode] = 2 OR [Quantity] <= 100)"
                         );
+                        table.HasCheckConstraint("CK_CartItems_SaleSelection",
+                            "([SaleMode] IN (1,3) AND [ProductVariantId] IS NOT NULL AND [SalePackId] IS NULL) OR " +
+                            "([SaleMode] = 2 AND [ProductVariantId] IS NULL AND [SalePackId] IS NOT NULL)");
                     });
 
 
@@ -236,11 +239,17 @@ namespace Gbook.Domain.Context
                 entity.HasIndex(x => new
                 {
                     x.CustomerShoppingCartId,
-                    x.ProductVariantId
+                    x.ProductVariantId,
+                    x.SaleMode
                 })
-                .IsUnique()
-                .HasDatabaseName(
-                    "UX_CustomerShoppingCartItems_Cart_Variant");
+                .IsUnique().HasFilter("[ProductVariantId] IS NOT NULL")
+                .HasDatabaseName("UX_CustomerShoppingCartItems_Cart_Variant_Mode");
+
+                entity.Property(x => x.SaleMode).HasDefaultValue(PooshakAhmadi.Domain.Enums.SaleMode.Retail);
+                entity.HasOne(x => x.SalePack).WithMany().HasForeignKey(x => x.SalePackId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(x => new { x.CustomerShoppingCartId, x.SalePackId })
+                    .IsUnique().HasFilter("[SalePackId] IS NOT NULL");
 
 
                 // ==================================

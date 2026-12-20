@@ -6,6 +6,9 @@ using PooshakAhmadi.Application.Interfaces;
 using PooshakAhmadi.Application.Inventory.DTOs;
 using PooshakAhmadi.Application.Orders.DTOs;
 using PooshakAhmadi.Domain.Entities;
+using PooshakAhmadi.Infrastructure.Inventory;
+using PooshakAhmadi.Infrastructure.ShoppingCart;
+using PooshakAhmadi.Application.ShoppingCart;
 using PooshakAhmadi.Domain.Enums;
 using System;
 using System.Collections.Generic;
@@ -92,16 +95,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                 fulfillmentScope.ServiceProvider
                     .GetRequiredService<ICentralInventoryService>();
 
-            var fulfillmentRequest = new FulfillmentRequest
-            {
-                Items = snapshot.Items
-                    .Select(x => new FulfillmentItemRequest
-                    {
-                        ProductVariantId = x.ProductVariantId,
-                        Quantity = x.Quantity
-                    })
-                    .ToArray()
-            };
+            var fulfillmentRequest = FulfillmentRequest.ForCart(snapshot.Items);
 
             var fulfillment = await inventoryService
                 .SelectFulfillmentWarehouseAsync(
@@ -121,9 +115,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
             // Validate Fulfillment Items
             // ======================================
 
-            ValidateFulfillmentItems(
-                snapshot,
-                fulfillment);
+            ValidateFulfillmentItems(fulfillmentRequest, fulfillment);
 
             // ======================================
             // Build Reservation Group ID
@@ -271,17 +263,28 @@ namespace PooshakAhmadi.Infrastructure.Orders
                         // Assign Order Items
                         // --------------------------
 
-                        foreach (var item in orderItems)
+                        var inventoryBySku = fulfillment.Items.ToDictionary(x => x.ProductVariantId, x => x.WarehouseInventoryId);
+                        var packSkuIds = snapshot.Items.Where(x => x.SaleMode == SaleMode.Pack)
+                            .SelectMany(x => x.PhysicalItems).Select(x => x.SkuId).Distinct().ToArray();
+                        var packSkus = await db.ProductVariants.AsNoTracking().Where(v => packSkuIds.Contains(v.Id))
+                            .ToDictionaryAsync(v => v.Id, v => v.SKU, ct);
+                        foreach (var (item, line) in orderItems.Zip(snapshot.Items))
                         {
-                            var fulfillmentItem =
-                                fulfillment.Items.Single(
-                                    x =>
-                                        x.ProductVariantId ==
-                                        item.ProductVariantId);
-
-                            item.WarehouseInventoryId =
-                                fulfillmentItem.WarehouseInventoryId;
-
+                            if (item.SaleMode == SaleMode.Pack)
+                            {
+                                foreach (var component in line.PhysicalItems)
+                                    item.Components.Add(new OrderItemComponent
+                                    {
+                                        ProductVariantId = component.SkuId,
+                                        SKU = packSkus[component.SkuId],
+                                        WarehouseInventoryId = inventoryBySku[component.SkuId],
+                                        Quantity = component.Units
+                                    });
+                            }
+                            else
+                            {
+                                item.WarehouseInventoryId = inventoryBySku[line.ProductVariantId];
+                            }
                             order.OrderItems.Add(item);
                         }
 
@@ -315,6 +318,20 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
                         db.Orders.Add(order);
 
+                        await db.SaveChangesAsync(ct);
+                        var reservations = await fulfillmentScope.ServiceProvider
+                            .GetRequiredService<CentralInventoryService>()
+                            .ReserveGroupInTransactionAsync(db, BuildReservationRequest(order), ct);
+                        ValidateReservationResults(order, reservations);
+                        order.PaymentStatus = OrderPaymentStatus.Pending;
+                        var converted = await db.CustomerShoppingCarts
+                            .Where(c => c.Id == snapshot.CartId && c.Status == ShoppingCartStatus.Active)
+                            .ExecuteUpdateAsync(set => set
+                                .SetProperty(c => c.Status, ShoppingCartStatus.ConvertedToOrder)
+                                .SetProperty(c => c.ConvertedAt, DateTime.UtcNow)
+                                .SetProperty(c => c.LastActivityAt, DateTime.UtcNow), ct);
+                        if (converted != 1)
+                            throw new DbUpdateConcurrencyException("سبد قبلاً به سفارش تبدیل شده است.");
                         await db.SaveChangesAsync(ct);
 
                         return order.Id;
@@ -377,7 +394,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
         // Validate Cart Snapshot In Database
         // ==========================================
 
-        private static async Task ValidateCartSnapshotInDbAsync(
+        private async Task ValidateCartSnapshotInDbAsync(
             ApplicationDbContext db,
             CheckoutSnapshot snapshot,
             CancellationToken ct)
@@ -429,7 +446,11 @@ namespace PooshakAhmadi.Infrastructure.Orders
                         !x.IsDeleted)
                     .Select(x => new
                     {
+                        x.Id,
+                        x.SaleMode,
+                        x.SalePackId,
                         x.ProductVariantId,
+                        x.RowVersion,
                         x.Quantity
                     })
                     .ToListAsync(ct);
@@ -443,9 +464,10 @@ namespace PooshakAhmadi.Infrastructure.Orders
             foreach (var item in snapshot.Items)
             {
                 bool exists = currentItems.Any(x =>
-                    x.ProductVariantId ==
-                        item.ProductVariantId &&
-                    x.Quantity == item.Quantity);
+                    x.Id == item.CartItemId && x.SaleMode == item.SaleMode &&
+                    x.SalePackId == item.SalePackId && (x.ProductVariantId ?? 0) == item.ProductVariantId &&
+                    x.Quantity == item.Quantity && x.RowVersion != null && item.RowVersion != null &&
+                    x.RowVersion.SequenceEqual(item.RowVersion));
 
                 if (!exists)
                 {
@@ -453,6 +475,12 @@ namespace PooshakAhmadi.Infrastructure.Orders
                         "تعداد یا مشخصات کالاهای سبد تغییر کرده است.");
                 }
             }
+            await using var validationScope = _scopeFactory.CreateAsyncScope();
+            var cartService = (ShoppingCartService)validationScope.ServiceProvider
+                .GetRequiredService<PooshakAhmadi.Application.ShoppingCart.Interfaces.IShoppingCartService>();
+            var current = await cartService.ReadSaleQuoteAsync(db, cart, ct);
+            if (!current.Matches(new SaleQuote(snapshot.Items.Select(item => item.CurrentQuote!).ToArray(), [])))
+                throw new DbUpdateConcurrencyException("قیمت، موجودی یا صلاحیت خرید تغییر کرده است. سبد را بازبینی کنید.");
         }
 
 
@@ -461,17 +489,17 @@ namespace PooshakAhmadi.Infrastructure.Orders
         // ==========================================
 
         private static void ValidateFulfillmentItems(
-            CheckoutSnapshot snapshot,
+            FulfillmentRequest request,
             FulfillmentResult fulfillment)
         {
             if (fulfillment.Items.Count !=
-                snapshot.Items.Count)
+                request.Items.Count)
             {
                 throw new InvalidOperationException(
                     "تعداد اقلام تأمین انبار با سبد خرید مطابقت ندارد.");
             }
 
-            foreach (var item in snapshot.Items)
+            foreach (var item in request.Items)
             {
                 var matches = fulfillment.Items
                     .Where(x =>

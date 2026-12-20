@@ -67,6 +67,10 @@ namespace PooshakAhmadi.Application.ShoppingCart.Interfaces
             CancellationToken cancellationToken = default);
 
 
+        Task<CartSummaryResult> ConvertWholesaleToRetailAsync(
+            CartAccessContext access, int cartItemId, byte[] expectedRowVersion,
+            decimal confirmedRetailPrice, CancellationToken cancellationToken = default);
+
         // ==========================================
         // Merge Guest Cart Into Customer Cart
         // ==========================================

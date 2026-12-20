@@ -1,0 +1,65 @@
+@using PooshakAhmadi.Domain.Enums
+@using System.Globalization
+@model Gbook.Web.Models.ShopCartView
+@{
+    ViewData["Title"] = "سبد خرید | ";
+}
+@section ShopStyles { <link rel="stylesheet" href="~/css/shop-cart.css" asp-append-version="true" /> }
+<main class="pa-shop">
+    <partial name="_ShopHeader" />
+    <h1>سبد خرید</h1>
+    @if (Model.CanMerge)
+    {
+        <form asp-action="Merge" method="post" class="pa-sale"><button class="pa-primary" type="submit">انتقال سبد مهمان به حساب من</button></form>
+    }
+    @if (Model.Cart == null || Model.Cart.IsEmpty)
+    {
+        <p>سبد خرید خالی است.</p>
+        <a asp-controller="Home" asp-action="Index">مشاهدهٔ کالاها</a>
+    }
+    else
+    {
+        @foreach (var item in Model.Cart.Items)
+        {
+            var version = item.RowVersion == null ? "" : Convert.ToBase64String(item.RowVersion);
+            var mode = item.SaleMode switch { SaleMode.Pack => "پکی", SaleMode.Wholesale => "عمده", _ => "تکی" };
+            <article class="pa-sale" data-cart-mode="@item.SaleMode">
+                <h2>@item.ProductTitle · @mode</h2>
+                @if (item.ProductVariantId > 0) { <p><bdi>@item.SKU</bdi> @string.Join(" / ", item.Attributes.Select(a => a.ValueTitle))</p> }
+                @if (item.UnitFinalPrice is decimal price)
+                { <p>قیمت هر واحد فروش <partial name="_ShopAmount" model="price" /></p> }
+                @if (item.LineFinalTotal is decimal total)
+                { <p>مبلغ ردیف <partial name="_ShopAmount" model="total" /></p> }
+                @if (item.WarningMessage != null) { <p class="pa-warning" role="status">@item.WarningMessage</p> }
+                <div class="pa-buy">
+                    <form asp-action="Update" method="post">
+                        <input type="hidden" name="id" value="@item.CartItemId" />
+                        <input type="hidden" name="version" value="@version" />
+                        <label>تعداد @(item.SaleMode == SaleMode.Pack ? "پک" : "عدد")
+                            <input name="quantity" type="number" min="1" value="@item.Quantity" required />
+                        </label>
+                        <button class="pa-primary" type="submit">به‌روزرسانی</button>
+                    </form>
+                    <form asp-action="Remove" method="post">
+                        <input type="hidden" name="id" value="@item.CartItemId" />
+                        <input type="hidden" name="version" value="@version" />
+                        <button type="submit">حذف</button>
+                    </form>
+                </div>
+                @if (item.ConversionRetailPrice is decimal retailPrice)
+                {
+                    <form asp-action="ConvertToRetail" method="post" class="pa-buy">
+                        <input type="hidden" name="id" value="@item.CartItemId" />
+                        <input type="hidden" name="version" value="@version" />
+                        <input type="hidden" name="confirmedPrice" value="@retailPrice.ToString(CultureInfo.InvariantCulture)" />
+                        <button type="submit">تأیید تبدیل به تکی با قیمت <partial name="_ShopAmount" model="retailPrice" /> برای هر عدد</button>
+                    </form>
+                }
+            </article>
+        }
+        @if (Model.Cart.PayableAmount is decimal amount)
+        { <p class="pa-total">جمع کالاها <partial name="_ShopAmount" model="amount" /></p> }
+        @if (Model.Cart.CanProceedToCheckout)
+        { <a class="pa-primary" asp-action="Checkout">بازبینی و تأیید سفارش</a> }
+    }
+</main>

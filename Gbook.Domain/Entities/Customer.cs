@@ -12,6 +12,8 @@ namespace PooshakAhmadi.Domain.Entities
 {
     public class Customer : BaseEntity
     {
+        public bool IsWholesaleApproved { get; set; }
+
         // ==========================================
         // Customer Identification
         // ==========================================

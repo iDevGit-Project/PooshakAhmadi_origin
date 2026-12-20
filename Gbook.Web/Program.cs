@@ -384,6 +384,7 @@ builder.Services.AddHostedService<
 // ==========================================
 
 builder.Services.AddScoped<IShoppingCartService, ShoppingCartService>();
+builder.Services.AddScoped<Gbook.Web.Services.ShopCartAccess>();
 
 // ==========================================
 // Checkout Preview Service

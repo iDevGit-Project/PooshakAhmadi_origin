@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 
 namespace PooshakAhmadi.Application.Orders.DTOs
 {
+    public sealed record OrderItemComponentResult(int ProductVariantId, string SKU, int Quantity);
+
     public sealed record OrderItemResult
     {
         // ==========================================
@@ -15,6 +17,9 @@ namespace PooshakAhmadi.Application.Orders.DTOs
         public int OrderItemId { get; init; }
 
         public int ProductId { get; init; }
+        public PooshakAhmadi.Domain.Enums.SaleMode SaleMode { get; init; } =
+            PooshakAhmadi.Domain.Enums.SaleMode.Retail;
+        public IReadOnlyList<OrderItemComponentResult> Components { get; init; } = Array.Empty<OrderItemComponentResult>();
 
         public int? ProductVariantId { get; init; }
 

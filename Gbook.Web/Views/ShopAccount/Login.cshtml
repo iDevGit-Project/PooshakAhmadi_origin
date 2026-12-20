@@ -1,0 +1,25 @@
+@model string
+@{ ViewData["Title"] = "ورود مشتری | "; }
+@section ShopStyles { <link rel="stylesheet" href="~/css/shop-cart.css" asp-append-version="true" /> }
+<main class="pa-shop">
+    <partial name="_ShopHeader" />
+    <h1>ورود مشتری</h1>
+    <div asp-validation-summary="All" class="pa-warning" role="status"></div>
+    @if (string.IsNullOrEmpty(Model))
+    {
+        <form asp-action="Send" method="post" class="pa-buy">
+            <label>شماره همراه <input type="tel" name="mobile" dir="ltr" autocomplete="tel" pattern="09[0-9]{9}" required /></label>
+            <button class="pa-primary" type="submit">دریافت کد تأیید</button>
+        </form>
+    }
+    else
+    {
+        <p>کد ارسال‌شده به <bdi>@Model</bdi> را وارد کنید.</p>
+        <form asp-action="Verify" method="post" class="pa-buy">
+            <input type="hidden" name="mobile" value="@Model" />
+            <label>کد تأیید <input name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required /></label>
+            <button class="pa-primary" type="submit">ورود</button>
+        </form>
+        <a asp-action="Login">تغییر شماره همراه</a>
+    }
+</main>

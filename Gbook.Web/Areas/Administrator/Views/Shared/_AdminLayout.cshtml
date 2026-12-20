@@ -263,6 +263,15 @@
 										</a>
 									</div>
 								}
+                                @if (ViewData["PanelNavigation"] is HashSet<string> salesAccess && salesAccess.Contains("SaleSettings.Customers"))
+                                {
+                                    <div class="menu-item">
+                                        <a class="menu-link" asp-area="Administrator" asp-controller="SaleSettings" asp-action="Customers">
+                                            <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+                                            <span class="menu-title">صلاحیت خرید عمده</span>
+                                        </a>
+                                    </div>
+                                }
 								@if (ViewData["CanDelegateAdmin"] is true)
 								{
 									<div class="menu-item">

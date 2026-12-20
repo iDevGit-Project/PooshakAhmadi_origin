@@ -1,0 +1,19 @@
+.pa-shop { max-width:1280px; margin:auto; padding:0 5% 64px; color:#192d2c; overflow-wrap:anywhere }
+.pa-top,.pa-pages,.pa-choices { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.pa-top { justify-content:space-between; padding:22px 0; border-bottom:1px solid #dde4e2; margin-bottom:36px }
+.pa-top nav,.pa-shop small { color:#576966 }
+.pa-shop h1 { font-size:clamp(24px,3vw,34px); line-height:1.55; margin:12px 0 24px }
+.pa-shop h2 { font-size:17px; line-height:1.7; margin:6px 0; font-weight:600 }
+.pa-top-links,.pa-buy,.pa-buy form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.pa-top-links{align-items:center}
+.pa-top-links form{margin:0}
+.pa-sale,.pa-pack{border:1px solid #dde4e2;border-radius:12px;padding:18px;margin:15px 0}
+.pa-buy input,.pa-checkout input:not([type=checkbox]),.pa-checkout textarea{display:block;width:100%;margin-top:5px;border:1px solid #bacac6;border-radius:8px;padding:9px 12px;color:inherit;background:#fff}
+.pa-buy input[type=number]{width:100px}
+.pa-buy button,.pa-primary{display:inline-block;padding:10px 16px;border:1px solid #173f39;border-radius:8px}
+.pa-primary,.pa-buy button.pa-primary{background:#173f39;color:#fff}
+.pa-warning{color:#8e291c}
+.pa-total{padding:10px 0;font-size:18px}
+.pa-checkout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pa-checkout .pa-wide{grid-column:1/-1}
+@media(max-width:640px){.pa-checkout{grid-template-columns:1fr}}

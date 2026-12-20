@@ -24,10 +24,13 @@ namespace PooshakAhmadi.Domain.Entities
         // Product Variant Relation
         // ==========================================
 
-        public int ProductVariantId { get; set; }
+        public int? ProductVariantId { get; set; }
+        public int? SalePackId { get; set; }
+        public ProductSalePack? SalePack { get; set; }
+        public PooshakAhmadi.Domain.Enums.SaleMode SaleMode { get; set; } =
+            PooshakAhmadi.Domain.Enums.SaleMode.Retail;
 
-        public ProductVariant ProductVariant
-        { get; set; } = null!;
+        public ProductVariant? ProductVariant { get; set; }
 
 
         // ==========================================

@@ -1,0 +1,53 @@
+@model Gbook.Web.Areas.Administrator.Models.CustomerSalesView
+@{
+    ViewData["Title"] = "صلاحیت خرید عمده";
+    var canChange = ViewData["PanelNavigation"] is HashSet<string> allowed && allowed.Contains("SaleSettings.SetWholesaleApproval");
+}
+<div class="card" dir="rtl">
+    <div class="card-header"><h1 class="card-title">صلاحیت خرید عمده</h1></div>
+    <div class="card-body">
+        <form asp-action="Customers" method="get" class="d-flex flex-wrap gap-3 mb-5">
+            <label class="form-label">نام یا کد مشتری
+                <input class="form-control" type="search" name="search" value="@Model.Search" maxlength="80" />
+            </label>
+            <div class="align-self-end mb-2"><button class="btn btn-primary" type="submit">جست‌وجو</button></div>
+        </form>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>کد مشتری</th><th>نام مشتری</th><th>وضعیت صلاحیت</th><th>عملیات</th></tr></thead>
+                <tbody>
+                    @foreach (var customer in Model.Rows)
+                    {
+                        <tr>
+                            <td><bdi>@customer.Code</bdi></td>
+                            <td>@customer.Name</td>
+                            <td>@(customer.Approved ? "تأییدشده" : "تأییدنشده") @(!customer.Active ? " · حساب غیرفعال" : "")</td>
+                            <td>
+                                @if (canChange && (customer.Active || customer.Approved))
+                                {
+                                    <form asp-action="SetWholesaleApproval" method="post">
+                                        <input type="hidden" name="id" value="@customer.Id" />
+                                        <input type="hidden" name="version" value="@customer.Version" />
+                                        <input type="hidden" name="search" value="@Model.Search" />
+                                        <input type="hidden" name="page" value="@Model.Page" />
+                                        <button class="btn btn-sm @(customer.Approved ? "btn-light-danger" : "btn-light-primary")"
+                                                name="approved" value="@(!customer.Approved ? "true" : "false")" type="submit">
+                                            @(customer.Approved ? "لغو صلاحیت" : "تأیید صلاحیت")
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Rows.Count == 0) { <p>مشتری‌ای با این مشخصات پیدا نشد.</p> }
+        <nav class="d-flex gap-3">
+            @if (Model.Page > 1)
+            { <a class="btn btn-light" asp-action="Customers" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)">صفحهٔ قبل</a> }
+            @if (Model.HasNext)
+            { <a class="btn btn-light" asp-action="Customers" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)">صفحهٔ بعد</a> }
+        </nav>
+    </div>
+</div>

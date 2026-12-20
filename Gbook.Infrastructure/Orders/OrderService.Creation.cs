@@ -3,6 +3,7 @@ using Gbook.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PooshakAhmadi.Application.Orders.DTOs;
+using PooshakAhmadi.Application.ShoppingCart;
 using PooshakAhmadi.Application.ShoppingCart.DTOs;
 using PooshakAhmadi.Application.ShoppingCart.Interfaces;
 using PooshakAhmadi.Domain.Enums;
@@ -197,6 +198,14 @@ namespace PooshakAhmadi.Infrastructure.Orders
             {
                 throw new InvalidOperationException(
                     "سبد خرید فاقد کالا است.");
+            }
+
+            var currentQuote = new SaleQuote(cart.Items.Select(item => item.CurrentQuote!).ToArray(), []);
+            if (request.ConfirmedLines == null || request.ConfirmedLines.Any(line => line == null || line.Items == null) ||
+                !currentQuote.Matches(new SaleQuote(request.ConfirmedLines.OrderBy(line => line.Line.Id).ToArray(), [])))
+            {
+                throw new DbUpdateConcurrencyException(
+                    "قیمت یا ترکیب سفارش تغییر کرده است. جزئیات جدید سبد را بازبینی و تأیید کنید.");
             }
 
             // ======================================
@@ -478,7 +487,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                     finalPrice <= 0 ||
                     discount < 0 ||
                     item.Quantity <= 0 ||
-                    item.Quantity > 100)
+                    (item.SaleMode != SaleMode.Pack && item.Quantity > 100))
                 {
                     throw new InvalidOperationException(
                         "مقادیر مالی یا تعداد کالا نامعتبر است.");
@@ -489,7 +498,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                 // ==================================
 
                 if (item.ProductId <= 0 ||
-                    item.ProductVariantId <= 0)
+                    (item.SaleMode != SaleMode.Pack && item.ProductVariantId <= 0))
                 {
                     throw new InvalidOperationException(
                         "شناسه محصول یا تنوع کالا نامعتبر است.");
@@ -520,8 +529,9 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
                     ProductId = item.ProductId,
 
-                    ProductVariantId =
-                        item.ProductVariantId,
+                    ProductVariantId = item.SaleMode == SaleMode.Pack ? null : item.ProductVariantId,
+                    SaleMode = item.SaleMode,
+                    PackTitle = item.SaleMode == SaleMode.Pack ? item.ProductTitle : null,
 
                     // ==================================
                     // Product Snapshot

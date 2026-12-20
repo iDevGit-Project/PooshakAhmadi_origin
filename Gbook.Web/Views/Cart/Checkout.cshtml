@@ -1,0 +1,50 @@
+@model Gbook.Web.Models.ShopCheckoutView
+@{
+    ViewData["Title"] = "تأیید سفارش | ";
+    var checkout = Model.Preview;
+    var input = Model.Input;
+}
+@section ShopStyles { <link rel="stylesheet" href="~/css/shop-cart.css" asp-append-version="true" /> }
+<main class="pa-shop">
+    <partial name="_ShopHeader" />
+    <h1>بازبینی و تأیید سفارش</h1>
+    <div asp-validation-summary="All" class="pa-warning" role="status"></div>
+    @foreach (var warning in checkout.Warnings) { <p class="pa-warning">@warning</p> }
+    @if (checkout.Cart != null)
+    {
+        @foreach (var item in checkout.Cart.Items)
+        {
+            var mode = item.SaleMode switch
+            {
+                PooshakAhmadi.Domain.Enums.SaleMode.Pack => "پکی",
+                PooshakAhmadi.Domain.Enums.SaleMode.Wholesale => "عمده",
+                _ => "تکی"
+            };
+            <p>@item.ProductTitle · @item.Quantity · @mode
+            @if (item.LineFinalTotal is decimal total) { <partial name="_ShopAmount" model="total" /> }
+            </p>
+            @if (item.WarningMessage != null) { <p class="pa-warning">@item.WarningMessage</p> }
+        }
+        @if (checkout.ItemsPayableAmount is decimal amount)
+        {
+            <p class="pa-total">جمع کالاها <partial name="_ShopAmount" model="amount" /></p>
+            <p>هزینهٔ ارسال در این مرحله محاسبه نمی‌شود.</p>
+        }
+    }
+    @if (checkout.CanProceed && input.Ticket.Length > 0)
+    {
+        <form asp-action="PlaceOrder" method="post" class="pa-sale pa-checkout">
+            <input type="hidden" name="Ticket" value="@input.Ticket" />
+            <label>نام گیرنده <input name="Recipient.FullName" required minlength="3" maxlength="200" value="@input.Recipient.FullName" /></label>
+            <label>شماره همراه <input name="Recipient.MobileNumber" dir="ltr" type="tel" required maxlength="20" value="@input.Recipient.MobileNumber" /></label>
+            <label>کشور <input name="ShippingAddress.Country" required maxlength="100" value="@input.ShippingAddress.Country" /></label>
+            <label>استان <input name="ShippingAddress.Province" required maxlength="100" value="@input.ShippingAddress.Province" /></label>
+            <label>شهر <input name="ShippingAddress.City" required maxlength="100" value="@input.ShippingAddress.City" /></label>
+            <label>کدپستی <input name="ShippingAddress.PostalCode" dir="ltr" maxlength="10" inputmode="numeric" value="@input.ShippingAddress.PostalCode" /></label>
+            <label class="pa-wide">نشانی <textarea name="ShippingAddress.AddressLine" required maxlength="1000">@input.ShippingAddress.AddressLine</textarea></label>
+            <label class="pa-wide"><input type="checkbox" name="Confirmed" value="true" required /> جزئیات و مبلغ کالاها را تأیید می‌کنم.</label>
+            <button type="submit" class="pa-primary pa-wide">ثبت سفارش و رزرو کالا</button>
+        </form>
+    }
+    <a asp-action="Index">بازگشت به سبد</a>
+</main>

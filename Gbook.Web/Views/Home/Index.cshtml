@@ -911,7 +911,7 @@
                                                     <div class="demo-label"><span class="demo-new">جدید</span></div>
                                                 </a>
                                             </li>
-                                            <li><a href="view-cart.html"
+                                            <li><a asp-controller="Cart" asp-action="Index"
                                                     class="menu-link-text link text_black-2 position-relative">مشاهده
                                                      سبد خرید</a></li>
                                             <li><a href="checkout.html"
@@ -996,12 +996,12 @@
                             <li class="nav-search"><a href="#canvasSearch" data-bs-toggle="offcanvas"
                                     aria-controls="offcanvasLeft" class="nav-icon-item"><i
                                         class="icon icon-search"></i></a></li>
-                            <li class="nav-account"><a href="#login" data-bs-toggle="modal" class="nav-icon-item"><i
+                            <li class="nav-account"><a asp-controller="ShopAccount" asp-action="Login" class="nav-icon-item"><i
                                         class="icon icon-account"></i></a></li>
                             <li class="nav-wishlist"><a href="wishlist.html" class="nav-icon-item"><i
                                         class="icon icon-heart"></i><span class="count-box">۰</span></a></li>
-                            <li class="nav-cart"><a href="#shoppingCart" data-bs-toggle="modal" class="nav-icon-item"><i
-                                        class="icon icon-bag"></i><span class="count-box">۰</span></a></li>
+                            <li class="nav-cart"><a asp-controller="Cart" asp-action="Index" class="nav-icon-item"><i
+                                        class="icon icon-bag"></i></a></li>
                         </ul>
                     </div>
                 </div>
@@ -2633,7 +2633,7 @@
                                         <a href="contact-1.html" class="footer-menu_item">ارتباط با ما</a>
                                     </li>
                                     <li>
-                                        <a href="login.html" class="footer-menu_item">حساب</a>
+                                        <a asp-controller="ShopAccount" asp-action="Login" class="footer-menu_item">حساب</a>
                                     </li>
                                 </ul>
                             </div>
@@ -2761,10 +2761,9 @@
                 </a>
             </div>
             <div class="toolbar-item">
-                <a href="#shoppingCart" data-bs-toggle="modal">
+                <a asp-controller="Cart" asp-action="Index">
                     <div class="toolbar-icon">
                         <i class="icon-bag"></i>
-                        <div class="toolbar-count">۱</div>
                     </div>
                     <div class="toolbar-label">سبد خرید</div>
                 </a>
@@ -3558,7 +3557,7 @@
                                 <li><a href="store-locations.html" class="sub-nav-link">نشانی فروشگاه‌ها</a></li>
                                 <li><a href="timeline.html" class="sub-nav-link line-clamp">تاریخچه فعالیت<div
                                             class="demo-label"><span class="demo-new">جدید</span></div></a></li>
-                                <li><a href="view-cart.html" class="sub-nav-link line-clamp">مشاهده سبد خرید</a></li>
+                                <li><a asp-controller="Cart" asp-action="Index" class="sub-nav-link line-clamp">مشاهده سبد خرید</a></li>
                                 <li><a href="checkout.html" class="sub-nav-link line-clamp">تسویه‌حساب</a></li>
                                 <li><a href="payment-confirmation.html" class="sub-nav-link line-clamp">تأیید
                                         پرداخت</a></li>
@@ -3629,7 +3628,7 @@
                 </div>
             </div>
             <div class="mb-bottom">
-                <a href="login.html" class="site-nav-icon"><i class="icon icon-account"></i>ورود به حساب</a>
+                <a asp-controller="ShopAccount" asp-action="Login" class="site-nav-icon"><i class="icon icon-account"></i>ورود به حساب</a>
                 <div class="bottom-bar-language">
                     <div class="tf-currencies">
                         <select class="image-select center style-default type-currencies">
@@ -4231,7 +4230,7 @@
                                     </label>
                                 </div>
                                 <div class="tf-mini-cart-view-checkout">
-                                    <a href="view-cart.html"
+                                    <a asp-controller="Cart" asp-action="Index"
                                         class="tf-btn btn-outline radius-3 link w-100 justify-content-center">مشاهده سبد
                                         خرید</a>
                                     <a href="checkout.html"

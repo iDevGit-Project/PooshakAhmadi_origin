@@ -430,7 +430,7 @@ namespace Gbook.Domain.Context
                     table.HasCheckConstraint(
                         "CK_OrderItems_Quantity",
 
-                        "[Quantity] BETWEEN 1 AND 100"
+                        "[Quantity] > 0 AND ([SaleMode] = 2 OR [Quantity] <= 100)"
                     );
 
 

@@ -116,9 +116,10 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
 
             ArgumentNullException.ThrowIfNull(request);
 
-            if (request.ProductVariantId <= 0 ||
-                request.Quantity <= 0 ||
-                request.Quantity > MaxItemQuantity)
+            var isPack = request.SaleMode == SaleMode.Pack;
+            if (!Enum.IsDefined(request.SaleMode) || request.Quantity <= 0 ||
+                (isPack ? request.SalePackId is not > 0 || request.ProductVariantId != 0
+                    : request.ProductVariantId <= 0 || request.SalePackId.HasValue || request.Quantity > MaxItemQuantity))
             {
                 throw new ArgumentException(
                     "شناسه یا تعداد کالای انتخاب‌شده نامعتبر است.");
@@ -127,10 +128,13 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
             var handle = await ExecuteWriteAsync(
                 async (db, ct) =>
                 {
-                    await ValidateProductVariantAsync(
-                        db,
-                        request.ProductVariantId,
-                        ct);
+                    if (!isPack) await ValidateProductVariantAsync(db, request.ProductVariantId, ct);
+                    if (isPack && !await db.ProductSalePacks.AnyAsync(p =>
+                        p.Id == request.SalePackId && p.IsActive && p.Product.IsActive, ct))
+                        throw new InvalidOperationException("پک انتخاب‌شده قابل فروش نیست.");
+                    if (request.SaleMode == SaleMode.Wholesale &&
+                        !await IsWholesaleBuyerAsync(db, access.CustomerId, ct))
+                        throw new UnauthorizedAccessException("صلاحیت خرید عمده تأیید نشده است.");
 
                     var cartHandle = await EnsureCartAsync(
                         db,
@@ -142,13 +146,15 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                             x => x.Id == cartHandle.CartId,
                             ct);
 
+                    int? variantId = isPack ? null : request.ProductVariantId;
                     var item = await db.CustomerShoppingCartItems
                         .IgnoreQueryFilters()
                         .SingleOrDefaultAsync(
                             x =>
                                 x.CustomerShoppingCartId == cart.Id &&
-                                x.ProductVariantId ==
-                                    request.ProductVariantId,
+                                x.ProductVariantId == variantId &&
+                                x.SalePackId == request.SalePackId &&
+                                x.SaleMode == request.SaleMode,
                             ct);
 
                     int existingQuantity =
@@ -161,17 +167,13 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                     long requestedQuantity =
                         (long)existingQuantity + request.Quantity;
 
-                    if (requestedQuantity > MaxItemQuantity)
+                    if (requestedQuantity > (isPack ? int.MaxValue : MaxItemQuantity))
                     {
                         throw new InvalidOperationException(
                             "تعداد کالا از سقف مجاز سبد خرید بیشتر است.");
                     }
 
-                    await EnsureAvailableStockAsync(
-                        db,
-                        request.ProductVariantId,
-                        (int)requestedQuantity,
-                        ct);
+
 
                     DateTime now = DateTime.UtcNow;
 
@@ -181,8 +183,9 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                         {
                             CustomerShoppingCartId = cart.Id,
 
-                            ProductVariantId =
-                                request.ProductVariantId,
+                            ProductVariantId = variantId,
+                            SalePackId = request.SalePackId,
+                            SaleMode = request.SaleMode,
 
                             Quantity = request.Quantity,
 
@@ -213,7 +216,7 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                     cart.LastActivityAt = now;
 
                     await db.SaveChangesAsync(ct);
-
+                    await ValidateSaleQuantityAsync(db, cart, item.Id, ct);
                     return cartHandle;
                 },
                 cancellationToken);
@@ -245,9 +248,7 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
 
             ArgumentNullException.ThrowIfNull(request);
 
-            if (request.CartItemId <= 0 ||
-                request.Quantity <= 0 ||
-                request.Quantity > MaxItemQuantity)
+            if (request.CartItemId <= 0 || request.Quantity <= 0)
             {
                 throw new ArgumentException(
                     "تعداد یا شناسه ردیف سبد خرید نامعتبر است.");
@@ -282,11 +283,9 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                         item.RowVersion,
                         request.ExpectedRowVersion);
 
-                    await EnsureAvailableStockAsync(
-                        db,
-                        item.ProductVariantId,
-                        request.Quantity,
-                        ct);
+                    if (item.SaleMode != SaleMode.Pack && request.Quantity > MaxItemQuantity)
+                        throw new ArgumentException("تعداد کالا از سقف مجاز سبد خرید بیشتر است.");
+                    var increased = request.Quantity > item.Quantity;
 
                     if (item.Quantity != request.Quantity)
                     {
@@ -299,6 +298,7 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                             DateTime.UtcNow;
 
                         await db.SaveChangesAsync(ct);
+                    if (increased) await ValidateSaleQuantityAsync(db, cart, item.Id, ct);
                     }
 
                     return cart.Id;
@@ -530,6 +530,7 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                             .OrderBy(x => x.Id)
                             .ToListAsync(ct);
 
+                    var merged = new List<CustomerShoppingCartItem>();
                     foreach (var guestItem in guestItems)
                     {
                         var targetItem =
@@ -539,8 +540,9 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                                     x =>
                                         x.CustomerShoppingCartId ==
                                             customerCart.Id &&
-                                        x.ProductVariantId ==
-                                            guestItem.ProductVariantId,
+                                        x.ProductVariantId == guestItem.ProductVariantId &&
+                                        x.SalePackId == guestItem.SalePackId &&
+                                        x.SaleMode == guestItem.SaleMode,
                                     ct);
 
                         int currentQuantity =
@@ -554,22 +556,14 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                             (long)currentQuantity +
                             guestItem.Quantity;
 
-                        if (totalQuantity > MaxItemQuantity)
+                        if (totalQuantity > (guestItem.SaleMode == SaleMode.Pack ? int.MaxValue : MaxItemQuantity))
                         {
                             throw new InvalidOperationException(
                                 "تعداد کالا پس از ادغام از سقف مجاز بیشتر می‌شود.");
                         }
 
-                        await ValidateProductVariantAsync(
-                            db,
-                            guestItem.ProductVariantId,
-                            ct);
-
-                        await EnsureAvailableStockAsync(
-                            db,
-                            guestItem.ProductVariantId,
-                            (int)totalQuantity,
-                            ct);
+                        if (guestItem.SaleMode == SaleMode.Wholesale)
+                            throw new InvalidOperationException("انتقال ردیف عمده از سبد مهمان مجاز نیست.");
 
                         if (targetItem == null)
                         {
@@ -579,8 +573,9 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                                     CustomerShoppingCartId =
                                         customerCart.Id,
 
-                                    ProductVariantId =
-                                        guestItem.ProductVariantId,
+                                    ProductVariantId = guestItem.ProductVariantId,
+                                    SalePackId = guestItem.SalePackId,
+                                    SaleMode = guestItem.SaleMode,
 
                                     Quantity = guestItem.Quantity,
 
@@ -608,6 +603,7 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                             targetItem.LastQuantityUpdateAt =
                                 DateTime.UtcNow;
                         }
+                        merged.Add(targetItem);
                     }
 
                     // Keep guest cart and its original items
@@ -626,6 +622,12 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                         DateTime.UtcNow;
 
                     await db.SaveChangesAsync(ct);
+                    if (merged.Count > 0)
+                    {
+                        var quote = await ReadSaleQuoteAsync(db, customerCart, ct);
+                        foreach (var item in merged)
+                            EnsureSaleQuantity(quote, item.Id);
+                    }
 
                     return customerCart.Id;
                 },

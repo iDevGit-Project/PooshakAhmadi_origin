@@ -153,48 +153,6 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
 
 
         // ==========================================
-        // Check Available Stock
-        // ==========================================
-
-        private static async Task EnsureAvailableStockAsync(
-            ApplicationDbContext db,
-            int productVariantId,
-            int requestedQuantity,
-            CancellationToken ct)
-        {
-            long available = await db.WarehouseInventories
-                .AsNoTracking()
-                .Where(x =>
-                    x.ProductVariantId == productVariantId &&
-
-                    x.IsActive &&
-                    !x.IsDeleted &&
-
-                    x.AllowOnlineSales &&
-                    x.AllowReservation &&
-
-                    x.Warehouse.IsActive &&
-                    !x.Warehouse.IsDeleted &&
-
-                    x.Warehouse.OperationalStatus ==
-                        WarehouseOperationalStatus.Operational &&
-
-                    x.Warehouse.AllowOnlineSales &&
-                    x.Warehouse.AllowStockOut &&
-                    x.Warehouse.AllowReservation)
-                .SumAsync(
-                    x => (long)x.Stock - x.ReservedStock,
-                    ct);
-
-            if (available < requestedQuantity)
-            {
-                throw new InvalidOperationException(
-                    "موجودی قابل فروش برای تعداد انتخاب‌شده کافی نیست.");
-            }
-        }
-
-
-        // ==========================================
         // Find Active Cart
         // ==========================================
 
@@ -390,132 +348,58 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                     "سبد خرید یافت نشد.");
             }
 
-            var items = await db.CustomerShoppingCartItems
-                .AsNoTracking()
-                .Include(x => x.ProductVariant)
-                    .ThenInclude(x => x.Product)
-                .Where(x =>
-                    x.CustomerShoppingCartId == cartId &&
-                    x.IsActive &&
-                    !x.IsDeleted)
-                .OrderBy(x => x.Id)
+            var items = await SaleItems(db, cartId).OrderBy(x => x.Id).ToListAsync(ct);
+            var (quote, prices) = await EvaluateSalesAsync(db, cart, items, ct);
+            var quotes = quote.Lines.ToDictionary(q => q.Line.Id);
+            var variantIds = items.Where(i => i.ProductVariantId.HasValue)
+                .Select(i => i.ProductVariantId!.Value).Distinct().ToArray();
+            var attributes = await db.VariantAttributeValues.AsNoTracking()
+                .Include(a => a.ProductAttribute).Include(a => a.ProductAttributeValue)
+                .Where(a => variantIds.Contains(a.ProductVariantId) && a.IsActive &&
+                    a.ProductAttribute.IsActive && a.ProductAttributeValue.IsActive)
                 .ToListAsync(ct);
-
-            var variantIds = items
-                .Select(x => x.ProductVariantId)
-                .Distinct()
-                .ToArray();
-
-            var attributes =
-                new List<VariantAttributeValue>();
-
-            if (variantIds.Length > 0)
-            {
-                attributes = await db.VariantAttributeValues
-                    .AsNoTracking()
-                    .Include(x => x.ProductAttribute)
-                    .Include(x => x.ProductAttributeValue)
-                    .Where(x =>
-                        variantIds.Contains(x.ProductVariantId) &&
-                        x.IsActive &&
-                        !x.IsDeleted &&
-                        x.ProductAttribute.IsActive &&
-                        !x.ProductAttribute.IsDeleted &&
-                        x.ProductAttributeValue.IsActive &&
-                        !x.ProductAttributeValue.IsDeleted)
-                    .ToListAsync(ct);
-            }
-
-            var priceService = scope.ServiceProvider
-                .GetRequiredService<ISalesChannelPricingService>();
-
             var resultItems = new List<CartItemResult>();
-
             foreach (var item in items)
             {
-                ct.ThrowIfCancellationRequested();
-
-                var variant = item.ProductVariant;
-
-                var product = variant.Product;
-
-                var price = await priceService.GetPriceAsync(
-                    product.Id,
-                    variant.Id,
-                    cart.SalesChannel,
-                    ct);
-
-                var itemAttributes = attributes
-                    .Where(x =>
-                        x.ProductVariantId == variant.Id)
-                    .Select(x => new CartVariantAttributeResult
+                var product = item.ProductVariant?.Product ?? item.SalePack?.Product;
+                quotes.TryGetValue(item.Id, out var line);
+                var issues = quote.Issues.Where(i => i.LineId == item.Id).Select(i => i.Message).Distinct().ToArray();
+                var attrs = attributes.Where(a => a.ProductVariantId == item.ProductVariantId)
+                    .Select(a => new CartVariantAttributeResult
                     {
-                        AttributeTitle =
-                            x.ProductAttribute.Title,
-
-                        ValueTitle =
-                            x.ProductAttributeValue.Title,
-
-                        HexColor =
-                            x.ProductAttributeValue.HexColor
-                    })
-                    .ToList();
-
-                bool priceValid =
-                    price.CanSell &&
-                    price.FinalPrice > 0 &&
-                    price.ListPrice >= price.FinalPrice;
-
-                bool available =
-                    price.AvailableStock > 0;
-
-                string? warning =
-                    !available
-                        ? "کالا ناموجود است."
-                        : price.AvailableStock < item.Quantity
-                            ? "موجودی برای تعداد انتخاب‌شده کافی نیست."
-                            : !priceValid
-                                ? price.Reason
-                                : null;
-
+                        AttributeTitle = a.ProductAttribute.Title,
+                        ValueTitle = a.ProductAttributeValue.Title,
+                        HexColor = a.ProductAttributeValue.HexColor
+                    }).ToList();
+                var available = line != null && issues.Length == 0;
+                decimal? unitListPrice = line?.UnitPrice;
+                if (line != null && item.SaleMode == SaleMode.Retail)
+                    unitListPrice = prices[item.ProductVariantId!.Value].ListPrice;
                 resultItems.Add(new CartItemResult
                 {
                     CartItemId = item.Id,
-
-                    ProductId = product.Id,
-
-                    ProductVariantId = variant.Id,
-
-                    ProductTitle = product.Title,
-
-                    ProductSlug = product.Slug ?? string.Empty,
-
-                    SKU = variant.SKU,
-
-                    ImageUrl = product.ImageUrl,
-
-                    Attributes = itemAttributes,
-
+                    ProductId = product?.Id ?? 0,
+                    ProductVariantId = item.ProductVariantId ?? 0,
+                    SaleMode = item.SaleMode,
+                    SalePackId = item.SalePackId,
+                    ProductTitle = item.SalePack?.Title ?? product?.Title ?? "کالای ناموجود",
+                    ProductSlug = product?.Slug ?? string.Empty,
+                    SKU = item.ProductVariant?.SKU ?? string.Empty,
+                    ImageUrl = product?.ImageUrl,
+                    Attributes = attrs,
                     Quantity = item.Quantity,
-
-                    AvailableStock =
-                        price.AvailableStock,
-
                     IsAvailable = available,
-
-                    UnitListPrice = price.ListPrice,
-
-                    UnitFinalPrice =
-                        priceValid
-                            ? price.FinalPrice
-                            : null,
-
-                    IsPriceValid = priceValid,
-
-                    WarningMessage = warning,
-
-                    RowVersion =
-                        item.RowVersion?.ToArray()
+                    AvailableStock = item.ProductVariantId is int sku && prices.TryGetValue(sku, out var price)
+                        ? price.AvailableStock : available ? item.Quantity : 0,
+                    PhysicalItems = line?.Items ?? Array.Empty<PooshakAhmadi.Application.ShoppingCart.PhysicalSaleItem>(),
+                    ConversionRetailPrice = item.SaleMode == SaleMode.Wholesale && product?.RetailSaleEnabled == true &&
+                        item.ProductVariantId is int conversionSku && prices.TryGetValue(conversionSku, out var retailPrice) && retailPrice.CanSell
+                        ? retailPrice.FinalPrice : null,
+                    UnitListPrice = unitListPrice,
+                    UnitFinalPrice = line?.UnitPrice,
+                    IsPriceValid = available && unitListPrice >= line?.UnitPrice,
+                    WarningMessage = issues.Length > 0 ? string.Join(" ", issues) : null,
+                    RowVersion = item.RowVersion?.ToArray()
                 });
             }
 

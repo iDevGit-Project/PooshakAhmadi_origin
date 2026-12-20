@@ -81,6 +81,8 @@ internal static class PanelPermissions
         ["SiteSettings.Index"] = "مشاهدهٔ تنظیمات", ["SiteSettings.UpdateSettings"] = "ذخیرهٔ تنظیمات",
         ["UserManagement.Index"] = "مشاهدهٔ کاربران", ["UserManagement.Details"] = "جزئیات کاربر",
         ["UserManagement.ResetSuperAdminPassword"] = "بازنشانی گذرواژهٔ مدیر ارشد",
+        ["SaleSettings.Customers"] = "مشاهدهٔ صلاحیت خرید عمده",
+        ["SaleSettings.SetWholesaleApproval"] = "تأیید یا لغو صلاحیت خرید عمده",
         ["Admin.Index"] = "مشاهدهٔ پیشخوان", ["Account.ChangePassword"] = "تغییر گذرواژهٔ شخصی",
         ["Admin.TestMyClaims"] = "بررسی مشخصات دسترسی در محیط توسعه",
         ["Role.SetRoleStatus"] = "تعلیق و فعال‌سازی نقش سفارشی",
@@ -112,6 +114,7 @@ internal static class PanelPermissions
         "Brand.Index", "Brand.AddOrEdit", "Brand.ToggleStatus", "Brand.Delete", "Brand.Restore",
         "Category.Index", "Category.Create", "Category.Edit", "Category.Delete", "Category.ToggleStatus", "Category.GetDeletedCount",
         "Product.Index", "Product.LoadTable", "Product.Create", "Product.Edit", "Product.Delete", "Product.ToggleStatus",
+        "SaleSettings.Product", "SaleSettings.SaveProduct", "SaleSettings.SavePack", "SaleSettings.DisablePack",
         "Product.Trash", "Product.GetDeletedCount", "Product.GetDeletedProducts", "Product.Restore", "Product.HardDelete", "Product.ProductReview",
         "ProductGallery.Index", "ProductGallery.AddImage", "ProductGallery.DeleteImage", "ProductGallery.DeleteSelectedImages", "ProductGallery.SetMainImage",
         "ProductPropertyValue.ProductProperty", "ProductPropertyValue.AddProperty", "ProductPropertyValue.EditProperty",
@@ -173,6 +176,7 @@ internal static class PanelPermissions
         Rules(provider).Where(r => r.Key is OrderListKey or "Admin.Index" or "Account.ChangePassword"
             or "SiteSettings.Index" or "SiteSettings.UpdateSettings" or "Admin.PublishUpdate" or "Admin.WithdrawUpdate"
             or "AdminPermissions.ManagePermissions" or "Warehouse.Index" ||
+            r.Key.StartsWith("SaleSettings.") ||
             r.Key.StartsWith("Dashboard.") || r.Key.StartsWith("PanelProfile.")).ToArray();
 
     internal static List<PanelRule> Rules(IActionDescriptorCollectionProvider provider) =>

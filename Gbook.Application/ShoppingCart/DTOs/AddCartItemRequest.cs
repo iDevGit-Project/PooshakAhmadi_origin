@@ -13,6 +13,9 @@ namespace PooshakAhmadi.Application.ShoppingCart.DTOs
         // ==========================================
 
         public int ProductVariantId { get; init; }
+        public int? SalePackId { get; init; }
+        public PooshakAhmadi.Domain.Enums.SaleMode SaleMode { get; init; } =
+            PooshakAhmadi.Domain.Enums.SaleMode.Retail;
 
 
         // ==========================================

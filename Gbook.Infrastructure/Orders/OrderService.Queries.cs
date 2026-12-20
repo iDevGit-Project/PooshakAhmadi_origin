@@ -36,7 +36,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var order = await db.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems)
+                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleOrDefaultAsync(
                     x => x.Id == orderId,
                     cancellationToken);
@@ -84,7 +84,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var order = await db.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems)
+                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleOrDefaultAsync(
                     x => x.OrderNumber == orderNumber,
                     cancellationToken);

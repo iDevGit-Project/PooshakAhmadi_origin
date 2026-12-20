@@ -700,6 +700,10 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
 
+                    b.Property<string>("PackTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -726,6 +730,11 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Property<string>("SKU")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SaleMode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<string>("SizeTitle")
                         .HasMaxLength(100)
@@ -770,7 +779,7 @@ namespace PooshakAhmadi.Domain.Migrations
 
                             t.HasCheckConstraint("CK_OrderItems_ProductTitle", "LEN(LTRIM(RTRIM([ProductTitle]))) > 0");
 
-                            t.HasCheckConstraint("CK_OrderItems_Quantity", "[Quantity] BETWEEN 1 AND 100");
+                            t.HasCheckConstraint("CK_OrderItems_Quantity", "[Quantity] > 0 AND ([SaleMode] = 2 OR [Quantity] <= 100)");
 
                             t.HasCheckConstraint("CK_OrderItems_UnitDiscountAmount", "[UnitDiscountAmount] >= 0 AND [UnitDiscountAmount] <= [UnitListPrice]");
 
@@ -906,6 +915,11 @@ namespace PooshakAhmadi.Domain.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("RetailSaleEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -933,6 +947,9 @@ namespace PooshakAhmadi.Domain.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("WholesaleMinimumQuantity")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -1792,6 +1809,9 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsWholesaleApproved")
+                        .HasColumnType("bit");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2102,7 +2122,7 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Property<DateTime?>("LastQuantityUpdateAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ProductVariantId")
+                    b.Property<int?>("ProductVariantId")
                         .HasColumnType("int");
 
                     b.Property<int>("Quantity")
@@ -2113,6 +2133,14 @@ namespace PooshakAhmadi.Domain.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<int>("SaleMode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<int?>("SalePackId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -2120,15 +2148,24 @@ namespace PooshakAhmadi.Domain.Migrations
 
                     b.HasIndex("ProductVariantId");
 
-                    b.HasIndex("CustomerShoppingCartId", "ProductVariantId")
+                    b.HasIndex("SalePackId");
+
+                    b.HasIndex("CustomerShoppingCartId", "SalePackId")
                         .IsUnique()
-                        .HasDatabaseName("UX_CustomerShoppingCartItems_Cart_Variant");
+                        .HasFilter("[SalePackId] IS NOT NULL");
 
                     b.HasIndex("CustomerShoppingCartId", "IsDeleted", "IsActive");
 
+                    b.HasIndex("CustomerShoppingCartId", "ProductVariantId", "SaleMode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomerShoppingCartItems_Cart_Variant_Mode")
+                        .HasFilter("[ProductVariantId] IS NOT NULL");
+
                     b.ToTable("CustomerShoppingCartItems", null, t =>
                         {
-                            t.HasCheckConstraint("CK_CustomerShoppingCartItems_Quantity", "[Quantity] BETWEEN 1 AND 100");
+                            t.HasCheckConstraint("CK_CartItems_SaleSelection", "([SaleMode] IN (1,3) AND [ProductVariantId] IS NOT NULL AND [SalePackId] IS NULL) OR ([SaleMode] = 2 AND [ProductVariantId] IS NULL AND [SalePackId] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CustomerShoppingCartItems_Quantity", "[Quantity] > 0 AND ([SaleMode] = 2 OR [Quantity] <= 100)");
                         });
                 });
 
@@ -2466,6 +2503,35 @@ namespace PooshakAhmadi.Domain.Migrations
                             t.HasCheckConstraint("CK_InventoryTransactions_StockBefore", "[StockBefore] >= 0");
 
                             t.HasCheckConstraint("CK_InventoryTransactions_UnitCost", "[UnitCost] IS NULL OR [UnitCost] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("PooshakAhmadi.Domain.Entities.OrderItemComponent", b =>
+                {
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductVariantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SKU")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("WarehouseInventoryId")
+                        .HasColumnType("int");
+
+                    b.HasKey("OrderItemId", "ProductVariantId");
+
+                    b.HasIndex("WarehouseInventoryId");
+
+                    b.ToTable("OrderItemComponents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderItemComponents_Quantity", "[Quantity] > 0");
                         });
                 });
 
@@ -2950,6 +3016,77 @@ namespace PooshakAhmadi.Domain.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductSalePack", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductSalePacks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductSalePacks_Price", "[Price] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductSalePackComponent", b =>
+                {
+                    b.Property<int>("ProductSalePackId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductVariantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductSalePackId", "ProductVariantId");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.ToTable("ProductSalePackComponents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductSalePackComponents_Quantity", "[Quantity] > 0");
+                        });
+                });
+
             modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductVariant", b =>
                 {
                     b.Property<int>("Id")
@@ -3010,6 +3147,10 @@ namespace PooshakAhmadi.Domain.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("WholesaleUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
@@ -3920,12 +4061,18 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.HasOne("PooshakAhmadi.Domain.Entities.ProductVariant", "ProductVariant")
                         .WithMany()
                         .HasForeignKey("ProductVariantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PooshakAhmadi.Domain.Entities.ProductSalePack", "SalePack")
+                        .WithMany()
+                        .HasForeignKey("SalePackId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CustomerShoppingCart");
 
                     b.Navigation("ProductVariant");
+
+                    b.Navigation("SalePack");
                 });
 
             modelBuilder.Entity("PooshakAhmadi.Domain.Entities.InventoryReservation", b =>
@@ -3969,6 +4116,21 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("ReversedTransaction");
 
                     b.Navigation("WarehouseInventory");
+                });
+
+            modelBuilder.Entity("PooshakAhmadi.Domain.Entities.OrderItemComponent", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.OrderItem", null)
+                        .WithMany("Components")
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PooshakAhmadi.Domain.Entities.WarehouseInventory", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseInventoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PooshakAhmadi.Domain.Entities.OrderStatusHistory", b =>
@@ -4052,6 +4214,34 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("ProductVariant");
 
                     b.Navigation("WarehouseInventory");
+                });
+
+            modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductSalePack", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductSalePackComponent", b =>
+                {
+                    b.HasOne("PooshakAhmadi.Domain.Entities.ProductSalePack", null)
+                        .WithMany("Components")
+                        .HasForeignKey("ProductSalePackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PooshakAhmadi.Domain.Entities.ProductVariant", "ProductVariant")
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductVariant");
                 });
 
             modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductVariant", b =>
@@ -4183,6 +4373,11 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("StatusHistories");
                 });
 
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderItem", b =>
+                {
+                    b.Navigation("Components");
+                });
+
             modelBuilder.Entity("Gbook.Domain.Entities.Product", b =>
                 {
                     b.Navigation("ProductAttributeAssignments");
@@ -4220,6 +4415,11 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("ProductAttributeAssignments");
 
                     b.Navigation("VariantAttributeValues");
+                });
+
+            modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductSalePack", b =>
+                {
+                    b.Navigation("Components");
                 });
 
             modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductVariant", b =>

@@ -319,6 +319,7 @@ namespace Gbook.Domain.Context
             // ==========================================
 
             ConfigureOrders(builder);
+            ConfigureSaleModes(builder);
 
             // ==========================================
             // Global Query Filter Configurations

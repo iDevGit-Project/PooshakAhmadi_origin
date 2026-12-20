@@ -1,0 +1,9 @@
+@model (int ProductId, int VariantId, int? PackId, string Mode, long Max, string Unit)
+<form asp-controller="Cart" asp-action="Add" method="post" class="pa-buy">
+    <input type="hidden" name="productId" value="@Model.ProductId" />
+    <input type="hidden" name="productVariantId" value="@Model.VariantId" />
+    <input type="hidden" name="salePackId" value="@Model.PackId" />
+    <input type="hidden" name="saleMode" value="@Model.Mode" />
+    <label>تعداد @Model.Unit <input name="quantity" type="number" value="1" min="1" max="@Model.Max" required /></label>
+    <button class="pa-primary" type="submit">افزودن به سبد</button>
+</form>

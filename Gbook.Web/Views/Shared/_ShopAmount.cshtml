@@ -1,0 +1,7 @@
+@using System.Globalization
+@model decimal
+@{
+    var amount = string.Concat(Model.ToString("#,0.##", CultureInfo.InvariantCulture)
+        .Select(c => c >= '0' && c <= '9' ? (char)('۰' + c - '0') : c == ',' ? '٬' : c == '.' ? '٫' : c));
+}
+<strong><bdi>@amount</bdi></strong> تومان

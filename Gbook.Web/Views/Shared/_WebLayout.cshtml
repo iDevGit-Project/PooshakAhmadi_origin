@@ -3,6 +3,7 @@
 <head>
     <title>@ViewData["Title"]فروشگاه آنلاین پوشاک احمدی | خرید اینترنتی پوشاک مردانه | خوش آمدید</title>
     <partial name="_ShopReferencesCSS" />
+    @await RenderSectionAsync("ShopStyles", required: false)
 </head>
 
 <body class="preload-wrapper popup-loader rtl">

@@ -40,6 +40,10 @@ namespace PooshakAhmadi.Infrastructure.Pricing
         // Public Evaluation
         // ==========================================
 
+        internal Task<IReadOnlyList<SmartPriceResult>> PreviewOnlineAsync(
+            ApplicationDbContext db, int productId, CancellationToken ct) =>
+            EvaluateCoreAsync(db, productId, null, null, ct, previewOnly: true);
+
         public Task<IReadOnlyList<SmartPriceResult>>
             EvaluateProductAsync(
                 int productId,
@@ -811,7 +815,7 @@ namespace PooshakAhmadi.Infrastructure.Pricing
                 int productId,
                 SuppressionChange? suppression,
                 Actor? actor,
-                CancellationToken ct)
+                CancellationToken ct, bool previewOnly = false)
         {
             DateTime now = DateTime.UtcNow;
 
@@ -1074,6 +1078,8 @@ namespace PooshakAhmadi.Infrastructure.Pricing
                     online,
                     GlobalPrice(variant));
 
+                if (previewOnly) continue;
+
                 foreach (var location in inventory.Where(i =>
                     i.ProductVariantId == variant.Id))
                 {
@@ -1100,7 +1106,7 @@ namespace PooshakAhmadi.Infrastructure.Pricing
             // Atomic Save
             // --------------------------------------
 
-            await db.SaveChangesAsync(ct);
+            if (!previewOnly) await db.SaveChangesAsync(ct);
 
             return result;
 
@@ -1182,6 +1188,50 @@ namespace PooshakAhmadi.Infrastructure.Pricing
                             : !cost.HasValue
                                 ? "بهای خرید معتبر موجود نیست"
                                 : "قانون معتبر برقرار نیست");
+
+                // ----------------------------------
+                // Resolve Final Price
+                // ----------------------------------
+
+                bool manualBelowCost =
+                    next == null &&
+                    cost.HasValue &&
+                    price.Manual < cost.Value;
+
+                decimal finalPrice =
+                    next?.Price ?? price.Manual;
+
+                bool canSell =
+                    Active(product) &&
+                    Active(variant) &&
+                    available > 0 &&
+                    finalPrice > 0 &&
+                    !manualBelowCost;
+
+                result.Add(new SmartPriceResult(
+                    variant.Id,
+                    inventoryId,
+                    scope,
+                    price.List,
+                    price.Manual,
+                    next?.Price,
+                    finalPrice,
+                    physical,
+                    available,
+                    canSell,
+                    manualBelowCost,
+                    next?.Rule.Id,
+                    manualBelowCost
+                        ? "قیمت دستی زیر بهای خرید نیازمند مجوز مستقل است."
+                        : reason)
+                {
+                    CostFloor = cost,
+
+                    AutomaticBelowCostApproved =
+                        next?.Approved == true
+                });
+
+                if (previewOnly) return;
 
                 // ----------------------------------
                 // Price History Decision
@@ -1331,48 +1381,6 @@ namespace PooshakAhmadi.Infrastructure.Pricing
                         }
                     }
                 }
-
-                // ----------------------------------
-                // Resolve Final Price
-                // ----------------------------------
-
-                bool manualBelowCost =
-                    next == null &&
-                    cost.HasValue &&
-                    price.Manual < cost.Value;
-
-                decimal finalPrice =
-                    next?.Price ?? price.Manual;
-
-                bool canSell =
-                    Active(product) &&
-                    Active(variant) &&
-                    available > 0 &&
-                    finalPrice > 0 &&
-                    !manualBelowCost;
-
-                result.Add(new SmartPriceResult(
-                    variant.Id,
-                    inventoryId,
-                    scope,
-                    price.List,
-                    price.Manual,
-                    next?.Price,
-                    finalPrice,
-                    physical,
-                    available,
-                    canSell,
-                    manualBelowCost,
-                    next?.Rule.Id,
-                    manualBelowCost
-                        ? "قیمت دستی زیر بهای خرید نیازمند مجوز مستقل است."
-                        : reason)
-                {
-                    CostFloor = cost,
-
-                    AutomaticBelowCostApproved =
-                        next?.Approved == true
-                });
 
                 // ==================================
                 // Append-Only Price History

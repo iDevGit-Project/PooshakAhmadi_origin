@@ -153,6 +153,9 @@ namespace Gbook.Domain.Entities
 
     public class Product : BaseEntity
     {
+        public bool RetailSaleEnabled { get; set; } = true;
+        public int? WholesaleMinimumQuantity { get; set; }
+
         // ==========================================
         // Basic Information
         // ==========================================

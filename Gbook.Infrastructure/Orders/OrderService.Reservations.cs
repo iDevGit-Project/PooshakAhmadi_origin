@@ -34,7 +34,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var order = await db.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems)
+                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleOrDefaultAsync(
                     x => x.Id == orderId,
                     ct);
@@ -97,6 +97,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                 {
                     var trackedOrder =
                         await writeDb.Orders
+                            .Include(x => x.OrderItems).ThenInclude(item => item.Components)
                             .SingleAsync(
                                 x => x.Id == orderId,
                                 token);
@@ -141,7 +142,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var updatedOrder = await readDb.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems)
+                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleAsync(
                     x => x.Id == orderId,
                     ct);
@@ -212,45 +213,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
             // Build Reservation Requests
             // ======================================
 
-            var requests = order.OrderItems
-                .Select(item =>
-                {
-                    if (!item.WarehouseInventoryId.HasValue ||
-                        item.WarehouseInventoryId.Value <= 0)
-                    {
-                        throw new InvalidOperationException(
-                            "شناسه موجودی انبار برای کالای سفارش نامعتبر است.");
-                    }
-
-                    return new InventoryReservationRequest
-                    {
-                        WarehouseInventoryId =
-                            item.WarehouseInventoryId.Value,
-
-                        Quantity = item.Quantity,
-
-                        OperationId =
-                            BuildReservationOperationId(
-                                order.CheckoutOperationId,
-                                item.WarehouseInventoryId.Value),
-
-                        OrderId = order.Id,
-
-                        OrderNumber = order.OrderNumber,
-
-                        Description =
-                            "رزرو موجودی سفارش فروشگاه پوشاک احمدی"
-                    };
-                })
-                .ToArray();
-
-            var groupRequest = new ReservationGroupRequest
-            {
-                ReservationGroupId =
-                    order.ReservationGroupId.Value,
-
-                Items = requests
-            };
+            var groupRequest = BuildReservationRequest(order);
 
             // ======================================
             // Execute Central Inventory Reservation
@@ -316,22 +279,72 @@ namespace PooshakAhmadi.Infrastructure.Orders
         // Validate Reservation Results
         // ==========================================
 
+        private static ReservationGroupRequest BuildReservationRequest(Order order)
+        {
+            var requests = ReservationQuantities(order)
+                .Select(item => new InventoryReservationRequest
+                {
+                    WarehouseInventoryId = item.Key,
+                    Quantity = item.Value,
+                    OperationId = BuildReservationOperationId(order.CheckoutOperationId, item.Key),
+                    OrderId = order.Id,
+                    OrderNumber = order.OrderNumber,
+                    Description = "رزرو موجودی سفارش فروشگاه پوشاک احمدی"
+                }).ToArray();
+
+            return new ReservationGroupRequest
+            {
+                ReservationGroupId =
+                    order.ReservationGroupId.Value,
+
+                Items = requests
+            };
+        }
+
+        private static Dictionary<int, int> ReservationQuantities(Order order)
+        {
+            var quantities = new Dictionary<int, int>();
+            foreach (var item in order.OrderItems)
+            {
+                if (item.SaleMode == SaleMode.Pack)
+                {
+                    if (item.Components.Count == 0)
+                        throw new InvalidOperationException("اجزای پک سفارش ثبت نشده‌اند.");
+                    foreach (var part in item.Components) Add(part.WarehouseInventoryId, part.Quantity);
+                }
+                else
+                {
+                    Add(item.WarehouseInventoryId ?? 0, item.Quantity);
+                }
+            }
+
+            return quantities;
+
+            void Add(int inventoryId, int quantity)
+            {
+                if (inventoryId <= 0 || quantity <= 0)
+                    throw new InvalidOperationException("موجودی انبار یا تعداد کالای سفارش نامعتبر است.");
+                quantities[inventoryId] = checked(quantities.GetValueOrDefault(inventoryId) + quantity);
+            }
+        }
+
         private static void ValidateReservationResults(
             Order order,
             IReadOnlyList<InventoryReservationResult> results)
         {
-            if (results.Count != order.OrderItems.Count)
+            var expected = ReservationQuantities(order);
+            if (results.Count != expected.Count)
             {
                 throw new InvalidOperationException(
                     "تعداد رزروهای ثبت‌شده با اقلام سفارش مطابقت ندارد.");
             }
 
-            foreach (var item in order.OrderItems)
+            foreach (var item in expected)
             {
                 var matches = results
                     .Where(x =>
                         x.WarehouseInventoryId ==
-                            item.WarehouseInventoryId)
+                            item.Key)
                     .ToArray();
 
                 if (matches.Length != 1)
@@ -347,7 +360,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                         InventoryReservationStatus.Active ||
                     result.ReservationGroupId !=
                         order.ReservationGroupId ||
-                    result.Quantity != item.Quantity)
+                    result.Quantity != item.Value)
                 {
                     throw new InvalidOperationException(
                         "وضعیت رزرو یکی از اقلام سفارش معتبر نیست.");
@@ -386,18 +399,18 @@ namespace PooshakAhmadi.Infrastructure.Orders
                 })
                 .ToListAsync(ct);
 
-            if (reservations.Count !=
-                order.OrderItems.Count)
+            var expected = ReservationQuantities(order);
+            if (reservations.Count != expected.Count)
             {
                 return false;
             }
 
-            foreach (var item in order.OrderItems)
+            foreach (var item in expected)
             {
                 var matches = reservations
                     .Where(x =>
                         x.WarehouseInventoryId ==
-                            item.WarehouseInventoryId)
+                            item.Key)
                     .ToArray();
 
                 if (matches.Length != 1)
@@ -407,7 +420,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
                 var reservation = matches[0];
 
-                if (reservation.Quantity != item.Quantity ||
+                if (reservation.Quantity != item.Value ||
                     reservation.Status !=
                         InventoryReservationStatus.Active ||
                     reservation.ExpiresAt <= DateTime.UtcNow)
@@ -510,6 +523,9 @@ namespace PooshakAhmadi.Infrastructure.Orders
                         OrderItemId = x.Id,
 
                         ProductId = x.ProductId,
+                        SaleMode = x.SaleMode,
+                        Components = x.Components.OrderBy(c => c.ProductVariantId)
+                            .Select(c => new OrderItemComponentResult(c.ProductVariantId, c.SKU, c.Quantity)).ToArray(),
 
                         ProductVariantId =
                             x.ProductVariantId,

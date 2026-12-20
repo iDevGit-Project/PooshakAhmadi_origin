@@ -33,6 +33,16 @@ namespace PooshakAhmadi.Application.ShoppingCart.DTOs
         // ==========================================
 
         public int CartItemId { get; init; }
+        public PooshakAhmadi.Domain.Enums.SaleMode SaleMode { get; init; } =
+            PooshakAhmadi.Domain.Enums.SaleMode.Retail;
+        public int? SalePackId { get; init; }
+        public decimal? ConversionRetailPrice { get; init; }
+        public IReadOnlyList<PhysicalSaleItem> PhysicalItems { get; init; } = Array.Empty<PhysicalSaleItem>();
+
+        public SaleLineQuote? CurrentQuote => UnitFinalPrice is decimal price
+            ? new(new SaleLine(CartItemId, SaleMode, SalePackId ?? ProductVariantId, Quantity),
+                price, price * Quantity, PhysicalItems)
+            : null;
 
         public int ProductId { get; init; }
 

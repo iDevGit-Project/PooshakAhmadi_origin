@@ -1,0 +1,94 @@
+@using System.Globalization
+@model Gbook.Web.Areas.Administrator.Models.ProductSalesView
+@{
+    ViewData["Title"] = "تنظیمات فروش";
+    var activeVariants = Model.Variants.Where(v => v.Active).ToArray();
+}
+<div class="card mb-5" dir="rtl">
+    <div class="card-header align-items-center">
+        <h1 class="card-title">تنظیمات فروش @Model.Title</h1>
+        <a class="btn btn-sm btn-light" asp-controller="Product" asp-action="Index">فهرست محصولات</a>
+    </div>
+    <div class="card-body">
+        <form asp-action="SaveProduct" method="post">
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <input type="hidden" name="Version" value="@Model.Version" />
+            <div class="form-check form-switch mb-5">
+                <label class="form-check-label">
+                    <input class="form-check-input" type="checkbox" name="RetailEnabled" value="true" checked="@Model.RetailEnabled" />
+                    فروش تکی فعال باشد
+                </label>
+            </div>
+            <label class="form-label">
+                حداقل واحد فیزیکی برای خرید عمده
+                <input class="form-control" type="number" min="1" name="WholesaleMinimum" value="@Model.WholesaleMinimum" />
+            </label>
+            <p class="text-muted">خالی بگذارید تا خرید عمده برای این محصول غیرفعال شود.</p>
+            @if (activeVariants.Length > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>SKU</th><th>قیمت عمدهٔ هر واحد به تومان</th></tr></thead>
+                        <tbody>
+                        @for (var index = 0; index < activeVariants.Length; index++)
+                        {
+                            var variant = activeVariants[index];
+                            <tr>
+                                <td><bdi>@variant.Sku</bdi> <span class="text-muted">@variant.Options</span></td>
+                                <td>
+                                    <input type="hidden" name="Prices[@index].VariantId" value="@variant.Id" />
+                                    <input type="hidden" name="Prices[@index].Version" value="@variant.Version" />
+                                    <input class="form-control" type="text" inputmode="decimal" dir="ltr"
+                                           name="Prices[@index].Price" aria-label="قیمت عمده @variant.Sku"
+                                           value="@variant.WholesalePrice?.ToString("0.##", CultureInfo.InvariantCulture)" />
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted">قیمت خالی یعنی این تنوع برای فروش عمده عرضه نمی‌شود. قیمت و بهای خرید هنگام خرید بررسی می‌شوند.</p>
+            }
+            <button type="submit" class="btn btn-primary">ذخیرهٔ تنظیمات و قیمت‌های عمده</button>
+        </form>
+    </div>
+</div>
+<section class="card" dir="rtl" aria-labelledby="sale-packs-title">
+    <div class="card-header"><h2 class="card-title" id="sale-packs-title">پک‌های فروش</h2></div>
+    <div class="card-body">
+        @if (activeVariants.Length > 0)
+        {
+            <details class="border rounded p-4 mb-4">
+                <summary>تعریف پک جدید</summary>
+                <partial name="_PackForm" model="(Model.Id, activeVariants, (Gbook.Web.Areas.Administrator.Models.SalePackView?)null)" />
+            </details>
+        }
+        else
+        {
+            <p>برای تعریف پک، دست‌کم یک تنوع فعال لازم است.</p>
+        }
+        @foreach (var pack in Model.Packs)
+        {
+            <details class="border rounded p-4 mb-4">
+                <summary>@pack.Title · @(pack.Active ? "فعال" : "غیرفعال")</summary>
+                @if (activeVariants.Length > 0)
+                {
+                    if (pack.Quantities.Keys.Any(id => activeVariants.All(v => v.Id != id)))
+                    {
+                        <p class="text-warning mt-3">پک اجزای غیرفعال یا حذف‌شده دارد. با ذخیره، فقط اجزای فعال انتخاب‌شده جایگزین می‌شوند.</p>
+                    }
+                    <partial name="_PackForm" model="(Model.Id, activeVariants, (Gbook.Web.Areas.Administrator.Models.SalePackView?)pack)" />
+                }
+                @if (pack.Active)
+                {
+                    <form asp-action="DisablePack" method="post" class="mt-3">
+                        <input type="hidden" name="productId" value="@Model.Id" />
+                        <input type="hidden" name="packId" value="@pack.Id" />
+                        <input type="hidden" name="version" value="@pack.Version" />
+                        <button class="btn btn-sm btn-light-danger" type="submit">غیرفعال‌کردن پک</button>
+                    </form>
+                }
+            </details>
+        }
+    </div>
+</section>

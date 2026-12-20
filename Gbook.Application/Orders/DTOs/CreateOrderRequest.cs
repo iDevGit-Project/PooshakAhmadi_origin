@@ -62,5 +62,7 @@ namespace PooshakAhmadi.Application.Orders.DTOs
         // ==========================================
 
         public byte[]? ExpectedCartRowVersion { get; init; }
+        public IReadOnlyList<PooshakAhmadi.Application.ShoppingCart.SaleLineQuote> ConfirmedLines { get; init; } =
+            Array.Empty<PooshakAhmadi.Application.ShoppingCart.SaleLineQuote>();
     }
 }
