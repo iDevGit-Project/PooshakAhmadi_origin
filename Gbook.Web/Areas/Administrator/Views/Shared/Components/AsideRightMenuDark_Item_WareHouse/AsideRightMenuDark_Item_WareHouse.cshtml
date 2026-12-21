@@ -1,3 +1,4 @@
+@{ var access = ViewData["PanelNavigation"] as HashSet<string>; }
 ﻿<!--begin:Menu item-->
 <div class="menu-item">
 	<!--begin:Menu content-->
@@ -21,6 +22,8 @@
 	<!--begin:Menu sub-->
 	<div class="menu-sub menu-sub-accordion">
 		<!--begin:menu item-->
+		@if (access?.Contains("Warehouse.Index") == true)
+		{
 		<div class="menu-item">
 			<!--begin:menu link-->
 			<a class="menu-link"
@@ -39,8 +42,11 @@
 			</a>
 			<!--end:menu link-->
 		</div>
+		}
 		<!--end:menu item-->
 		<!--begin:menu item-->
+		@if (access?.Contains("Warehouse.Create") == true)
+		{
 		<div class="menu-item">
 			<!--begin:menu link-->
 			<a class="menu-link"
@@ -59,8 +65,11 @@
 			</a>
 			<!--end:menu link-->
 		</div>
+		}
 		<!--end:menu item-->
 		<!--begin:Menu item-->
+		@if (access?.Contains("WarehouseInventory.Index") == true)
+		{
 		<div class="menu-item">
 			<!--begin:menu link-->
 			<a class="menu-link"
@@ -79,6 +88,7 @@
 			</a>
 			<!--end:menu link-->
 		</div>
+		}
 		<!--end:Menu item-->
 	</div>
 	<!--end:Menu sub-->

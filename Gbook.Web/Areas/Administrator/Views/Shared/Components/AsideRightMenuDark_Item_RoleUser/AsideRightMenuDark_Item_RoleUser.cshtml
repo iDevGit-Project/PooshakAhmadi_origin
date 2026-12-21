@@ -32,6 +32,15 @@
 			<!--end:menu link-->
 		</div>
 		<!--end:menu item-->
+		@if ((ViewData["PanelNavigation"] as HashSet<string>)?.Contains("UserManagement.ResetSuperAdminPassword") == true)
+		{
+			<div class="menu-item">
+				<a class="menu-link" asp-area="Administrator" asp-controller="UserManagement" asp-action="ResetSuperAdminPassword" asp-route-id="">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">بازنشانی رمز مدیر ارشد</span>
+				</a>
+			</div>
+		}
 	</div>
 	<!--end:Menu sub-->
 </div>

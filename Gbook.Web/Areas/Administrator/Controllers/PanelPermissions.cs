@@ -182,7 +182,8 @@ internal static class PanelPermissions
             or "SiteSettings.Index" or "SiteSettings.UpdateSettings" or "SiteSettings.Shipping"
             or "SiteSettings.SaveShippingMethod" or "SiteSettings.SaveShippingRate"
             or "Admin.PublishUpdate" or "Admin.WithdrawUpdate"
-            or "AdminPermissions.ManagePermissions" or "Warehouse.Index" ||
+            or "AdminPermissions.ManagePermissions" or "UserManagement.ResetSuperAdminPassword"
+            or "Warehouse.Index" or "Warehouse.Create" or "WarehouseInventory.Index" ||
             r.Key.StartsWith("SaleSettings.") ||
             r.Key.StartsWith("Dashboard.") || r.Key.StartsWith("PanelProfile.")).ToArray();
 

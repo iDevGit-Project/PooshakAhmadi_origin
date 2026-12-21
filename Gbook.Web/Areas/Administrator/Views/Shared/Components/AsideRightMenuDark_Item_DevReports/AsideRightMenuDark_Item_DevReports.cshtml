@@ -1,3 +1,5 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService MenuAuthorization
 ﻿<!--begin:Menu item-->
 <div class="menu-item">
 	<!--begin:Menu content-->
@@ -32,6 +34,15 @@
 			<!--end:menu link-->
 		</div>
 		<!--end:menu item-->
+		@if ((await MenuAuthorization.AuthorizeAsync(User, Gbook.Infrastructure.DbTools.Permissions.DeveloperDatabaseManagement.Index)).Succeeded)
+		{
+			<div class="menu-item">
+				<a class="menu-link" asp-area="Administrator" asp-controller="DatabaseManagement" asp-action="Index" asp-route-id="">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">پشتیبان‌گیری دیتابیس</span>
+				</a>
+			</div>
+		}
 	</div>
 	<!--end:Menu sub-->
 </div>
