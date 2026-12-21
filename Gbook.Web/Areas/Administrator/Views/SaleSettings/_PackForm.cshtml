@@ -7,10 +7,10 @@
     <input type="hidden" name="Version" value="@Model.Pack?.Version" />
     <div class="row g-3">
         <label class="col-md-6 form-label">عنوان پک
-            <input name="Title" class="form-control" value="@Model.Pack?.Title" maxlength="200" required />
+            <input name="Title" class="form-control form-control-solid" value="@Model.Pack?.Title" maxlength="200" required />
         </label>
         <label class="col-md-6 form-label">قیمت نهایی هر پک به تومان
-            <input name="Price" class="form-control" inputmode="decimal" dir="ltr" required
+            <input name="Price" class="form-control form-control-solid" inputmode="decimal" dir="ltr" required
                    value="@Model.Pack?.Price.ToString("0.##", CultureInfo.InvariantCulture)" />
         </label>
     </div>
@@ -22,10 +22,10 @@
             {
                 var variant = Model.Variants[index];
                 <tr>
-                    <td><bdi>@variant.Sku</bdi> <span class="text-muted">@variant.Options</span></td>
+                    <td><bdi dir="ltr" class="font-monospace text-break">@variant.Sku</bdi> <span class="text-muted">@variant.Options</span></td>
                     <td>
                         <input type="hidden" name="Quantities[@index].VariantId" value="@variant.Id" />
-                        <input class="form-control" name="Quantities[@index].Quantity" aria-label="تعداد @variant.Sku"
+                        <input class="form-control form-control-solid" name="Quantities[@index].Quantity" aria-label="تعداد @variant.Sku"
                                type="number" min="0" required value="@(Model.Pack?.Quantities.GetValueOrDefault(variant.Id) ?? 0)" />
                     </td>
                 </tr>

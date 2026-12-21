@@ -24,7 +24,7 @@
             else
             {
                 <div class="table-responsive">
-                    <table class="table align-middle table-row-dashed" aria-labelledby="shipping-title">
+                    <table class="table align-middle table-row-dashed min-w-550px" aria-labelledby="shipping-title">
                         <thead>
                             <tr class="text-gray-700 fw-bold"><th scope="col">روش ارسال</th><th scope="col">ترتیب</th><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr>
                         </thead>
@@ -34,7 +34,7 @@
                                 <tr>
                                     <th scope="row">@entry.Name</th>
                                     <td>@Fa(entry.DisplayOrder.ToString())</td>
-                                    <td><span class="badge @(entry.Active ? "badge-light-success" : "badge-light-secondary")">@(entry.Active ? "فعال" : "غیرفعال")</span></td>
+                                    <td><span class="badge @(entry.Active ? "badge-light-success" : "badge-light text-gray-800")">@(entry.Active ? "فعال" : "غیرفعال")</span></td>
                                     <td>
                                         <a asp-action="Shipping" asp-route-methodId="@entry.Id" asp-fragment="shipping-method"
                                            class="btn btn-sm btn-light-primary" aria-current="@(entry.Id == Model.Method.Id ? "true" : null)">مشاهدهٔ روش و تعرفه‌ها</a>
@@ -92,7 +92,7 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table align-middle table-row-dashed" aria-labelledby="shipping-rates-title">
+                        <table class="table align-middle table-row-dashed min-w-550px" aria-labelledby="shipping-rates-title">
                             <thead>
                                 <tr class="text-gray-700 fw-bold">
                                     <th scope="col">محدوده</th><th scope="col">هزینه (تومان)</th><th scope="col">وضعیت</th>
@@ -105,7 +105,7 @@
                                     <tr>
                                         <th scope="row">@entry.Destination</th>
                                         <td>@Money(entry.Amount)</td>
-                                        <td><span class="badge @(entry.Active ? "badge-light-success" : "badge-light-secondary")">@(entry.Active ? "فعال" : "غیرفعال")</span></td>
+                                        <td><span class="badge @(entry.Active ? "badge-light-success" : "badge-light text-gray-800")">@(entry.Active ? "فعال" : "غیرفعال")</span></td>
                                         @if (canSaveRate)
                                         {
                                             <td>

@@ -22,7 +22,7 @@
             </div>
             <label class="form-label">
                 حداقل واحد فیزیکی برای خرید عمده
-                <input class="form-control" type="number" min="1" name="WholesaleMinimum" value="@Model.WholesaleMinimum" />
+                <input class="form-control form-control-solid" type="number" min="1" name="WholesaleMinimum" value="@Model.WholesaleMinimum" />
             </label>
             <p class="text-muted">خالی بگذارید تا خرید عمده برای این محصول غیرفعال شود.</p>
             @if (activeVariants.Length > 0)
@@ -35,11 +35,11 @@
                         {
                             var variant = activeVariants[index];
                             <tr>
-                                <td><bdi>@variant.Sku</bdi> <span class="text-muted">@variant.Options</span></td>
+                                <td><bdi dir="ltr" class="font-monospace text-break">@variant.Sku</bdi> <span class="text-muted">@variant.Options</span></td>
                                 <td>
                                     <input type="hidden" name="Prices[@index].VariantId" value="@variant.Id" />
                                     <input type="hidden" name="Prices[@index].Version" value="@variant.Version" />
-                                    <input class="form-control" type="text" inputmode="decimal" dir="ltr"
+                                    <input class="form-control form-control-solid" type="text" inputmode="decimal" dir="ltr"
                                            name="Prices[@index].Price" aria-label="قیمت عمده @variant.Sku"
                                            value="@variant.WholesalePrice?.ToString("0.##", CultureInfo.InvariantCulture)" />
                                 </td>

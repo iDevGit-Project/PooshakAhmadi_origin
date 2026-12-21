@@ -13,7 +13,7 @@
 <!--begin:menu item-->
 <div class="menu-item">
 	<!--begin:menu link-->
-	<a class="menu-link active" href="/Administrator/" data-loader-text="در حال دریافت بازگشت به پنل مدیریت...">
+	<a class="menu-link @(ViewContext.RouteData.Values["controller"] is "Admin" && ViewContext.RouteData.Values["action"] is "Index" ? "active" : null)" href="/Administrator/" data-loader-text="در حال دریافت بازگشت به پنل مدیریت...">
 		<span class="menu-bullet">
 			<span class="bullet bullet-dot"></span>
 		</span>

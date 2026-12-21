@@ -20,7 +20,7 @@
                     مرجوعی @Fa(entry.Id.ToString()) · @Label(entry.Status)
                     @if (Model.Order is null)
                     {
-                        <bdi dir="ltr">@entry.Order.OrderNumber</bdi>
+                        <bdi dir="ltr" class="font-monospace text-break">@entry.Order.OrderNumber</bdi>
                     }
                 </summary>
                 <div class="d-flex flex-wrap gap-3 mt-4">
@@ -50,7 +50,7 @@
                     }
                     @if (!string.IsNullOrWhiteSpace(entry.RefundReference))
                     {
-                        <p>مرجع استرداد <bdi dir="ltr">@entry.RefundReference</bdi></p>
+                        <p>مرجع استرداد <bdi dir="ltr" class="font-monospace text-break">@entry.RefundReference</bdi></p>
                     }
                     <h3 class="fs-6 fw-bold">تاریخچهٔ پرونده</h3>
                     <ul class="mb-4">

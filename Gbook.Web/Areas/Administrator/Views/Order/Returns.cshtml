@@ -9,7 +9,7 @@
 <div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
     <section class="card card-flush shadow-none" aria-labelledby="order-returns-title">
         <div class="card-header mt-6 align-items-center gap-3">
-            <h1 class="card-title fw-bold fs-3" id="order-returns-title">مرجوعی سفارش @if (order != null) { <bdi dir="ltr">@order.OrderNumber</bdi> }</h1>
+            <h1 class="card-title fw-bold fs-3 flex-wrap gap-2 text-break" id="order-returns-title">مرجوعی سفارش @if (order != null) { <bdi dir="ltr" class="font-monospace text-break">@order.OrderNumber</bdi> }</h1>
             @if (order != null)
             {
                 <div class="card-toolbar gap-2">
@@ -29,13 +29,13 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table align-middle table-row-dashed">
+                        <table class="table align-middle table-row-dashed min-w-550px">
                             <thead><tr class="text-gray-700 fw-bold"><th scope="col">شمارهٔ سفارش</th><th scope="col">تحویل</th><th scope="col">عملیات</th></tr></thead>
                             <tbody>
                                 @foreach (var entry in Model.Orders)
                                 {
                                     <tr>
-                                        <th scope="row"><bdi dir="ltr">@entry.Number</bdi></th>
+                                        <th scope="row"><bdi dir="ltr" class="font-monospace">@entry.Number</bdi></th>
                                         <td>@DateText(entry.DeliveredAt)</td>
                                         <td><a asp-action="Returns" asp-route-id="@entry.Id" asp-route-pageNumber="@Model.Page"
                                                class="btn btn-sm btn-light-primary">بررسی مرجوعی</a></td>
@@ -82,7 +82,7 @@
                         </div>
                     </div>
                     <div class="table-responsive">
-                        <table class="table align-middle table-row-dashed" aria-label="اقلام قابل انتخاب برای مرجوعی">
+                        <table class="table align-middle table-row-dashed min-w-550px" aria-label="اقلام قابل انتخاب برای مرجوعی">
                             <thead>
                                 <tr class="text-gray-700 fw-bold"><th scope="col">قلم سفارش</th><th scope="col">تعداد خرید</th><th scope="col">مبلغ واحد (تومان)</th><th scope="col">تعداد مرجوعی</th></tr>
                             </thead>
@@ -95,7 +95,7 @@
                                     <tr>
                                         <th scope="row">
                                             @item.ProductTitle
-                                            <span class="d-block fw-normal text-gray-600"><bdi dir="ltr">@item.SKU</bdi></span>
+                                            <span class="d-block fw-normal text-gray-600"><bdi dir="ltr" class="font-monospace text-break">@item.SKU</bdi></span>
                                             @if (item.SaleMode == SaleMode.Pack) { <span class="badge badge-light-primary">پک کامل</span> }
                                         </th>
                                         <td>@Fa(item.Quantity.ToString()) · قابل مرجوعی @Fa(remaining.ToString())</td>

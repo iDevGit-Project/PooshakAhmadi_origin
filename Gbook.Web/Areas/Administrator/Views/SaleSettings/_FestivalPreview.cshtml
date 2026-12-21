@@ -51,7 +51,7 @@
         {
             <p class="text-gray-700 mt-5 mb-0">پیش‌نمایش فروش تکی بر اساس قیمت و بهای خرید فعلی.</p>
             <div class="table-responsive mt-6">
-                <table class="table align-middle table-row-dashed" aria-label="پیش‌نمایش قیمت جشنواره به تومان">
+                <table class="table align-middle table-row-dashed min-w-550px" aria-label="پیش‌نمایش قیمت جشنواره به تومان">
                     <thead>
                         <tr class="text-gray-700 fw-bold">
                             <th scope="col">SKU</th>
@@ -64,7 +64,7 @@
                         @foreach (var row in Model.Rows)
                         {
                             <tr>
-                                <th scope="row"><bdi dir="ltr">@row.Sku</bdi></th>
+                                <th scope="row"><bdi dir="ltr" class="font-monospace text-break">@row.Sku</bdi></th>
                                 <td>@(row.CurrentPrice is decimal current ? Money(current) : "—")</td>
                                 <td>@(row.ProposedPrice is decimal proposed ? Money(proposed) : "—")</td>
                                 <td>@row.Status</td>
@@ -86,7 +86,7 @@
         else
         {
             <div class="table-responsive">
-                <table class="table align-middle table-row-dashed" aria-labelledby="festival-schedule-title">
+                <table class="table align-middle table-row-dashed min-w-550px" aria-labelledby="festival-schedule-title">
                     <thead>
                         <tr class="text-gray-700 fw-bold">
                             <th scope="col">درصد</th><th scope="col">شروع</th><th scope="col">پایان</th>
@@ -100,7 +100,7 @@
                                 <td>@Fa(entry.Percentage)٪</td>
                                 <td><bdi dir="ltr">@Fa(entry.StartsAt)</bdi></td>
                                 <td><bdi dir="ltr">@Fa(entry.EndsAt)</bdi></td>
-                                <td><span class="badge @(entry.Enabled ? "badge-light-primary" : "badge-light-secondary")">@entry.Status</span></td>
+                                <td><span class="badge @(entry.Enabled ? "badge-light-primary" : "badge-light text-gray-800")">@entry.Status</span></td>
                                 <td>
                                     <div class="d-flex flex-wrap gap-2">
                                         <a asp-action="Product" asp-route-id="@Model.ProductId" asp-route-festivalId="@entry.Id"

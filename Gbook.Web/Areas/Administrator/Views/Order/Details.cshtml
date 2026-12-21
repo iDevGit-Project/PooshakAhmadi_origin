@@ -14,7 +14,7 @@
     <section class="card card-flush shadow-none" aria-labelledby="order-title">
         <div class="card-header mt-6 align-items-center gap-3">
             <div class="card-title flex-column align-items-start">
-                <h1 id="order-title" class="fw-bold fs-3 mb-1">سفارش <bdi dir="ltr">@Model.OrderNumber</bdi></h1>
+                <h1 id="order-title" class="fw-bold fs-3 mb-1">سفارش <bdi dir="ltr" class="font-monospace text-break">@Model.OrderNumber</bdi></h1>
                 <span class="fs-6 fw-semibold text-gray-600">تاریخ ثبت <bdi dir="ltr">@DateText(Model.OrderDate)</bdi></span>
             </div>
             <div class="card-toolbar gap-2">
@@ -85,7 +85,7 @@
                             <input type="hidden" name="OrderId" value="@Model.OrderId" />
                             <input type="hidden" name="NewStatus" value="@((int)next)" />
                             <input type="hidden" name="ExpectedRowVersion" value="@Convert.ToBase64String(Model.RowVersion!)" />
-                            <p class="fw-semibold text-gray-800">وضعیت سفارش <bdi dir="ltr">@Model.OrderNumber</bdi> از «@Label(Model.Status)» به «@Label(next)» تغییر کند؟</p>
+                            <p class="fw-semibold text-gray-800">وضعیت سفارش <bdi dir="ltr" class="font-monospace text-break">@Model.OrderNumber</bdi> از «@Label(Model.Status)» به «@Label(next)» تغییر کند؟</p>
                             <p class="text-gray-600 fs-7">این تغییر در تاریخچه ثبت می‌شود و بازگشت به مرحلهٔ قبلی از پنل ممکن نیست.</p>
                             @if (isShipping)
                             {
@@ -145,7 +145,7 @@
                                 <tr class="d-flex flex-column gap-3 d-xl-table-row py-5">
                                     <th scope="row" class="py-0 py-xl-5">
                                         <div class="fw-bold text-gray-900">@TextOrDash(item.ProductTitle)</div>
-                                        <div class="fs-7 fw-semibold text-gray-600 mt-1">کد کالا <bdi dir="ltr">@TextOrDash(item.SKU)</bdi></div>
+                                        <div class="fs-7 fw-semibold text-gray-600 mt-1">کد کالا <bdi dir="ltr" class="font-monospace text-break">@TextOrDash(item.SKU)</bdi></div>
                                         <div class="d-flex flex-wrap gap-3 fs-7 text-gray-600">
                                             @if (!string.IsNullOrWhiteSpace(item.ColorTitle))
                                             {
@@ -207,7 +207,7 @@
                         </div>
                         <div class="col-sm-6">
                             <dt class="text-gray-600 mb-2">کد رهگیری</dt>
-                            <dd class="fw-bold mb-0"><bdi dir="ltr">@TextOrDash(Model.TrackingCode)</bdi></dd>
+                            <dd class="fw-bold mb-0"><bdi dir="ltr" class="font-monospace text-break">@TextOrDash(Model.TrackingCode)</bdi></dd>
                         </div>
                         @if (!string.IsNullOrWhiteSpace(Model.ShippingMethodName))
                         {
