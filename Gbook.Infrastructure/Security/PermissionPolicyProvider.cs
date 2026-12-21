@@ -1,4 +1,5 @@
-﻿using Gbook.Infrastructure.DbTools;
+﻿#nullable enable annotations
+using Gbook.Infrastructure.DbTools;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using System;

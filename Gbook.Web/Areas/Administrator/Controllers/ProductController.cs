@@ -920,10 +920,14 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             // ======================================
 
             // مسیر تصویر فعلی محصول در دیتابیس
+#nullable enable annotations
             string? oldImagePath = product.ImageUrl;
+#nullable restore annotations
 
             // مسیر تصویر جدید، در صورت بارگذاری موفق
+#nullable enable annotations
             string? newImagePath = null;
+#nullable restore annotations
 
             try
             {
@@ -1263,7 +1267,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 var deletedCount = deletedProducts.Count();
                 return Json(new { count = deletedCount });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return Json(new { count = 0 });
             }
@@ -1294,7 +1298,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
                 return Json(new { success = true, data = data });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // در صورت نیاز می‌توانید لاگ‌گیری را اینجا اضافه کنید
                 return Json(new { success = false, message = "خطایی در دریافت لیست محصولات رخ داد." });

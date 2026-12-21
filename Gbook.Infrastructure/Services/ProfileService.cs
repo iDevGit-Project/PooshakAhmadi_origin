@@ -1,4 +1,5 @@
-﻿using Gbook.Application.DTOs;
+﻿#nullable enable annotations
+using Gbook.Application.DTOs;
 using Gbook.Application.Interfaces.Services;
 using Gbook.Domain.Entities;
 using Microsoft.AspNetCore.Identity;

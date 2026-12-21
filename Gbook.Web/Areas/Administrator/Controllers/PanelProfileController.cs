@@ -108,7 +108,9 @@ public sealed class PanelProfileController(UserManager<ApplicationUser> users, A
 
         var user = await users.GetUserAsync(User);
         if (user == null || !user.IsActive) return Forbid();
+#nullable enable annotations
         string? filePath = null;
+#nullable restore annotations
         bool saved = false;
         bool created = false;
         try

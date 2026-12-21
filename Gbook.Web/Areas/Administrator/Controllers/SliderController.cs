@@ -173,9 +173,13 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             // 1. Initialize File Operation State
             // ======================================
 
+#nullable enable annotations
             string? oldImageUrl = null;
+#nullable restore annotations
 
+#nullable enable annotations
             string? uploadedImageUrl = null;
+#nullable restore annotations
 
             bool saveStarted = false;
 
@@ -187,7 +191,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 var repository =
                     _unitOfWork.Repository<Slider>();
 
+#nullable enable annotations
                 Slider? sliderToUpdate = null;
+#nullable restore annotations
 
 
                 // ======================================
@@ -343,7 +349,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 // 7. Determine Final Image Path
                 // ======================================
 
+#nullable enable annotations
                 string? finalImageUrl =
+#nullable restore annotations
                     uploadedImageUrl ?? oldImageUrl;
 
                 if (string.IsNullOrWhiteSpace(finalImageUrl))
@@ -367,7 +375,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                 // 8. Normalize Destination URL
                 // ======================================
 
+#nullable enable annotations
                 string? normalizedLinkUrl =
+#nullable restore annotations
                     string.IsNullOrWhiteSpace(model.LinkUrl)
 
                         ? null

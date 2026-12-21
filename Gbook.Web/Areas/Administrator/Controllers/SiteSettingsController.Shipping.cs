@@ -165,7 +165,9 @@ public partial class SiteSettingsController
         return RedirectToAction(nameof(Shipping), new { methodId, rateId });
     }
 
+#nullable enable annotations
     private static bool UseShippingVersion(BaseEntity entity, string? version) =>
+#nullable restore annotations
         entity.RowVersion is { Length: 8 } && Convert.ToBase64String(entity.RowVersion) == version;
 
 }

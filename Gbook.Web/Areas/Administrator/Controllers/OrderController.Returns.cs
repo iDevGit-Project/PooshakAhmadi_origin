@@ -85,7 +85,9 @@ public sealed partial class OrderController
         return RedirectToAction(nameof(Returns), null, new { id }, "return-cases-title");
     }
 
+#nullable enable annotations
     private async Task<IActionResult> OpenReturnsAsync(int id, int pageNumber, int casePage, OrderReturnInput? input, CancellationToken ct)
+#nullable restore annotations
     {
         if (!await CanViewReturnsAsync(ct)) return Forbid();
         const int pageSize = 20;

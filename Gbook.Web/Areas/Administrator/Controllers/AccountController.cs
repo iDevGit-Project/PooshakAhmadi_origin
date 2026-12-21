@@ -158,7 +158,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
         [HttpGet]
         [AllowAnonymous]
+#nullable enable annotations
         public IActionResult LoginWith2fa(bool rememberMe, string? returnUrl = null)
+#nullable restore annotations
         {
             return NotFound();
         }

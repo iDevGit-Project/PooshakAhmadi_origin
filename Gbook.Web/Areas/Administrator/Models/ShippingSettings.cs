@@ -11,7 +11,9 @@ public sealed record ShippingSettingsView(IReadOnlyList<ShippingMethodRow> Metho
 public sealed class ShippingMethodInput
 {
     public int Id { get; set; }
+#nullable enable annotations
     public string? Version { get; set; }
+#nullable restore annotations
 
     [Required, StringLength(120)]
     public string Name { get; set; } = "";
@@ -25,14 +27,20 @@ public sealed class ShippingRateInput
 {
     public int Id { get; set; }
     public int ShippingMethodId { get; set; }
+#nullable enable annotations
     public string? Version { get; set; }
+#nullable restore annotations
     public ShippingRateScope Scope { get; set; }
 
     [StringLength(2)]
+#nullable enable annotations
     public string? ProvinceCode { get; set; }
+#nullable restore annotations
 
     [StringLength(4)]
+#nullable enable annotations
     public string? CityCode { get; set; }
+#nullable restore annotations
 
     [Required, StringLength(16)]
     public string Amount { get; set; } = "";

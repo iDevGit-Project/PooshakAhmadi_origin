@@ -26,7 +26,9 @@ namespace Gbook.Web.Areas.Administrator.Models.Warehouse
 
         [StringLength(2000)]
         [Display(Name = "توضیحات")]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -35,23 +37,31 @@ namespace Gbook.Web.Areas.Administrator.Models.Warehouse
 
         [StringLength(200)]
         [Display(Name = "نام مسئول انبار")]
+#nullable enable annotations
         public string? ManagerName { get; set; }
+#nullable restore annotations
 
 
         [StringLength(20)]
         [Display(Name = "شماره تماس")]
+#nullable enable annotations
         public string? PhoneNumber { get; set; }
+#nullable restore annotations
 
 
         [StringLength(20)]
         [Display(Name = "شماره موبایل")]
+#nullable enable annotations
         public string? MobileNumber { get; set; }
+#nullable restore annotations
 
 
         [StringLength(250)]
         [EmailAddress(ErrorMessage = "آدرس ایمیل معتبر نیست.")]
         [Display(Name = "ایمیل")]
+#nullable enable annotations
         public string? Email { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -66,22 +76,30 @@ namespace Gbook.Web.Areas.Administrator.Models.Warehouse
 
         [StringLength(100)]
         [Display(Name = "استان")]
+#nullable enable annotations
         public string? Province { get; set; }
+#nullable restore annotations
 
 
         [StringLength(100)]
         [Display(Name = "شهر")]
+#nullable enable annotations
         public string? City { get; set; }
+#nullable restore annotations
 
 
         [StringLength(1000)]
         [Display(Name = "آدرس")]
+#nullable enable annotations
         public string? Address { get; set; }
+#nullable restore annotations
 
 
         [StringLength(20)]
         [Display(Name = "کد پستی")]
+#nullable enable annotations
         public string? PostalCode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -154,6 +172,8 @@ namespace Gbook.Web.Areas.Administrator.Models.Warehouse
 
         [StringLength(2000)]
         [Display(Name = "یادداشت داخلی")]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
     }
 }

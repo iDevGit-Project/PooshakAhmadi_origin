@@ -294,7 +294,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
                     _unitOfWork.Repository<Brand>();
 
 
+#nullable enable annotations
                 Brand? existingBrand = null;
+#nullable restore annotations
 
 
                 // ==================================

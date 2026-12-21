@@ -100,7 +100,9 @@ namespace Gbook.Web.Areas.Administrator.Models.Warehouse
         [StringLength(
             2000,
             ErrorMessage = "یادداشت داخلی نمی‌تواند بیشتر از ۲۰۰۰ کاراکتر باشد.")]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

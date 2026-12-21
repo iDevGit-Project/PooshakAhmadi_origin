@@ -28,12 +28,16 @@ namespace Gbook.Web.Areas.Administrator.Models
 
         [Display(Name = "فایل محصول دانلودی")]
         // برای آپلود فایل جدید
+#nullable enable annotations
         public IFormFile? ProductFile { get; set; }
+#nullable restore annotations
         // فیلد آپلود تصویر
         public IFormFile ImageFile { get; set; }
 
         // برای نگهداری آدرس فایل در حالت ویرایش
+#nullable enable annotations
         public string? CurrentFileUrl { get; set; }
+#nullable restore annotations
 
         public decimal? DiscountedPrice { get; set; }
 

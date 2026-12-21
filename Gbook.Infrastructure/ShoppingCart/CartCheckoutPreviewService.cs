@@ -1,4 +1,5 @@
-﻿using PooshakAhmadi.Application.Interfaces;
+﻿#nullable enable annotations
+using PooshakAhmadi.Application.Interfaces;
 using PooshakAhmadi.Application.Inventory.DTOs;
 using PooshakAhmadi.Application.ShoppingCart.DTOs;
 using PooshakAhmadi.Application.ShoppingCart.Interfaces;

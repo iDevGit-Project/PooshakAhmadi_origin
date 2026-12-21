@@ -52,7 +52,9 @@ namespace Gbook.Web.Areas.Administrator.Models.Warehouse
         [StringLength(
             150,
             ErrorMessage = "شماره سند نمی‌تواند بیشتر از ۱۵۰ کاراکتر باشد.")]
+#nullable enable annotations
         public string? ReferenceNumber { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -75,13 +77,17 @@ namespace Gbook.Web.Areas.Administrator.Models.Warehouse
         [StringLength(
             2000,
             ErrorMessage = "شرح خروج کالا نمی‌تواند بیشتر از ۲۰۰۰ کاراکتر باشد.")]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         [Display(Name = "یادداشت داخلی")]
         [StringLength(
             2000,
             ErrorMessage = "یادداشت داخلی نمی‌تواند بیشتر از ۲۰۰۰ کاراکتر باشد.")]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
     }
 }

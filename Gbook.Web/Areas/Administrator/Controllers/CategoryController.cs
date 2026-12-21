@@ -485,7 +485,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             => _context.Categories.IgnoreQueryFilters().AsNoTracking()
                 .AnyAsync(c => c.Id != excludeId && c.Slug.Trim().ToLower() == slug);
 
+#nullable enable annotations
         private Task<bool> NameExistsAsync(string name, int? parentId, int excludeId, List<int>? movingIds = null)
+#nullable restore annotations
         {
             var query = _context.Categories.IgnoreQueryFilters().AsNoTracking().Where(c => c.Id != excludeId);
             if (movingIds != null && movingIds.Count > 0)

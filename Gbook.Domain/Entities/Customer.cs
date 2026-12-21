@@ -33,7 +33,9 @@ namespace PooshakAhmadi.Domain.Entities
 
         public int? UserId { get; set; }
 
+#nullable enable annotations
         public ApplicationUser? User { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -56,7 +58,9 @@ namespace PooshakAhmadi.Domain.Entities
         public DateTime? BirthDate { get; set; }
 
         [MaxLength(10)]
+#nullable enable annotations
         public string? NationalCode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -64,14 +68,20 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? MobileNumber { get; set; }
+#nullable restore annotations
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? PhoneNumber { get; set; }
+#nullable restore annotations
 
         [EmailAddress]
         [MaxLength(250)]
+#nullable enable annotations
         public string? Email { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -79,13 +89,19 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(250)]
+#nullable enable annotations
         public string? CompanyName { get; set; }
+#nullable restore annotations
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? CompanyNationalId { get; set; }
+#nullable restore annotations
 
         [MaxLength(30)]
+#nullable enable annotations
         public string? EconomicCode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -106,7 +122,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(100)]
+#nullable enable annotations
         public string? HolooCustomerCode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -114,7 +132,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

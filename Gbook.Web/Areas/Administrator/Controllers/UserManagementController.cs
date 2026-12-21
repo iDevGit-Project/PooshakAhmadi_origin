@@ -50,7 +50,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
         public async Task<IActionResult> Index(
             int page = 1,
             int pageSize = 20,
+#nullable enable annotations
             string? search = null)
+#nullable restore annotations
         {
             if (page < 1)
                 page = 1;

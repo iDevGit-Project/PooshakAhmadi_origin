@@ -45,7 +45,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
                 return View(viewModel);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // لاگ کردن خطا در صورت وجود سرویس لاگر
                 return StatusCode(500, "خطای داخلی سرور رخ داده است.");
@@ -88,7 +88,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             // مسیر تصویر جدید برای پاک‌سازی
             // در صورت شکست ذخیره‌سازی
 
+#nullable enable annotations
             string? newImagePath = null;
+#nullable restore annotations
 
             try
             {

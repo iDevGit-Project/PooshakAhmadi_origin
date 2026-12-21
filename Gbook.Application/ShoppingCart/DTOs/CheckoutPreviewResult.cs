@@ -1,4 +1,5 @@
-﻿using PooshakAhmadi.Application.Inventory.DTOs;
+﻿#nullable enable annotations
+using PooshakAhmadi.Application.Inventory.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Linq;

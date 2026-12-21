@@ -1,4 +1,5 @@
-﻿using Gbook.Domain.Context;
+﻿#nullable enable annotations
+using Gbook.Domain.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PooshakAhmadi.Application.Interfaces;

@@ -114,7 +114,9 @@ namespace PooshakAhmadi.Domain.Entities
 
 
         [MaxLength(150)]
+#nullable enable annotations
         public string? ReferenceNumber { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -124,7 +126,9 @@ namespace PooshakAhmadi.Domain.Entities
         public int? ReversedTransactionId { get; set; }
 
 
+#nullable enable annotations
         public InventoryTransaction? ReversedTransaction
+#nullable restore annotations
         { get; set; }
 
 
@@ -135,13 +139,17 @@ namespace PooshakAhmadi.Domain.Entities
         public int? PerformedByUserId { get; set; }
 
 
+#nullable enable annotations
         public ApplicationUser? PerformedByUser
+#nullable restore annotations
         { get; set; }
 
 
         // نام کاربر در زمان انجام عملیات
         [MaxLength(250)]
+#nullable enable annotations
         public string? PerformedByUserName { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -177,15 +185,21 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(45)]
+#nullable enable annotations
         public string? IpAddress { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

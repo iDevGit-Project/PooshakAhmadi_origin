@@ -26,7 +26,9 @@ public sealed class SaleSettingsController(ApplicationDbContext db, IInventoryBa
     public Task<IActionResult> Product(int id, int festivalId, CancellationToken ct) =>
         ShowProductAsync(id, festivalId, null, ct);
 
+#nullable enable annotations
     private async Task<IActionResult> ShowProductAsync(int id, int festivalId, FestivalPreviewInput? festival, CancellationToken ct)
+#nullable restore annotations
     {
         var product = await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id && !p.IsDigital, ct);
         if (product == null) return NotFound();
@@ -166,7 +168,9 @@ public sealed class SaleSettingsController(ApplicationDbContext db, IInventoryBa
 
     [HttpGet, Authorize(Roles = CustomerManagers)]
     [DisplayName("مشاهدهٔ صلاحیت خرید عمده")]
+#nullable enable annotations
     public async Task<IActionResult> Customers(string? search, int page = 1, CancellationToken ct = default)
+#nullable restore annotations
     {
         if (!ModelState.IsValid || page < 1 || page > int.MaxValue / 25 || search?.Length > 80) return BadRequest();
         var term = search?.Trim() ?? "";
@@ -184,7 +188,9 @@ public sealed class SaleSettingsController(ApplicationDbContext db, IInventoryBa
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = CustomerManagers)]
     [DisplayName("تأیید یا لغو صلاحیت خرید عمده")]
+#nullable enable annotations
     public async Task<IActionResult> SetWholesaleApproval(int id, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] bool approved, string version, string? search, int page,
+#nullable restore annotations
         CancellationToken ct)
     {
         if (!ModelState.IsValid || page < 1 || search?.Length > 80) return BadRequest();
@@ -309,7 +315,9 @@ public sealed class SaleSettingsController(ApplicationDbContext db, IInventoryBa
             }
 
             var candidate = decimal.Round(price.ListPrice * (1 - percentage / 100m), 2, MidpointRounding.AwayFromZero);
+#nullable enable annotations
             string? blocked = !input.Enabled ? "جشنواره غیرفعال است."
+#nullable restore annotations
                 : price.CostFloor is not >= 0 ? "بهای خرید معتبر در دسترس نیست."
                 : candidate <= 0 || candidate < price.CostFloor ? "قیمت جشنواره از کف مجاز کمتر است."
                 : candidate >= price.FinalPrice ? "قیمت فعلی کمتر یا برابر است."
@@ -348,7 +356,9 @@ public sealed class SaleSettingsController(ApplicationDbContext db, IInventoryBa
         TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"))
             .ToString("yyyy/MM/dd HH:mm", FestivalCulture());
 
+#nullable enable annotations
     private DateTime? ReadFestivalTime(string? text, string field)
+#nullable restore annotations
     {
         var culture = FestivalCulture();
         var iran = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time");
@@ -380,16 +390,22 @@ public sealed class SaleSettingsController(ApplicationDbContext db, IInventoryBa
         return RedirectToAction(action, route);
     }
 
+#nullable enable annotations
     private static string Encode(byte[]? version) => version == null ? "" : Convert.ToBase64String(version);
+#nullable restore annotations
 
+#nullable enable annotations
     private bool UseVersion(Gbook.Domain.Entities.BaseEntity entity, string? version)
+#nullable restore annotations
     {
         if (entity.RowVersion is not { Length: 8 } || Encode(entity.RowVersion) != version) return false;
         db.Entry(entity).Property(x => x.RowVersion).OriginalValue = entity.RowVersion;
         return true;
     }
 
+#nullable enable annotations
     private static bool TryPrice(string? text, out decimal amount)
+#nullable restore annotations
     {
         var normalized = string.Concat((text ?? "").Trim().Select(c => c switch
         {

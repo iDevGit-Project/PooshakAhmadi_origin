@@ -14,10 +14,14 @@ public sealed class OrderReturn : BaseEntity
     public int RequestedByUserId { get; set; }
     public OrderReturnReason Reason { get; set; }
     public OrderReturnStatus Status { get; set; }
+#nullable enable annotations
     public string? Note { get; set; }
+#nullable restore annotations
     public int? ReceivingWarehouseId { get; set; }
     public bool? ReceivedDamaged { get; set; }
+#nullable enable annotations
     public string? RefundReference { get; set; }
+#nullable restore annotations
     public ICollection<OrderReturnItem> Items { get; set; } = new List<OrderReturnItem>();
     public ICollection<OrderReturnHistory> History { get; set; } = new List<OrderReturnHistory>();
 
@@ -46,5 +50,7 @@ public sealed class OrderReturnHistory : BaseEntity
     public OrderReturnStatus? PreviousStatus { get; set; }
     public OrderReturnStatus Status { get; set; }
     public int ActorUserId { get; set; }
+#nullable enable annotations
     public string? Note { get; set; }
+#nullable restore annotations
 }

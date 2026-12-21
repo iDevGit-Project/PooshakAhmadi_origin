@@ -26,7 +26,9 @@ namespace Gbook.Web.Areas.Administrator.Models
         // ======================================
 
         [Display(Name = "تصویر اسلایدر")]
+#nullable enable annotations
         public IFormFile? ImageFile { get; set; }
+#nullable restore annotations
 
 
         // ======================================
@@ -41,7 +43,9 @@ namespace Gbook.Web.Areas.Administrator.Models
         // Never use this value as a trusted file
         // path for deletion or database updates.
 
+#nullable enable annotations
         public string? CurrentImageUrl { get; set; }
+#nullable restore annotations
 
 
         // ======================================
@@ -54,7 +58,9 @@ namespace Gbook.Web.Areas.Administrator.Models
             ErrorMessage = "{0} وارد شده معتبر نیست."
         )]
 
+#nullable enable annotations
         public string? LinkUrl { get; set; }
+#nullable restore annotations
 
 
         // ======================================

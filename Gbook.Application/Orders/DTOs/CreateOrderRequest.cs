@@ -1,4 +1,5 @@
-﻿using PooshakAhmadi.Application.ShoppingCart.DTOs;
+﻿#nullable enable annotations
+using PooshakAhmadi.Application.ShoppingCart.DTOs;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;

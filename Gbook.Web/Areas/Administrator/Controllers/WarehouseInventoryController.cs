@@ -84,7 +84,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Resolve Current User
             // ======================================
 
+#nullable enable annotations
             string? userIdValue = User.FindFirstValue(
+#nullable restore annotations
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(
@@ -103,7 +105,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Normalize Optional Information
             // ======================================
 
+#nullable enable annotations
             string? internalNotes =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.InternalNotes)
                     ? null
                     : model.InternalNotes.Trim();
@@ -310,7 +314,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Resolve Current User
             // ======================================
 
+#nullable enable annotations
             string? userIdValue = User.FindFirstValue(
+#nullable restore annotations
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(
@@ -372,17 +378,23 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Normalize Optional Information
             // ======================================
 
+#nullable enable annotations
             string? referenceNumber =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.ReferenceNumber)
                     ? null
                     : model.ReferenceNumber.Trim();
 
+#nullable enable annotations
             string? description =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.Description)
                     ? null
                     : model.Description.Trim();
 
+#nullable enable annotations
             string? internalNotes =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.InternalNotes)
                     ? null
                     : model.InternalNotes.Trim();
@@ -673,7 +685,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Current User
             // ======================================
 
+#nullable enable annotations
             string? userIdValue = User.FindFirstValue(
+#nullable restore annotations
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(
@@ -733,17 +747,23 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Normalize Optional Values
             // ======================================
 
+#nullable enable annotations
             string? referenceNumber =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.ReferenceNumber)
                     ? null
                     : model.ReferenceNumber.Trim();
 
+#nullable enable annotations
             string? description =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.Description)
                     ? null
                     : model.Description.Trim();
 
+#nullable enable annotations
             string? internalNotes =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.InternalNotes)
                     ? null
                     : model.InternalNotes.Trim();
@@ -976,7 +996,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Resolve Current User
             // ======================================
 
+#nullable enable annotations
             string? userIdValue = User.FindFirstValue(
+#nullable restore annotations
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(
@@ -1038,17 +1060,23 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Normalize Optional Information
             // ======================================
 
+#nullable enable annotations
             string? referenceNumber =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.ReferenceNumber)
                     ? null
                     : model.ReferenceNumber.Trim();
 
+#nullable enable annotations
             string? description =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.Description)
                     ? null
                     : model.Description.Trim();
 
+#nullable enable annotations
             string? internalNotes =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.InternalNotes)
                     ? null
                     : model.InternalNotes.Trim();
@@ -1335,7 +1363,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Resolve Current User
             // ======================================
 
+#nullable enable annotations
             string? userIdValue = User.FindFirstValue(
+#nullable restore annotations
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(
@@ -1403,7 +1433,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Normalize Optional Information
             // ======================================
 
+#nullable enable annotations
             string? referenceNumber =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.ReferenceNumber)
                     ? null
                     : model.ReferenceNumber.Trim();
@@ -1411,7 +1443,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             string description =
                 model.Description.Trim();
 
+#nullable enable annotations
             string? internalNotes =
+#nullable restore annotations
                 string.IsNullOrWhiteSpace(model.InternalNotes)
                     ? null
                     : model.InternalNotes.Trim();

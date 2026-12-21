@@ -26,11 +26,15 @@ namespace PooshakAhmadi.Domain.Entities
 
         public int? ProductVariantId { get; set; }
         public int? SalePackId { get; set; }
+#nullable enable annotations
         public ProductSalePack? SalePack { get; set; }
+#nullable restore annotations
         public PooshakAhmadi.Domain.Enums.SaleMode SaleMode { get; set; } =
             PooshakAhmadi.Domain.Enums.SaleMode.Retail;
 
+#nullable enable annotations
         public ProductVariant? ProductVariant { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

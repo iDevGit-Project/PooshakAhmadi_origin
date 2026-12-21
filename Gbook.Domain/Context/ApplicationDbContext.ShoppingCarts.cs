@@ -245,7 +245,7 @@ namespace Gbook.Domain.Context
                 .IsUnique().HasFilter("[ProductVariantId] IS NOT NULL")
                 .HasDatabaseName("UX_CustomerShoppingCartItems_Cart_Variant_Mode");
 
-                entity.Property(x => x.SaleMode).HasDefaultValue(PooshakAhmadi.Domain.Enums.SaleMode.Retail);
+                entity.Property(x => x.SaleMode).HasDefaultValue(PooshakAhmadi.Domain.Enums.SaleMode.Retail).HasSentinel((PooshakAhmadi.Domain.Enums.SaleMode)0);
                 entity.HasOne(x => x.SalePack).WithMany().HasForeignKey(x => x.SalePackId)
                     .OnDelete(DeleteBehavior.Restrict);
                 entity.HasIndex(x => new { x.CustomerShoppingCartId, x.SalePackId })

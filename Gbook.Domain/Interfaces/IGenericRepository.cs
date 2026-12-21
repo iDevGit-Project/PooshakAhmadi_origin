@@ -15,7 +15,9 @@ namespace Gbook.Domain.Interfaces
         // Read Operations
         // =====================================
 
+#nullable enable annotations
         Task<T?> GetByIdAsync(
+#nullable restore annotations
             int id,
             bool ignoreQueryFilters = false
         );
@@ -34,17 +36,21 @@ namespace Gbook.Domain.Interfaces
         );
 
         Task<IReadOnlyList<T>> FindAsync(
+#nullable enable annotations
             Expression<Func<T, bool>>? predicate = null,
             Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
             string? includeString = null,
+#nullable restore annotations
             bool disableTracking = true,
             bool ignoreQueryFilters = false
         );
 
         Task<IReadOnlyList<T>> FindAsync(
+#nullable enable annotations
             Expression<Func<T, bool>>? predicate = null,
             Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
             List<Expression<Func<T, object>>>? includes = null,
+#nullable restore annotations
             bool disableTracking = true,
             bool ignoreQueryFilters = false
         );

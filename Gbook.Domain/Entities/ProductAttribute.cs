@@ -28,7 +28,9 @@ namespace PooshakAhmadi.Domain.Entities
 
         // توضیحات ویژگی
         [MaxLength(1000)]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

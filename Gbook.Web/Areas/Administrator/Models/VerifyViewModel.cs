@@ -9,7 +9,9 @@ namespace Gbook.Web.Areas.Administrator.Models
         [Display(Name = "کد تایید")]
         public string Code { get; set; } = string.Empty;
 
+#nullable enable annotations
         public string? ReturnUrl { get; set; }
+#nullable restore annotations
 
         public bool RememberMe { get; set; }
     }

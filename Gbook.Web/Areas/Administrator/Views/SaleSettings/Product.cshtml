@@ -62,7 +62,7 @@
         {
             <details class="border rounded p-4 mb-4">
                 <summary>تعریف پک جدید</summary>
-                <partial name="_PackForm" model="(Model.Id, activeVariants, (Gbook.Web.Areas.Administrator.Models.SalePackView?)null)" />
+                <partial name="_PackForm" model="(Model.Id, activeVariants, (Gbook.Web.Areas.Administrator.Models.SalePackView)null)" />
             </details>
         }
         else
@@ -79,7 +79,7 @@
                     {
                         <p class="text-warning mt-3">پک اجزای غیرفعال یا حذف‌شده دارد. با ذخیره، فقط اجزای فعال انتخاب‌شده جایگزین می‌شوند.</p>
                     }
-                    <partial name="_PackForm" model="(Model.Id, activeVariants, (Gbook.Web.Areas.Administrator.Models.SalePackView?)pack)" />
+                    <partial name="_PackForm" model="(Model.Id, activeVariants, (Gbook.Web.Areas.Administrator.Models.SalePackView)pack)" />
                 }
                 @if (pack.Active)
                 {

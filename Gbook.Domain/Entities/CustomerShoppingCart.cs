@@ -18,7 +18,9 @@ namespace PooshakAhmadi.Domain.Entities
 
         public int? CustomerId { get; set; }
 
+#nullable enable annotations
         public Customer? Customer { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -26,7 +28,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(64)]
+#nullable enable annotations
         public string? GuestTokenHash { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

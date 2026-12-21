@@ -39,7 +39,9 @@ namespace PooshakAhmadi.Domain.Entities
         public int? ChangedByUserId { get; set; }
 
         [MaxLength(200)]
+#nullable enable annotations
         public string? ChangedByUserName { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -47,7 +49,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(1000)]
+#nullable enable annotations
         public string? Reason { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

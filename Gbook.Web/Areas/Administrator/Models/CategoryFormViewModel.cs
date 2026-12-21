@@ -24,7 +24,9 @@ namespace Gbook.Web.Areas.Administrator.Models
         public int? ParentCategoryId { get; set; }
 
         [ValidateNever]
+#nullable enable annotations
         public IEnumerable<SelectListItem>? AvailableParentCategories { get; set; }
+#nullable restore annotations
 
         [Display(Name = "وضعیت فعالیت")]
         public bool IsActive { get; set; } = true;

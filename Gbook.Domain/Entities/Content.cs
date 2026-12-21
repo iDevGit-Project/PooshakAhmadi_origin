@@ -12,7 +12,7 @@ namespace Gbook.Domain.Entities
         public string ImageUrl { get; set; }
         public string LinkUrl { get; set; }
         public int SortOrder { get; set; }
-        public bool IsActive { get; set; }
+        public new bool IsActive { get; set; }
     }
 
     public class Banner : BaseEntity
@@ -20,7 +20,7 @@ namespace Gbook.Domain.Entities
         public string ImageUrl { get; set; }
         public string LinkUrl { get; set; }
         public string Position { get; set; } // مشخص می‌کند بنر در کجای صفحه نمایش داده شود
-        public bool IsActive { get; set; }
+        public new bool IsActive { get; set; }
     }
 
     public class BlogPost : BaseEntity

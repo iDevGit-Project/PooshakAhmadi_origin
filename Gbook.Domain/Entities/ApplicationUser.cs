@@ -14,12 +14,18 @@ namespace Gbook.Domain.Entities
         public string LastName { get; set; }
         public bool IsActive { get; set; }
         public DateTime RegisterDate { get; set; } = DateTime.Now;
+#nullable enable annotations
         public string? RefreshToken { get; set; }
+#nullable restore annotations
         public DateTime? RefreshTokenExpiryTime { get; set; }
+#nullable enable annotations
         public string? TwoFactorCode { get; set; }
+#nullable restore annotations
         public DateTime? TwoFactorCodeExpiry { get; set; }
         // --- فیلد اضافه‌شده برای تصویر پروفایل ---
+#nullable enable annotations
         public string? ProfileImage { get; set; }
+#nullable restore annotations
 
         // روابط
         public ICollection<RefreshToken> RefreshTokens { get; set; }

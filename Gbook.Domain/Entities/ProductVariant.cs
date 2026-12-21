@@ -35,7 +35,9 @@ namespace PooshakAhmadi.Domain.Entities
 
         // بارکد کالا
         [MaxLength(100)]
+#nullable enable annotations
         public string? Barcode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

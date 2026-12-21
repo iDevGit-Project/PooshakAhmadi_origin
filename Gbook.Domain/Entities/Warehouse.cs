@@ -27,7 +27,9 @@ namespace PooshakAhmadi.Domain.Entities
 
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         public WarehouseType WarehouseType { get; set; }
@@ -39,20 +41,28 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(200)]
+#nullable enable annotations
         public string? ManagerName { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? PhoneNumber { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? MobileNumber { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(250)]
         [EmailAddress]
+#nullable enable annotations
         public string? Email { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -64,19 +74,27 @@ namespace PooshakAhmadi.Domain.Entities
 
 
         [MaxLength(100)]
+#nullable enable annotations
         public string? Province { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(100)]
+#nullable enable annotations
         public string? City { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(1000)]
+#nullable enable annotations
         public string? Address { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? PostalCode { get; set; }
+#nullable restore annotations
 
 
         [Column(TypeName = "decimal(9,6)")]
@@ -180,7 +198,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         public DateTime? OpeningDate { get; set; }

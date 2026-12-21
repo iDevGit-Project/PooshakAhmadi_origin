@@ -19,6 +19,8 @@ namespace Gbook.Domain.Entities
         public string Description { get; set; }
 
         [Display(Name = "قطعه کد (Snippet)")]
+#nullable enable annotations
         public string? CodeSnippet { get; set; } // Nullable است تا اگر فقط توضیح بود خطا ندهد
+#nullable restore annotations
     }
 }

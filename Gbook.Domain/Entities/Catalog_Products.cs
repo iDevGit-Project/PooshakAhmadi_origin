@@ -35,7 +35,9 @@ namespace Gbook.Domain.Entities
 
         // توضیحات دسته‌بندی
         [MaxLength(2000)]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -44,12 +46,16 @@ namespace Gbook.Domain.Entities
 
         // نام آیکون - ویژگی موجود در Gbook
         [MaxLength(150)]
+#nullable enable annotations
         public string? IconName { get; set; }
+#nullable restore annotations
 
 
         // تصویر دسته‌بندی
         [MaxLength(500)]
+#nullable enable annotations
         public string? ImageUrl { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -80,7 +86,9 @@ namespace Gbook.Domain.Entities
 
 
         // دسته‌بندی والد
+#nullable enable annotations
         public Category? ParentCategory { get; set; }
+#nullable restore annotations
 
 
         // زیردسته‌ها
@@ -109,12 +117,16 @@ namespace Gbook.Domain.Entities
 
         // آدرس مناسب سئو
         [MaxLength(250)]
+#nullable enable annotations
         public string? Slug { get; set; }
+#nullable restore annotations
 
 
         // توضیحات برند
         [MaxLength(2000)]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -123,7 +135,9 @@ namespace Gbook.Domain.Entities
 
         // لوگوی برند
         [MaxLength(500)]
+#nullable enable annotations
         public string? LogoUrl { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -179,7 +193,9 @@ namespace Gbook.Domain.Entities
 
         // کد اصلی محصول
         [MaxLength(100)]
+#nullable enable annotations
         public string? ProductCode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -237,15 +253,21 @@ namespace Gbook.Domain.Entities
         // ==========================================
 
         [MaxLength(200)]
+#nullable enable annotations
         public string? MetaTitle { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(320)]
+#nullable enable annotations
         public string? MetaDescription { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(500)]
+#nullable enable annotations
         public string? MetaKeywords { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -259,7 +281,9 @@ namespace Gbook.Domain.Entities
         public bool IsDigital { get; set; } = false;
 
 
+#nullable enable annotations
         public string? FileUrl { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -286,7 +310,9 @@ namespace Gbook.Domain.Entities
         // Special Offer
         // ==========================================
 
+#nullable enable annotations
         public SpecialOffer? SpecialOffer { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -383,7 +409,9 @@ namespace Gbook.Domain.Entities
         // در صورت تمایل به ذخیره سایز فایل برای نمایش در دیتاتیبل
         [Display(Name = "حجم فایل")]
         [MaxLength(50)]
+#nullable enable annotations
         public string? FileSize { get; set; }
+#nullable restore annotations
         public Product Product { get; set; }
     }
 

@@ -1,4 +1,5 @@
-﻿using Gbook.Application.DTOs;
+﻿#nullable enable annotations
+using Gbook.Application.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Linq;

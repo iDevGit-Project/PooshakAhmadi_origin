@@ -368,8 +368,10 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
         // Normalize Optional Text
         // ==========================================
 
+#nullable enable annotations
         private static string? NormalizeOptional(
             string? value)
+#nullable restore annotations
         {
             return string.IsNullOrWhiteSpace(value)
                 ? null
@@ -400,7 +402,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             // Resolve Current User
             // ======================================
 
+#nullable enable annotations
             string? userIdValue = User.FindFirstValue(
+#nullable restore annotations
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdValue, out int actorUserId) ||

@@ -1,4 +1,5 @@
-﻿using Gbook.Domain.Context;
+﻿#nullable enable annotations
+using Gbook.Domain.Context;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using PooshakAhmadi.Application.Orders.DTOs;

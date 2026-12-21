@@ -1,3 +1,4 @@
+#nullable enable annotations
 using PooshakAhmadi.Domain.Enums;
 
 namespace PooshakAhmadi.Application.Orders.DTOs;

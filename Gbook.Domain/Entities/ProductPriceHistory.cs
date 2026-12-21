@@ -30,7 +30,9 @@ namespace PooshakAhmadi.Domain.Entities
         public int? WarehouseInventoryId { get; set; }
 
 
+#nullable enable annotations
         public WarehouseInventory? WarehouseInventory
+#nullable restore annotations
         { get; set; }
 
 
@@ -110,10 +112,14 @@ namespace PooshakAhmadi.Domain.Entities
 
         // Automatic markdown: مستقل از قیمت پایه و تخفیف دستی.
         public int? AutomaticDiscountRuleId { get; set; }
+#nullable enable annotations
         public AutomaticDiscountRule? AutomaticDiscountRule { get; set; }
+#nullable restore annotations
 
         [MaxLength(200)]
+#nullable enable annotations
         public string? AutomaticDiscountRuleTitle { get; set; }
+#nullable restore annotations
         public decimal? OldAutomaticPrice { get; set; }
         public decimal? NewAutomaticPrice { get; set; }
         public decimal? OldResolvedPrice { get; set; }
@@ -139,12 +145,16 @@ namespace PooshakAhmadi.Domain.Entities
         public int? ChangedByUserId { get; set; }
 
 
+#nullable enable annotations
         public ApplicationUser? ChangedByUser
+#nullable restore annotations
         { get; set; }
 
 
         [MaxLength(250)]
+#nullable enable annotations
         public string? ChangedByUserName { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -168,11 +178,15 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(50)]
+#nullable enable annotations
         public string? WarehouseCode { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(200)]
+#nullable enable annotations
         public string? WarehouseTitle { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -180,15 +194,21 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? Reason { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(45)]
+#nullable enable annotations
         public string? IpAddress { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

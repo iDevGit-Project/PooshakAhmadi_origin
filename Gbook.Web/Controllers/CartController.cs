@@ -108,7 +108,9 @@ public sealed class CartController(IShoppingCartService carts, ICartCheckoutPrev
         if (!ModelState.IsValid) return View(nameof(Checkout), await PrepareAsync(input, ct));
         if (string.IsNullOrWhiteSpace(input.Ticket)) return await ReconfirmAsync(input, ct);
 
+#nullable enable annotations
         ShopCheckoutTicket? ticket;
+#nullable restore annotations
         try { ticket = JsonSerializer.Deserialize<ShopCheckoutTicket>(TicketProtector.Unprotect(input.Ticket)); }
         catch (Exception ex) when (ex is CryptographicException or JsonException)
         {

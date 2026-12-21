@@ -13,7 +13,7 @@ public partial class ApplicationDbContext
     {
         builder.Entity<Product>().Property(x => x.RetailSaleEnabled).HasDefaultValue(true);
         builder.Entity<ProductVariant>().Property(x => x.WholesaleUnitPrice).HasPrecision(18, 2);
-        builder.Entity<OrderItem>().Property(x => x.SaleMode).HasDefaultValue(SaleMode.Retail);
+        builder.Entity<OrderItem>().Property(x => x.SaleMode).HasDefaultValue(SaleMode.Retail).HasSentinel((SaleMode)0);
         builder.Entity<OrderItem>().Property(x => x.PackTitle).HasMaxLength(200);
         builder.Entity<ProductSalePack>(pack =>
         {
@@ -28,7 +28,7 @@ public partial class ApplicationDbContext
             component.ToTable("ProductSalePackComponents", t =>
                 t.HasCheckConstraint("CK_ProductSalePackComponents_Quantity", "[Quantity] > 0"));
             component.HasKey(x => new { x.ProductSalePackId, x.ProductVariantId });
-            component.HasOne(x => x.ProductVariant).WithMany().HasForeignKey(x => x.ProductVariantId)
+            component.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.ProductVariantId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<OrderItemComponent>(component =>

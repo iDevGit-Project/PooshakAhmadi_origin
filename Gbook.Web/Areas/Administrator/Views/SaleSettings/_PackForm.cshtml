@@ -1,6 +1,6 @@
 @using System.Globalization
 @using Gbook.Web.Areas.Administrator.Models
-@model (int ProductId, SaleVariantView[] Variants, SalePackView? Pack)
+@model (int ProductId, SaleVariantView[] Variants, SalePackView Pack)
 <form asp-action="SavePack" method="post" class="mt-4">
     <input type="hidden" name="ProductId" value="@Model.ProductId" />
     <input type="hidden" name="Id" value="@(Model.Pack?.Id ?? 0)" />

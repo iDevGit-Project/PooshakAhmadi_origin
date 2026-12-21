@@ -39,7 +39,9 @@ namespace Gbook.Domain.Entities
 
         public int? CustomerId { get; set; }
 
+#nullable enable annotations
         public Customer? Customer { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -48,7 +50,9 @@ namespace Gbook.Domain.Entities
 
         public int? UserId { get; set; }
 
+#nullable enable annotations
         public ApplicationUser? User { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -57,7 +61,9 @@ namespace Gbook.Domain.Entities
 
         public int? CustomerShoppingCartId { get; set; }
 
+#nullable enable annotations
         public CustomerShoppingCart? CustomerShoppingCart
+#nullable restore annotations
         { get; set; }
 
 
@@ -67,7 +73,9 @@ namespace Gbook.Domain.Entities
 
         public int? WarehouseId { get; set; }
 
+#nullable enable annotations
         public Warehouse? Warehouse { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -158,7 +166,9 @@ namespace Gbook.Domain.Entities
             = string.Empty;
 
         [MaxLength(10)]
+#nullable enable annotations
         public string? ShippingPostalCode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -166,10 +176,14 @@ namespace Gbook.Domain.Entities
         // ==========================================
 
         [MaxLength(100)]
+#nullable enable annotations
         public string? TrackingCode { get; set; }
+#nullable restore annotations
 
         [MaxLength(120)]
+#nullable enable annotations
         public string? ShippingMethodName { get; set; }
+#nullable restore annotations
 
         public DateTime? ShippedAt { get; set; }
 
@@ -183,7 +197,9 @@ namespace Gbook.Domain.Entities
         public DateTime? CancelledAt { get; set; }
 
         [MaxLength(1000)]
+#nullable enable annotations
         public string? CancellationReason { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -191,10 +207,14 @@ namespace Gbook.Domain.Entities
         // ==========================================
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? CustomerNote { get; set; }
+#nullable restore annotations
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -229,7 +249,9 @@ namespace Gbook.Domain.Entities
     public class OrderItem : BaseEntity
     {
         public SaleMode SaleMode { get; set; } = SaleMode.Retail;
+#nullable enable annotations
         public string? PackTitle { get; set; }
+#nullable restore annotations
         public ICollection<OrderItemComponent> Components { get; set; } = new List<OrderItemComponent>();
 
         // ==========================================
@@ -256,7 +278,9 @@ namespace Gbook.Domain.Entities
 
         public int? ProductVariantId { get; set; }
 
+#nullable enable annotations
         public ProductVariant? ProductVariant { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -273,10 +297,14 @@ namespace Gbook.Domain.Entities
             = string.Empty;
 
         [MaxLength(100)]
+#nullable enable annotations
         public string? ColorTitle { get; set; }
+#nullable restore annotations
 
         [MaxLength(100)]
+#nullable enable annotations
         public string? SizeTitle { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -322,6 +350,8 @@ namespace Gbook.Domain.Entities
         // ==========================================
 
         [MaxLength(500)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
     }
 }

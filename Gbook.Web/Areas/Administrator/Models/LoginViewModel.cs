@@ -14,12 +14,16 @@ namespace Gbook.Web.Areas.Administrator.Models
             256,
             ErrorMessage = "نام کاربری نمی‌تواند بیشتر از ۲۵۶ کاراکتر باشد.")]
         [Display(Name = "نام کاربری")]
+#nullable enable annotations
         public string? Username { get; set; }
+#nullable restore annotations
 
         [Required(ErrorMessage = "لطفاً رمز عبور خود را وارد کنید.")]
         [DataType(DataType.Password)]
         [Display(Name = "رمز عبور")]
+#nullable enable annotations
         public string? Password { get; set; }
+#nullable restore annotations
 
         [Display(Name = "مرا به خاطر بسپار")]
         public bool RememberMe { get; set; }
@@ -39,10 +43,14 @@ namespace Gbook.Web.Areas.Administrator.Models
             MinimumLength = 6)]
         [DataType(DataType.Text)]
         [Display(Name = "کد تأیید")]
+#nullable enable annotations
         public string? TwoFactorCode { get; set; }
+#nullable restore annotations
 
         public bool RememberMe { get; set; }
 
+#nullable enable annotations
         public string? ReturnUrl { get; set; }
+#nullable restore annotations
     }
 }

@@ -34,7 +34,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var order = await db.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
+                .AsSingleQuery().Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleOrDefaultAsync(
                     x => x.Id == orderId,
                     ct);
@@ -97,7 +97,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                 {
                     var trackedOrder =
                         await writeDb.Orders
-                            .Include(x => x.OrderItems).ThenInclude(item => item.Components)
+                            .AsSingleQuery().Include(x => x.OrderItems).ThenInclude(item => item.Components)
                             .SingleAsync(
                                 x => x.Id == orderId,
                                 token);
@@ -142,7 +142,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var updatedOrder = await readDb.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
+                .AsSingleQuery().Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleAsync(
                     x => x.Id == orderId,
                     ct);

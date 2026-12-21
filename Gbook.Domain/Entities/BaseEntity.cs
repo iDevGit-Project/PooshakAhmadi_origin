@@ -28,7 +28,9 @@ namespace Gbook.Domain.Entities
         public DateTime? DeletedAt { get; set; }
 
         // کنترل تغییرات هم‌زمان
+#nullable enable annotations
         public byte[]? RowVersion { get; set; }
+#nullable restore annotations
 
         /*
          * سازگاری با کدهای قدیمی Gbook

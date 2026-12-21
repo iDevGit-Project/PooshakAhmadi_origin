@@ -37,7 +37,9 @@ namespace PooshakAhmadi.Domain.Entities
 
         // توضیحات
         [MaxLength(1000)]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -49,12 +51,16 @@ namespace PooshakAhmadi.Domain.Entities
         [RegularExpression(
             @"^#[0-9A-Fa-f]{6}$",
             ErrorMessage = "کد رنگ وارد شده معتبر نیست")]
+#nullable enable annotations
         public string? HexColor { get; set; }
+#nullable restore annotations
 
 
         // تصویر نمونه ویژگی
         [MaxLength(500)]
+#nullable enable annotations
         public string? ImageUrl { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

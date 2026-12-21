@@ -51,7 +51,9 @@ namespace PooshakAhmadi.Domain.Entities
         public int? LastUpdatedByUserId { get; set; }
 
 
+#nullable enable annotations
         public ApplicationUser? LastUpdatedByUser
+#nullable restore annotations
         { get; set; }
 
 
@@ -60,7 +62,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

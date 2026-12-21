@@ -92,32 +92,44 @@ namespace PooshakAhmadi.Domain.Entities
 
         // بخش انبار
         [MaxLength(100)]
+#nullable enable annotations
         public string? ZoneCode { get; set; }
+#nullable restore annotations
 
 
         // شماره راهرو
         [MaxLength(100)]
+#nullable enable annotations
         public string? AisleCode { get; set; }
+#nullable restore annotations
 
 
         // شماره قفسه
         [MaxLength(100)]
+#nullable enable annotations
         public string? RackCode { get; set; }
+#nullable restore annotations
 
 
         // شماره طبقه
         [MaxLength(100)]
+#nullable enable annotations
         public string? ShelfCode { get; set; }
+#nullable restore annotations
 
 
         // شماره محفظه
         [MaxLength(100)]
+#nullable enable annotations
         public string? BinCode { get; set; }
+#nullable restore annotations
 
 
         // توضیحات محل نگهداری
         [MaxLength(500)]
+#nullable enable annotations
         public string? StorageLocationDescription { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -169,7 +181,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -244,7 +258,9 @@ namespace PooshakAhmadi.Domain.Entities
         // Warehouse Price Relation
         // ==========================================
 
+#nullable enable annotations
         public WarehouseProductPrice? WarehouseProductPrice
+#nullable restore annotations
         { get; set; }
 
 

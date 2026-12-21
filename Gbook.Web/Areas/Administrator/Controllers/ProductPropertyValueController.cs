@@ -174,7 +174,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 
         private JsonResult Failure(string message) => Json(new { success = false, message });
 
+#nullable enable annotations
         private static string? ValidateFeature(string title, string value)
+#nullable restore annotations
         {
             if (string.IsNullOrWhiteSpace(NormalizeFeatureTitle(title)) || string.IsNullOrWhiteSpace(value))
                 return "عنوان و مقدار ویژگی الزامی هستند.";
@@ -183,7 +185,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             return null;
         }
 
+#nullable enable annotations
         private static string NormalizeFeatureTitle(string? title)
+#nullable restore annotations
         {
             var normalized = (title ?? string.Empty).Replace(":", string.Empty).Replace("：", string.Empty)
                 .Replace("ي", "ی").Replace("ك", "ک");

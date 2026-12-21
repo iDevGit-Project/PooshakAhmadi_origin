@@ -78,7 +78,9 @@ namespace PooshakAhmadi.Domain.Entities
             = string.Empty;
 
         [MaxLength(100)]
+#nullable enable annotations
         public string? District { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -91,16 +93,24 @@ namespace PooshakAhmadi.Domain.Entities
             = string.Empty;
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? BuildingNumber { get; set; }
+#nullable restore annotations
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? UnitNumber { get; set; }
+#nullable restore annotations
 
         [MaxLength(20)]
+#nullable enable annotations
         public string? Floor { get; set; }
+#nullable restore annotations
 
         [MaxLength(10)]
+#nullable enable annotations
         public string? PostalCode { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -117,7 +127,9 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(500)]
+#nullable enable annotations
         public string? DeliveryInstructions { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

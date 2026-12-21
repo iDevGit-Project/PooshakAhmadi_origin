@@ -65,7 +65,9 @@ namespace Gbook.Web.Areas.Administrator.Controllers
             HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
 
             // Bound the stream lifetime so reconnects also renew the authentication check.
+#nullable enable annotations
             string? previous = null;
+#nullable restore annotations
             try
             {
                 using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));

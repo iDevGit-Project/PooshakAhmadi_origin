@@ -1,4 +1,5 @@
-﻿using PooshakAhmadi.Domain.Enums;
+﻿#nullable enable annotations
+using PooshakAhmadi.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;

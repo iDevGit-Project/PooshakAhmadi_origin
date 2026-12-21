@@ -1,4 +1,5 @@
-﻿using Gbook.Domain.Context;
+﻿#nullable enable annotations
+using Gbook.Domain.Context;
 using Gbook.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,7 +37,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var order = await db.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
+                .AsSingleQuery().Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleOrDefaultAsync(
                     x => x.Id == orderId,
                     cancellationToken);
@@ -84,7 +85,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
             var order = await db.Orders
                 .AsNoTracking()
-                .Include(x => x.OrderItems).ThenInclude(item => item.Components)
+                .AsSingleQuery().Include(x => x.OrderItems).ThenInclude(item => item.Components)
                 .SingleOrDefaultAsync(
                     x => x.OrderNumber == orderNumber,
                     cancellationToken);

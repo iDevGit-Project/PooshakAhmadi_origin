@@ -11,13 +11,17 @@ namespace Gbook.Web.Areas.Administrator.Models
 
         [Display(Name = "کلمه عبور")]
         [DataType(DataType.Password)]
+#nullable enable annotations
         public string? Password { get; set; }
+#nullable restore annotations
 
         [Display(Name = "مرا به خاطر بسپار")]
         public bool RememberMe { get; set; }
 
         // فیلدهای کمکی برای ارتباط بین فرم‌ها
         public int UserId { get; set; }
+#nullable enable annotations
         public string? Code { get; set; }
+#nullable restore annotations
     }
 }

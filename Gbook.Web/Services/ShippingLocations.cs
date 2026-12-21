@@ -9,7 +9,9 @@ internal static class ShippingLocations
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     internal static (ShippingProvince Province, ShippingCity City)? Find(
+#nullable enable annotations
         ShippingGeography geography, string? key)
+#nullable restore annotations
     {
         if (key is not { Length: > 0 and <= 7 }) return null;
         var codes = key.Split(':');

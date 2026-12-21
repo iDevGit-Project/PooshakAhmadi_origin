@@ -54,7 +54,9 @@ namespace PooshakAhmadi.Domain.Entities
 
 
         [MaxLength(150)]
+#nullable enable annotations
         public string? ReferenceNumber { get; set; }
+#nullable restore annotations
 
 
         // ==========================================
@@ -107,7 +109,9 @@ namespace PooshakAhmadi.Domain.Entities
         public int? ReservedByUserId { get; set; }
 
 
+#nullable enable annotations
         public ApplicationUser? ReservedByUser
+#nullable restore annotations
         { get; set; }
 
 
@@ -132,15 +136,21 @@ namespace PooshakAhmadi.Domain.Entities
         // ==========================================
 
         [MaxLength(1000)]
+#nullable enable annotations
         public string? Description { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(1000)]
+#nullable enable annotations
         public string? CompletionReason { get; set; }
+#nullable restore annotations
 
 
         [MaxLength(2000)]
+#nullable enable annotations
         public string? InternalNotes { get; set; }
+#nullable restore annotations
 
 
         // ==========================================

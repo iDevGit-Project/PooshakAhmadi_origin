@@ -521,10 +521,14 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
             int productId,
             int variantId,
             Guid operationId,
+#nullable enable annotations
             string? rowVersion,
+#nullable restore annotations
             decimal price,
             decimal? discountedPrice,
+#nullable enable annotations
             string? reason,
+#nullable restore annotations
             CancellationToken ct)
         {
             IActionResult Back() => RedirectToAction(
@@ -786,7 +790,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+#nullable enable annotations
         public async Task<IActionResult> SetDefaultVariant(int productId, int variantId, string? rowVersion, CancellationToken ct)
+#nullable restore annotations
         {
             IActionResult Back() => RedirectToAction(
                 nameof(Index),
@@ -1155,7 +1161,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+#nullable enable annotations
         public async Task<IActionResult> ToggleVariantStatus(int productId, int variantId, string? rowVersion, CancellationToken ct)
+#nullable restore annotations
         {
             IActionResult Back() => RedirectToAction(
                 nameof(Index),
@@ -1587,7 +1595,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+#nullable enable annotations
         public async Task<IActionResult> DeleteVariant(int productId, int variantId, string? rowVersion, CancellationToken ct)
+#nullable restore annotations
         {
             IActionResult Back() => RedirectToAction(
                 nameof(Index),
@@ -1906,7 +1916,9 @@ namespace PooshakAhmadi.Web.Areas.Administrator.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+#nullable enable annotations
         public async Task<IActionResult> RestoreVariant(int productId, int variantId, string? rowVersion, CancellationToken ct)
+#nullable restore annotations
         {
             IActionResult Back() => RedirectToAction(
                 nameof(Index),
