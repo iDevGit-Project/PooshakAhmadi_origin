@@ -19,3 +19,31 @@
 
 ## وضعیت‌ها
 Confirmed and Completed = تأیید کاربر در محدوده مشخص؛ نه تأیید همه شرایط مرزی. Implemented but Not Verified = پیاده‌سازی گزارش/مشاهده شده ولی تست ندارد. Code Provided but Not Confirmed = فقط سورس/بسته تحویل شده. In Progress / Planned / Blocked / Rejected / Unknown به معنی دقیق خود. درصد کل پروژه بدون معیار اندازه‌گیری اعلام نشود.
+
+# CODEX-ECO v1.0
+
+When CODEX-ECO is requested:
+
+- Implement only the requested task.
+- Inspect only relevant files and dependencies.
+- Use targeted file and symbol searches.
+- Avoid full repository scans unless necessary.
+- Reuse existing architecture, services and components.
+- Keep changes minimal and production-ready.
+- Do not refactor unrelated code.
+- Do not rewrite entire files unnecessarily.
+- Avoid speculative fixes and repeated attempts.
+- Do not use parallel agents unless requested.
+- Run focused builds and relevant tests.
+- Preserve security and data integrity.
+- Preserve Persian RTL and existing UI conventions.
+- Never overwrite unrelated user changes.
+- Do not update packages, modify database schemas,
+  commit or push without approval.
+- Never expose secrets or connection credentials.
+- Return only:
+  1. Changes
+  2. Modified files
+  3. Validation results
+  4. Remaining issues
+- Stop when acceptance criteria are satisfied.
