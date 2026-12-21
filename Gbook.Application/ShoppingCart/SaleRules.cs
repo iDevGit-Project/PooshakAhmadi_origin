@@ -95,7 +95,7 @@ public static class SaleRules
     {
         if (!TryGetSku(skus, line.SelectionId, out var sku)) return null;
 
-        var price = sku.Pricing.FinalPrice;
+        var price = sku.Pricing.RetailFinalPrice;
         if (wholesale)
         {
             if (sku.WholesaleMinimum is not > 0 || sku.WholesalePrice is not decimal configuredPrice ||

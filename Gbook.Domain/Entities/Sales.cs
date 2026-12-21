@@ -168,6 +168,9 @@ namespace Gbook.Domain.Entities
         [MaxLength(100)]
         public string? TrackingCode { get; set; }
 
+        [MaxLength(120)]
+        public string? ShippingMethodName { get; set; }
+
         public DateTime? ShippedAt { get; set; }
 
         public DateTime? DeliveredAt { get; set; }

@@ -1,53 +1,131 @@
+@using System.Globalization
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
 @model Gbook.Web.Areas.Administrator.Models.CustomerSalesView
 @{
     ViewData["Title"] = "صلاحیت خرید عمده";
     var canChange = ViewData["PanelNavigation"] is HashSet<string> allowed && allowed.Contains("SaleSettings.SetWholesaleApproval");
+    var pageText = Fa(Model.Page.ToString(CultureInfo.InvariantCulture));
 }
-<div class="card" dir="rtl">
-    <div class="card-header"><h1 class="card-title">صلاحیت خرید عمده</h1></div>
-    <div class="card-body">
-        <form asp-action="Customers" method="get" class="d-flex flex-wrap gap-3 mb-5">
-            <label class="form-label">نام یا کد مشتری
-                <input class="form-control" type="search" name="search" value="@Model.Search" maxlength="80" />
-            </label>
-            <div class="align-self-end mb-2"><button class="btn btn-primary" type="submit">جست‌وجو</button></div>
-        </form>
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead><tr><th>کد مشتری</th><th>نام مشتری</th><th>وضعیت صلاحیت</th><th>عملیات</th></tr></thead>
-                <tbody>
-                    @foreach (var customer in Model.Rows)
-                    {
-                        <tr>
-                            <td><bdi>@customer.Code</bdi></td>
-                            <td>@customer.Name</td>
-                            <td>@(customer.Approved ? "تأییدشده" : "تأییدنشده") @(!customer.Active ? " · حساب غیرفعال" : "")</td>
-                            <td>
-                                @if (canChange && (customer.Active || customer.Approved))
-                                {
-                                    <form asp-action="SetWholesaleApproval" method="post">
-                                        <input type="hidden" name="id" value="@customer.Id" />
-                                        <input type="hidden" name="version" value="@customer.Version" />
-                                        <input type="hidden" name="search" value="@Model.Search" />
-                                        <input type="hidden" name="page" value="@Model.Page" />
-                                        <button class="btn btn-sm @(customer.Approved ? "btn-light-danger" : "btn-light-primary")"
-                                                name="approved" value="@(!customer.Approved ? "true" : "false")" type="submit">
-                                            @(customer.Approved ? "لغو صلاحیت" : "تأیید صلاحیت")
-                                        </button>
-                                    </form>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
+    <section class="card card-flush shadow-none" aria-labelledby="wholesale-customers-title">
+        <div class="card-header mt-6 align-items-center gap-3">
+            <div class="card-title flex-column align-items-start">
+                <h1 class="fw-bold fs-3 mb-1" id="wholesale-customers-title">صلاحیت خرید عمده</h1>
+                <span class="fs-6 fw-semibold text-gray-600">بررسی و مدیریت دسترسی مشتریان به خرید عمده</span>
+            </div>
         </div>
-        @if (Model.Rows.Count == 0) { <p>مشتری‌ای با این مشخصات پیدا نشد.</p> }
-        <nav class="d-flex gap-3">
-            @if (Model.Page > 1)
-            { <a class="btn btn-light" asp-action="Customers" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)">صفحهٔ قبل</a> }
-            @if (Model.HasNext)
-            { <a class="btn btn-light" asp-action="Customers" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)">صفحهٔ بعد</a> }
-        </nav>
-    </div>
+
+        <div class="card-body pt-5">
+            <form asp-action="Customers" method="get" role="search" aria-label="جست‌وجوی مشتریان" class="mb-7">
+                <div class="row g-5 align-items-end">
+                    <div class="col-12 col-md-7 col-xl-6">
+                        <label for="wholesale-customer-search" class="form-label">نام یا کد مشتری</label>
+                        <input id="wholesale-customer-search" class="form-control form-control-solid"
+                               type="search" dir="auto" name="search" value="@Model.Search" maxlength="80"
+                               placeholder="نام یا کد مشتری را وارد کنید" />
+                    </div>
+                    <div class="col-12 col-md-auto d-flex flex-wrap gap-3">
+                        <button class="btn btn-primary" type="submit">جست‌وجو</button>
+                        @if (!string.IsNullOrWhiteSpace(Model.Search))
+                        {
+                            <a class="btn btn-light-primary" asp-action="Customers">پاک‌سازی جست‌وجو</a>
+                        }
+                    </div>
+                </div>
+            </form>
+            <div class="separator separator-dashed mb-5"></div>
+
+            @if (Model.Rows.Count == 0)
+            {
+                <div class="text-center py-10" role="status">
+                    <h2 class="fs-4 fw-bold text-gray-800">مشتری‌ای پیدا نشد</h2>
+                    <p class="text-gray-600 mb-0">@(string.IsNullOrWhiteSpace(Model.Search) ? "موردی برای نمایش در این صفحه وجود ندارد." : "نام یا کد مشتری را تغییر دهید و دوباره جست‌وجو کنید.")</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle table-row-dashed fs-6 gy-5 mb-0" aria-labelledby="wholesale-customers-title">
+                        <thead>
+                            <tr class="d-none d-md-table-row text-gray-600 fw-bold">
+                                <th scope="col">کد مشتری</th>
+                                <th scope="col">نام مشتری</th>
+                                <th scope="col">وضعیت صلاحیت</th>
+                                @if (canChange)
+                                {
+                                    <th scope="col" class="text-end">عملیات</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody class="fw-semibold text-gray-700">
+                            @foreach (var customer in Model.Rows)
+                            {
+                                <tr class="d-flex flex-column gap-3 d-md-table-row py-5">
+                                    <td class="d-flex justify-content-between gap-3 d-md-table-cell py-0 py-md-5">
+                                        <span class="d-md-none text-gray-600">کد مشتری</span>
+                                        <bdi dir="ltr" class="text-break">@customer.Code</bdi>
+                                    </td>
+                                    <th scope="row" class="d-flex justify-content-between gap-3 d-md-table-cell py-0 py-md-5 text-gray-900">
+                                        <span class="d-md-none text-gray-600">نام مشتری</span>
+                                        <bdi class="text-break">@customer.Name</bdi>
+                                    </th>
+                                    <td class="d-flex flex-wrap justify-content-between gap-2 d-md-table-cell py-0 py-md-5">
+                                        <span class="d-md-none text-gray-600">وضعیت صلاحیت</span>
+                                        <span class="d-inline-flex flex-wrap gap-2">
+                                            <span class="badge @(customer.Approved ? "badge-light-success" : "badge-light-secondary")">
+                                                @(customer.Approved ? "تأییدشده" : "تأییدنشده")
+                                            </span>
+                                            @if (!customer.Active)
+                                            {
+                                                <span class="badge badge-light-warning">حساب غیرفعال</span>
+                                            }
+                                        </span>
+                                    </td>
+                                    @if (canChange)
+                                    {
+                                        <td class="d-flex justify-content-end d-md-table-cell py-0 py-md-5 text-end">
+                                            @if (customer.Active || customer.Approved)
+                                            {
+                                                <form asp-action="SetWholesaleApproval" method="post" class="d-inline-block">
+                                                    <input type="hidden" name="id" value="@customer.Id" />
+                                                    <input type="hidden" name="version" value="@customer.Version" />
+                                                    <input type="hidden" name="search" value="@Model.Search" />
+                                                    <input type="hidden" name="page" value="@Model.Page" />
+                                                    <button class="btn btn-sm @(customer.Approved ? "btn-light-danger" : "btn-light-primary")"
+                                                            name="approved" value="@(!customer.Approved ? "true" : "false")" type="submit">
+                                                        @(customer.Approved ? "لغو صلاحیت" : "تأیید صلاحیت")
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-gray-600">—</span>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @if (Model.Page > 1 || Model.HasNext)
+            {
+                <nav class="mt-7" aria-label="صفحه‌بندی مشتریان">
+                    <ul class="pagination flex-wrap gap-2">
+                        @if (Model.Page > 1)
+                        {
+                            <li class="page-item"><a class="page-link" asp-action="Customers" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)" rel="prev">قبلی</a></li>
+                        }
+                        <li class="page-item active"><span class="page-link" aria-current="page">@pageText</span></li>
+                        @if (Model.HasNext)
+                        {
+                            <li class="page-item"><a class="page-link" asp-action="Customers" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)" rel="next">بعدی</a></li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </section>
 </div>

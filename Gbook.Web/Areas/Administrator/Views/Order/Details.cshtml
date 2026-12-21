@@ -1,4 +1,5 @@
 @using Gbook.Web.Areas.Administrator.Models
+@using PooshakAhmadi.Application.Orders.DTOs
 @using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
 @model PooshakAhmadi.Application.Orders.DTOs.OrderResult
 @{
@@ -16,12 +17,18 @@
                 <h1 id="order-title" class="fw-bold fs-3 mb-1">سفارش <bdi dir="ltr">@Model.OrderNumber</bdi></h1>
                 <span class="fs-6 fw-semibold text-gray-600">تاریخ ثبت <bdi dir="ltr">@DateText(Model.OrderDate)</bdi></span>
             </div>
-            @if (ViewData["CanViewList"] is true)
-            {
-                <div class="card-toolbar">
+            <div class="card-toolbar gap-2">
+                @if (Model.Status == PooshakAhmadi.Domain.Enums.OrderStatus.Delivered &&
+                    ViewData["PanelNavigation"] is HashSet<string> nav && nav.Contains("Order.Returns") &&
+                    nav.Contains("Order.Index") && nav.Contains("Order.Details"))
+                {
+                    <a asp-action="Returns" asp-route-id="@Model.OrderId" class="btn btn-sm btn-light-primary">بررسی مرجوعی</a>
+                }
+                @if (ViewData["CanViewList"] is true)
+                {
                     <a asp-action="Index" asp-all-route-data="@routes" asp-route-pageNumber="@pageNumber" class="btn btn-sm btn-light-primary">بازگشت به فهرست</a>
-                </div>
-            }
+                }
+            </div>
         </div>
         <div class="card-body pt-5">
             <dl class="row g-5 mb-0">
@@ -48,9 +55,10 @@
     {
         @if (activity.Next is PooshakAhmadi.Domain.Enums.OrderStatus next)
         {
+            var isShipping = next == PooshakAhmadi.Domain.Enums.OrderStatus.Shipped;
             <section class="card card-flush shadow-none" aria-labelledby="change-status-title">
                 <div class="card-header mt-6 align-items-center gap-3">
-                    <h2 class="card-title fw-bold fs-3" id="change-status-title">تغییر وضعیت سفارش</h2>
+                    <h2 class="card-title fw-bold fs-3" id="change-status-title">@(isShipping ? "ارسال سفارش" : "تغییر وضعیت سفارش")</h2>
                 </div>
                 <div class="card-body pt-5">
                     <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
@@ -60,7 +68,7 @@
                             <span class="badge @Badge(next)">@Label(next)</span>
                         </div>
                         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#order-change">
-                            تغییر به «@Label(next)»
+                            @(isShipping ? "ثبت ارسال و کد رهگیری" : $"تغییر به «{Label(next)}»")
                         </button>
                     </div>
                 </div>
@@ -70,7 +78,7 @@
                     <form class="modal-content" asp-action="ChangeStatus" method="post" asp-antiforgery="true"
                           asp-all-route-data="@(new Dictionary<string, string>(routes))" asp-route-pageNumber="@pageNumber" data-admin-loading="true">
                         <div class="modal-header">
-                            <h3 id="order-confirm-title" class="modal-title fs-4">تأیید تغییر وضعیت سفارش</h3>
+                            <h3 id="order-confirm-title" class="modal-title fs-4">@(isShipping ? "ثبت ارسال سفارش" : "تأیید تغییر وضعیت سفارش")</h3>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
                         </div>
                         <div class="modal-body">
@@ -79,13 +87,22 @@
                             <input type="hidden" name="ExpectedRowVersion" value="@Convert.ToBase64String(Model.RowVersion!)" />
                             <p class="fw-semibold text-gray-800">وضعیت سفارش <bdi dir="ltr">@Model.OrderNumber</bdi> از «@Label(Model.Status)» به «@Label(next)» تغییر کند؟</p>
                             <p class="text-gray-600 fs-7">این تغییر در تاریخچه ثبت می‌شود و بازگشت به مرحلهٔ قبلی از پنل ممکن نیست.</p>
+                            @if (isShipping)
+                            {
+                                <div class="mb-5">
+                                    <label for="order-tracking-code" class="required form-label">کد رهگیری</label>
+                                    <input type="text" name="TrackingCode" id="order-tracking-code" dir="ltr"
+                                           class="form-control form-control-solid" value="@Model.TrackingCode"
+                                           maxlength="@ChangeOrderStatusRequest.TrackingCodeMaxLength" required />
+                                </div>
+                            }
                             <label for="order-reason" class="form-label">توضیح تغییر وضعیت (اختیاری)</label>
                             <textarea name="Reason" id="order-reason" class="form-control form-control-solid" rows="3"
                                       maxlength="1000" placeholder="حداکثر ۱۰۰۰ نویسه"></textarea>
                         </div>
                         <div class="modal-footer gap-2">
                             <button type="button" class="btn btn-light" data-bs-dismiss="modal">انصراف</button>
-                            <button type="submit" class="btn btn-primary" name="confirmed" value="true">تأیید و ثبت تغییر</button>
+                            <button type="submit" class="btn btn-primary" name="confirmed" value="true">@(isShipping ? "تأیید و ثبت ارسال" : "تأیید و ثبت تغییر")</button>
                         </div>
                     </form>
                 </div>
@@ -192,6 +209,20 @@
                             <dt class="text-gray-600 mb-2">کد رهگیری</dt>
                             <dd class="fw-bold mb-0"><bdi dir="ltr">@TextOrDash(Model.TrackingCode)</bdi></dd>
                         </div>
+                        @if (!string.IsNullOrWhiteSpace(Model.ShippingMethodName))
+                        {
+                            <div class="col-sm-6">
+                                <dt class="text-gray-600 mb-2">روش ارسال</dt>
+                                <dd class="fw-bold mb-0">@Model.ShippingMethodName</dd>
+                            </div>
+                        }
+                        @if (Model.ShippedAt is DateTime shipped)
+                        {
+                            <div class="col-sm-6">
+                                <dt class="text-gray-600 mb-2">زمان ارسال</dt>
+                                <dd class="fw-bold mb-0"><bdi dir="ltr">@DateText(shipped)</bdi></dd>
+                            </div>
+                        }
                         @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
                         {
                             <div class="col-12">

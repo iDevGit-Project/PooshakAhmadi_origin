@@ -4,10 +4,11 @@
     ViewData["Title"] = "تنظیمات فروش";
     var activeVariants = Model.Variants.Where(v => v.Active).ToArray();
 }
-<div class="card mb-5" dir="rtl">
-    <div class="card-header align-items-center">
-        <h1 class="card-title">تنظیمات فروش @Model.Title</h1>
-        <a class="btn btn-sm btn-light" asp-controller="Product" asp-action="Index">فهرست محصولات</a>
+<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
+<div class="card card-flush shadow-none mb-5">
+    <div class="card-header mt-6 align-items-center gap-3">
+        <h1 class="card-title fw-bold fs-3">تنظیمات فروش @Model.Title</h1>
+        <a class="btn btn-sm btn-light-primary" asp-controller="Product" asp-action="Index">فهرست محصولات</a>
     </div>
     <div class="card-body">
         <form asp-action="SaveProduct" method="post">
@@ -53,8 +54,9 @@
         </form>
     </div>
 </div>
-<section class="card" dir="rtl" aria-labelledby="sale-packs-title">
-    <div class="card-header"><h2 class="card-title" id="sale-packs-title">پک‌های فروش</h2></div>
+<partial name="_FestivalPreview" model="Model.Festival" />
+<section class="card card-flush shadow-none" aria-labelledby="sale-packs-title">
+    <div class="card-header mt-6"><h2 class="card-title fw-bold fs-3" id="sale-packs-title">پک‌های فروش</h2></div>
     <div class="card-body">
         @if (activeVariants.Length > 0)
         {
@@ -92,3 +94,4 @@
         }
     </div>
 </section>
+</div>

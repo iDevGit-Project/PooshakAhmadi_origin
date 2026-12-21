@@ -41,6 +41,10 @@ namespace PooshakAhmadi.Application.Pricing
 
         public bool AutomaticBelowCostApproved
         { get; init; }
+
+        public decimal? FestivalPrice { get; init; }
+
+        public decimal RetailFinalPrice => FestivalPrice ?? FinalPrice;
     }
 
     // ==========================================

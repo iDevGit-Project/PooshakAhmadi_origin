@@ -16,7 +16,7 @@ namespace Gbook.Web.Controllers;
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class CartController(IShoppingCartService carts, ICartCheckoutPreviewService checkout, IOrderService orders,
-    ShopCartAccess shopper, IDataProtectionProvider protection) : Controller
+    ShopCartAccess shopper, IDataProtectionProvider protection, IWebHostEnvironment environment) : Controller
 {
     private ITimeLimitedDataProtector TicketProtector =>
         protection.CreateProtector("Storefront.Checkout.ConfirmedQuote.v1").ToTimeLimitedDataProtector();
@@ -94,10 +94,19 @@ public sealed class CartController(IShoppingCartService carts, ICartCheckoutPrev
         View(await PrepareAsync(new(), ct));
 
     [HttpPost]
+    public async Task<IActionResult> ReviewShipping(ShopCheckoutInput input, CancellationToken ct)
+    {
+        ModelState.Clear();
+        return View(nameof(Checkout), await PrepareAsync(input, ct, reviewShipping: true));
+    }
+
+    [HttpPost]
     public async Task<IActionResult> PlaceOrder(ShopCheckoutInput input, CancellationToken ct)
     {
         if (!input.Confirmed) ModelState.AddModelError("", "تأیید مبلغ سفارش الزامی است.");
+        if (input.ShippingMethodId is not > 0) ModelState.AddModelError("", "روش ارسال را انتخاب کنید.");
         if (!ModelState.IsValid) return View(nameof(Checkout), await PrepareAsync(input, ct));
+        if (string.IsNullOrWhiteSpace(input.Ticket)) return await ReconfirmAsync(input, ct);
 
         ShopCheckoutTicket? ticket;
         try { ticket = JsonSerializer.Deserialize<ShopCheckoutTicket>(TicketProtector.Unprotect(input.Ticket)); }
@@ -108,17 +117,36 @@ public sealed class CartController(IShoppingCartService carts, ICartCheckoutPrev
 
         var access = await shopper.ResolveAsync(HttpContext, ct);
         if (ticket == null || ticket.Owner != access) return Forbid();
+
+        var selectedQuote = ticket.ShippingQuotes?.SingleOrDefault(quote => quote.MethodId == input.ShippingMethodId);
+        if (selectedQuote == null || ticket.DestinationKey != input.DestinationKey)
+            return await ReconfirmAsync(input, ct);
+
+        var destination = ShippingLocations.Find(await ShippingLocations.ReadAsync(environment, ct), input.DestinationKey);
+        if (destination is not { } location) return await ReconfirmAsync(input, ct);
+
         try
         {
             var order = await orders.CreateOrderAsync(new CreateOrderRequest
             {
                 CheckoutOperationId = ticket.OperationId, CartAccess = access, ExpectedCartRowVersion = ticket.Version,
-                ConfirmedLines = ticket.Lines, Recipient = input.Recipient, ShippingAddress = input.ShippingAddress
+                ConfirmedLines = ticket.Lines, Recipient = input.Recipient,
+                ConfirmedShipping = new(new(location.Province.Code, location.City.Code), selectedQuote),
+                ShippingAddress = new OrderShippingAddressRequest
+                {
+                    Country = "ایران", Province = location.Province.Name, City = location.City.Label,
+                    AddressLine = input.AddressLine.Trim(), PostalCode = input.PostalCode?.Trim()
+                }
             }, ct);
             TempData["ShopOrderNumber"] = order.OrderNumber;
             return RedirectToAction(nameof(Complete));
         }
         catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (ArgumentException)
+        {
+            ModelState.AddModelError("", "مشخصات گیرنده، شماره همراه یا نشانی معتبر نیست.");
+            return View(nameof(Checkout), await PrepareAsync(input, ct));
+        }
         catch (Exception ex) when (ex is DbUpdateConcurrencyException or InvalidOperationException)
         {
             return await ReconfirmAsync(input, ct);
@@ -132,22 +160,43 @@ public sealed class CartController(IShoppingCartService carts, ICartCheckoutPrev
     private async Task<IActionResult> ReconfirmAsync(ShopCheckoutInput input, CancellationToken ct)
     {
         ModelState.Clear();
-        ModelState.AddModelError("", "اطلاعات سبد، قیمت یا موجودی تغییر کرده است. جزئیات جدید را بررسی و دوباره تأیید کنید.");
+        ModelState.AddModelError("", "جزئیات سبد یا ارسال نیاز به بازبینی دارد. روش و مبلغ فعلی را دوباره تأیید کنید.");
         return View(nameof(Checkout), await PrepareAsync(input, ct));
     }
 
-    private async Task<ShopCheckoutView> PrepareAsync(ShopCheckoutInput input, CancellationToken ct)
+    private async Task<ShopCheckoutView> PrepareAsync(ShopCheckoutInput input, CancellationToken ct, bool reviewShipping = false)
     {
         var access = await shopper.ResolveAsync(HttpContext, ct);
         var preview = await checkout.PrepareAsync(access, ct);
         input.Confirmed = false;
-        input.Ticket = preview.CanProceed && preview.Cart is { RowVersion.Length: 8 } cart
-            ? TicketProtector.Protect(JsonSerializer.Serialize(new ShopCheckoutTicket(access, Guid.NewGuid(), cart.RowVersion,
-                cart.Items.Select(i => i.CurrentQuote!).ToArray())), TimeSpan.FromMinutes(15))
-            : "";
+        input.Ticket = null;
         ModelState.Remove(nameof(input.Ticket));
         ModelState.Remove(nameof(input.Confirmed));
-        return new(preview, input);
+        if (!preview.CanProceed || preview.Cart is not { RowVersion.Length: 8 } cart ||
+            preview.ItemsPayableAmount is not decimal itemsAmount)
+            return new(preview, input, [], null);
+
+        var geography = await ShippingLocations.ReadAsync(environment, ct);
+        var provinces = geography.Provinces.Select(province => new ShopShippingProvince(province.Name,
+            province.Cities.Select(city => new ShopShippingLocation($"{province.Code}:{city.Code}", city.Label)).ToArray())).ToArray();
+
+        var destination = ShippingLocations.Find(geography, input.DestinationKey);
+        if (destination is not { } location)
+        {
+            if (reviewShipping || !string.IsNullOrWhiteSpace(input.DestinationKey))
+                ModelState.AddModelError("", "شهر مقصد را از فهرست استان‌ها و شهرهای ایران انتخاب کنید.");
+            return new(preview, input, provinces, null);
+        }
+
+        var available = await orders.GetShippingQuotesAsync(new(location.Province.Code, location.City.Code), ct);
+        var quotes = available.Where(quote => quote.FitsOrder(itemsAmount)).ToArray();
+        if (quotes.Length > 0)
+        {
+            input.Ticket = TicketProtector.Protect(JsonSerializer.Serialize(new ShopCheckoutTicket(access, Guid.NewGuid(),
+                cart.RowVersion, cart.Items.Select(i => i.CurrentQuote!).ToArray(), input.DestinationKey, quotes)),
+                TimeSpan.FromMinutes(15));
+        }
+        return new(preview, input, provinces, quotes);
     }
 
     private async Task<IActionResult> EditCartAsync(string version,

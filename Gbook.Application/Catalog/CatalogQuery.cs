@@ -137,7 +137,8 @@ public static class CatalogQuery
             {
                 if (matching != null && !matching.Contains(v.Id)) continue;
                 var price = prices[v.Id];
-                decimal? retail = v.RetailSaleEnabled && price.CanSell && price.FinalPrice > 0 ? price.FinalPrice : null;
+                decimal? retail = v.RetailSaleEnabled && price.CanSell && price.RetailFinalPrice > 0
+                    ? price.RetailFinalPrice : null;
                 decimal? wholesale = wholesaleApproved && v.WholesaleMinimumQuantity > 0 &&
                     v.WholesaleUnitPrice is > 0 && price.CostFloor is >= 0 && v.WholesaleUnitPrice >= price.CostFloor
                     ? v.WholesaleUnitPrice : null;

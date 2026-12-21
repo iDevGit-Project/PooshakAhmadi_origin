@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Data;
 using System.Globalization;
 using Gbook.Domain.Common;
 using Gbook.Domain.Context;
@@ -6,20 +7,26 @@ using Gbook.Infrastructure.DbTools;
 using Gbook.Web.Areas.Administrator.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using PooshakAhmadi.Application.Pricing;
 using PooshakAhmadi.Domain.Entities;
+using PooshakAhmadi.Domain.Enums;
 
 namespace Gbook.Web.Areas.Administrator.Controllers;
 
 [Area("Administrator")]
 [Authorize(Roles = SystemRoles.Developer + "," + SystemRoles.SuperAdmin + "," + SystemRoles.Admin)]
 [DisplayName("تنظیمات فروش")]
-public sealed class SaleSettingsController(ApplicationDbContext db) : AdminBaseController
+public sealed class SaleSettingsController(ApplicationDbContext db, IInventoryBasedPricingEngine pricing) : AdminBaseController
 {
     private const string CustomerManagers = SystemRoles.Developer + "," + SystemRoles.SuperAdmin;
 
     [HttpGet, Authorize(Policy = Permissions.Products.Edit)]
-    public async Task<IActionResult> Product(int id, CancellationToken ct)
+    public Task<IActionResult> Product(int id, int festivalId, CancellationToken ct) =>
+        ShowProductAsync(id, festivalId, null, ct);
+
+    private async Task<IActionResult> ShowProductAsync(int id, int festivalId, FestivalPreviewInput? festival, CancellationToken ct)
     {
         var product = await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id && !p.IsDigital, ct);
         if (product == null) return NotFound();
@@ -34,11 +41,27 @@ public sealed class SaleSettingsController(ApplicationDbContext db) : AdminBaseC
         var options = attributes.ToLookup(a => a.ProductVariantId, a => a.Title);
         var packs = await db.ProductSalePacks.AsNoTracking().Include(p => p.Components)
             .Where(p => p.ProductId == id).OrderBy(p => p.Id).ToListAsync(ct);
-        return View(new ProductSalesView(id, product.Title, product.RetailSaleEnabled, product.WholesaleMinimumQuantity,
-            Encode(product.RowVersion),
-            variants.Select(v => new SaleVariantView(v.Id, v.SKU, string.Join(" / ", options[v.Id]), v.IsActive, v.WholesaleUnitPrice, Encode(v.RowVersion))).ToArray(),
+        var saleVariants = variants.Select(v => new SaleVariantView(v.Id, v.SKU, string.Join(" / ", options[v.Id]),
+            v.IsActive, v.WholesaleUnitPrice, Encode(v.RowVersion))).ToArray();
+        var savedPeriods = await db.ProductFestivalPeriods.AsNoTracking().Where(p => p.ProductId == id)
+            .OrderByDescending(p => p.StartsAtUtc).ThenByDescending(p => p.Id).ToListAsync(ct);
+        var now = DateTime.UtcNow;
+        var schedule = savedPeriods.Select(p => new FestivalScheduleRow(p.Id,
+            p.Percentage.ToString("0.##", CultureInfo.InvariantCulture), FormatFestivalTime(p.StartsAtUtc),
+            FormatFestivalTime(p.EndsAtUtc), FestivalStatus(p.IsActive, p.StartsAtUtc, p.EndsAtUtc, now),
+            p.IsActive, Encode(p.RowVersion))).ToArray();
+        var selected = schedule.SingleOrDefault(p => p.Id == festivalId);
+        if (festivalId != 0 && selected == null) return NotFound();
+        var festivalInput = festival ?? new FestivalPreviewInput
+        {
+            Id = selected?.Id ?? 0, Version = selected?.Version, Enabled = selected?.Enabled ?? true,
+            Percentage = selected?.Percentage, StartsAt = selected?.StartsAt, EndsAt = selected?.EndsAt
+        };
+        var festivalPreview = await PreviewFestivalAsync(product, saleVariants, festivalInput, ct);
+        return View(nameof(Product), new ProductSalesView(id, product.Title, product.RetailSaleEnabled, product.WholesaleMinimumQuantity,
+            Encode(product.RowVersion), saleVariants,
             packs.Select(p => new SalePackView(p.Id, p.Title, p.Price, p.IsActive, Encode(p.RowVersion),
-                p.Components.ToDictionary(c => c.ProductVariantId, c => c.Quantity))).ToArray()));
+                p.Components.ToDictionary(c => c.ProductVariantId, c => c.Quantity))).ToArray(), festivalPreview with { Schedule = schedule }));
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Policy = Permissions.Products.Edit)]
@@ -176,6 +199,165 @@ public sealed class SaleSettingsController(ApplicationDbContext db) : AdminBaseC
 
         customer.IsWholesaleApproved = approved;
         return await SaveAndReturnAsync(nameof(Customers), route, ct);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Policy = Permissions.Products.Edit)]
+    [DisplayName("ذخیره یا پیش‌نمایش جشنوارهٔ محصول")]
+    public async Task<IActionResult> SaveFestival(int productId, [FromForm] FestivalPreviewInput festival,
+        [FromForm] string operation, CancellationToken ct)
+    {
+        if (operation == "preview")
+        {
+            festival.Requested = true;
+            return await ShowProductAsync(productId, festival.Id, festival, ct);
+        }
+        if (operation != "save") return BadRequest();
+
+        festival.Requested = false;
+        var period = ValidateFestivalPeriod(festival);
+        if (!ModelState.IsValid || period is null)
+            return await ShowProductAsync(productId, festival.Id, festival, ct);
+
+        var (percentage, startsAt, endsAt) = period.Value;
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            if (!await db.Products.AnyAsync(p => p.Id == productId && !p.IsDigital, ct)) return NotFound();
+
+            var periods = db.ProductFestivalPeriods.Where(p => p.ProductId == productId);
+            var existing = festival.Id == 0 ? null : await periods.SingleOrDefaultAsync(p => p.Id == festival.Id, ct);
+            if (festival.Id != 0 && existing == null) return NotFound();
+            if (existing != null && !UseVersion(existing, festival.Version))
+                return FestivalConflict(productId, festival.Id);
+
+            if (await periods.AnyAsync(p => p.Id != festival.Id && p.StartsAtUtc < endsAt && startsAt < p.EndsAtUtc, ct))
+            {
+                ModelState.AddModelError("festival.EndsAt", "این بازه با یکی از بازه‌های ثبت‌شدهٔ محصول هم‌پوشانی دارد.");
+            }
+            else
+            {
+                var entity = existing ?? new Gbook.Domain.Entities.ProductFestivalPeriod { ProductId = productId };
+                entity.Percentage = percentage;
+                entity.StartsAtUtc = startsAt;
+                entity.EndsAtUtc = endsAt;
+                entity.IsActive = festival.Enabled;
+                entity.UpdatedAt = DateTime.UtcNow;
+                if (existing == null) db.ProductFestivalPeriods.Add(entity);
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+
+                TempData["SuccessMessage"] = "بازهٔ جشنواره ذخیره شد.";
+                return RedirectToAction(nameof(Product), null, new { id = productId }, "festival-title");
+            }
+        }
+        catch (Exception ex) when (ex is DbUpdateConcurrencyException || ex.GetBaseException() is SqlException { Number: 1205 })
+        {
+            return FestivalConflict(productId, festival.Id);
+        }
+        return await ShowProductAsync(productId, festival.Id, festival, ct);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Policy = Permissions.Products.Edit)]
+    [DisplayName("غیرفعال‌کردن بازهٔ جشنواره")]
+    public async Task<IActionResult> DisableFestival(int productId, int festivalId, string version, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var period = await db.ProductFestivalPeriods.SingleOrDefaultAsync(p => p.ProductId == productId &&
+            p.Id == festivalId && !p.Product.IsDigital, ct);
+        if (period == null) return NotFound();
+        if (!UseVersion(period, version)) return FestivalConflict(productId, festivalId);
+        if (!period.IsActive) return RedirectToAction(nameof(Product), null, new { id = productId }, "festival-title");
+
+        period.IsActive = false;
+        period.UpdatedAt = DateTime.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return FestivalConflict(productId, festivalId);
+        }
+
+        TempData["SuccessMessage"] = "بازهٔ جشنواره غیرفعال شد.";
+        return RedirectToAction(nameof(Product), null, new { id = productId }, "festival-title");
+    }
+
+    private IActionResult FestivalConflict(int productId, int festivalId)
+    {
+        TempData["WarningMessage"] = "بازه‌ها هم‌زمان تغییر کردند. آخرین وضعیت را بررسی کنید و دوباره اقدام کنید.";
+        return RedirectToAction(nameof(Product), null, new { id = productId, festivalId }, "festival-title");
+    }
+
+    private async Task<FestivalPreviewView> PreviewFestivalAsync(Gbook.Domain.Entities.Product product,
+        IReadOnlyList<SaleVariantView> variants, FestivalPreviewInput input, CancellationToken ct)
+    {
+        var period = input.Requested ? ValidateFestivalPeriod(input) : null;
+        if (period is null || !ModelState.IsValid) return new(product.Id, input, null, []);
+
+        var (percentage, startsAt, endsAt) = period.Value;
+        var status = FestivalStatus(input.Enabled, startsAt, endsAt, DateTime.UtcNow);
+        var prices = (await pricing.PreviewOnlineAsync(product.Id, ct))
+            .Where(p => p.Scope == PriceScope.Global).ToDictionary(p => p.ProductVariantId);
+        var rows = new List<FestivalPreviewRow>();
+        foreach (var variant in variants.Where(v => v.Active))
+        {
+            if (!product.RetailSaleEnabled || !prices.TryGetValue(variant.Id, out var price) || !price.CanSell)
+            {
+                rows.Add(new(variant.Sku, null, null, "فعلاً برای فروش تکی قابل عرضه نیست."));
+                continue;
+            }
+
+            var candidate = decimal.Round(price.ListPrice * (1 - percentage / 100m), 2, MidpointRounding.AwayFromZero);
+            string? blocked = !input.Enabled ? "جشنواره غیرفعال است."
+                : price.CostFloor is not >= 0 ? "بهای خرید معتبر در دسترس نیست."
+                : candidate <= 0 || candidate < price.CostFloor ? "قیمت جشنواره از کف مجاز کمتر است."
+                : candidate >= price.FinalPrice ? "قیمت فعلی کمتر یا برابر است."
+                : null;
+            rows.Add(new(variant.Sku, price.FinalPrice, blocked is null ? candidate : price.FinalPrice,
+                blocked ?? "قیمت جشنواره برای این تنوع کمتر است."));
+        }
+
+        return new(product.Id, input, status, rows);
+    }
+
+    private (decimal Percentage, DateTime StartsAt, DateTime EndsAt)? ValidateFestivalPeriod(FestivalPreviewInput input)
+    {
+        if (!TryPrice(input.Percentage, out var percentage) || percentage >= 100)
+            ModelState.AddModelError("festival.Percentage", "درصد باید بیشتر از صفر و کمتر از ۱۰۰، با حداکثر دو رقم اعشار باشد.");
+
+        var startsAt = ReadFestivalTime(input.StartsAt, "festival.StartsAt");
+        var endsAt = ReadFestivalTime(input.EndsAt, "festival.EndsAt");
+        if (startsAt is not DateTime start || endsAt is not DateTime end) return null;
+        if (end <= start)
+            ModelState.AddModelError("festival.EndsAt", "زمان پایان باید بعد از زمان شروع باشد.");
+        return ModelState.IsValid ? (percentage, start, end) : null;
+    }
+
+    private static string FestivalStatus(bool enabled, DateTime startsAt, DateTime endsAt, DateTime now) =>
+        !enabled ? "غیرفعال" : now < startsAt ? "زمان‌بندی‌شده" : now >= endsAt ? "پایان‌یافته" : "در بازهٔ فعال";
+
+    private static CultureInfo FestivalCulture()
+    {
+        var culture = new CultureInfo("fa-IR");
+        culture.DateTimeFormat.Calendar = new PersianCalendar();
+        return culture;
+    }
+
+    private static string FormatFestivalTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"))
+            .ToString("yyyy/MM/dd HH:mm", FestivalCulture());
+
+    private DateTime? ReadFestivalTime(string? text, string field)
+    {
+        var culture = FestivalCulture();
+        var iran = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time");
+        if (DateTime.TryParseExact(OrderFilters.LatinDigits(text?.Trim() ?? ""), "yyyy/MM/dd HH:mm", culture,
+                DateTimeStyles.None, out var local) && !iran.IsInvalidTime(local) && !iran.IsAmbiguousTime(local))
+            return TimeZoneInfo.ConvertTimeToUtc(local, iran);
+
+        ModelState.AddModelError(field, "تاریخ و ساعت شمسی معتبر را با الگوی ۱۴۰۵/۰۹/۳۰ ۱۴:۳۰ وارد کنید.");
+        return null;
     }
 
     private IActionResult ProductError(int id, string message)

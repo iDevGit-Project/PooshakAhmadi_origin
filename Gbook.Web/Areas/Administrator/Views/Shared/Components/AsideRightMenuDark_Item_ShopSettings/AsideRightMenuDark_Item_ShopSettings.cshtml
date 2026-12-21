@@ -8,7 +8,17 @@
 </div>
 <!--end:Menu item-->
 <!--begin:Menu item-->
-<div data-kt-menu-trigger="click" class="menu-item menu-accordion">
+@{
+    var access = ViewData["PanelNavigation"] as HashSet<string>;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var links = new (string Action, string Title, bool Visible)[]
+    {
+        ("Index", "اطلاعات فروشگاه", access?.Contains("SiteSettings.Index") == true),
+        ("Shipping", "روش‌ها و تعرفه‌های ارسال", access?.Contains("SiteSettings.Shipping") == true)
+    };
+}
+<div data-kt-menu-trigger="click" class="menu-item menu-accordion @(controller == "SiteSettings" ? "here show" : null)">
 	<!--begin:Menu link-->
 	<span class="menu-link">
 		<span class="menu-bullet">
@@ -20,18 +30,17 @@
 	<!--end:Menu link-->
 	<!--begin:Menu sub-->
 	<div class="menu-sub menu-sub-accordion">
-		<!--begin:menu item-->
-		<div class="menu-item">
-			<!--begin:menu link-->
-			<a class="menu-link" href="/Administrator/SiteSettings/Index">
-				<span class="menu-bullet">
-					<span class="bullet bullet-dot"></span>
-				</span>
-				<span class="menu-title">اطلاعات فروشگاه</span>
-			</a>
-			<!--end:menu link-->
-		</div>
-		<!--end:menu item-->
+        @foreach (var link in links.Where(link => link.Visible))
+        {
+            var active = controller == "SiteSettings" && action == link.Action;
+            <div class="menu-item">
+                <a asp-area="Administrator" asp-controller="SiteSettings" asp-action="@link.Action"
+                   class="menu-link @(active ? "active" : null)" aria-current="@(active ? "page" : null)">
+                    <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+                    <span class="menu-title">@link.Title</span>
+                </a>
+            </div>
+        }
 		<!--begin:menu item-->
 @* 		<div class="menu-item">
 			<!--begin:menu link-->

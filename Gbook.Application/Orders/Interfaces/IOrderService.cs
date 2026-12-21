@@ -9,6 +9,12 @@ namespace PooshakAhmadi.Application.Orders.Interfaces
 {
     public interface IOrderService
     {
+        Task<int> CreateOrderReturnAsync(CreateOrderReturnRequest request, int actorUserId, CancellationToken ct = default);
+        Task<int> ChangeOrderReturnAsync(ChangeOrderReturnRequest request, int actorUserId, CancellationToken ct = default);
+
+        Task<IReadOnlyList<ShippingQuote>> GetShippingQuotesAsync(
+            ShippingDestination destination, CancellationToken cancellationToken = default);
+
         // ==========================================
         // Create Order
         // ==========================================

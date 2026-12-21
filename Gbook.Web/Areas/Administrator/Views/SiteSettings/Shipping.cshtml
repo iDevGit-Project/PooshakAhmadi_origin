@@ -1,0 +1,176 @@
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model Gbook.Web.Areas.Administrator.Models.ShippingSettingsView
+@{
+    ViewData["Title"] = "روش‌ها و تعرفه‌های ارسال";
+    var access = ViewData["PanelNavigation"] as HashSet<string>;
+    var canSaveMethod = access?.Contains("SiteSettings.SaveShippingMethod") == true;
+    var canSaveRate = access?.Contains("SiteSettings.SaveShippingRate") == true;
+}
+
+<div class="app-container container-xxl d-flex flex-column gap-6" dir="rtl">
+    <section class="card card-flush shadow-none" aria-labelledby="shipping-title">
+        <div class="card-header mt-6 align-items-center gap-3">
+            <h1 id="shipping-title" class="card-title fw-bold fs-3">روش‌ها و تعرفه‌های ارسال</h1>
+            @if (access?.Contains("SiteSettings.Index") == true)
+            {
+                <a asp-action="Index" class="btn btn-sm btn-light-primary">بازگشت به تنظیمات سایت</a>
+            }
+        </div>
+        <div class="card-body pt-4">
+            @if (Model.Methods.Count == 0)
+            {
+                <p class="text-gray-700">هنوز روش ارسالی ثبت نشده است.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle table-row-dashed" aria-labelledby="shipping-title">
+                        <thead>
+                            <tr class="text-gray-700 fw-bold"><th scope="col">روش ارسال</th><th scope="col">ترتیب</th><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var entry in Model.Methods)
+                            {
+                                <tr>
+                                    <th scope="row">@entry.Name</th>
+                                    <td>@Fa(entry.DisplayOrder.ToString())</td>
+                                    <td><span class="badge @(entry.Active ? "badge-light-success" : "badge-light-secondary")">@(entry.Active ? "فعال" : "غیرفعال")</span></td>
+                                    <td>
+                                        <a asp-action="Shipping" asp-route-methodId="@entry.Id" asp-fragment="shipping-method"
+                                           class="btn btn-sm btn-light-primary" aria-current="@(entry.Id == Model.Method.Id ? "true" : null)">مشاهدهٔ روش و تعرفه‌ها</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @if (canSaveMethod)
+            {
+                <h2 class="fw-semibold fs-5 mt-5" id="shipping-method">@(Model.Method.Id == 0 ? "تعریف روش ارسال" : "ویرایش روش ارسال")</h2>
+                <form asp-action="SaveShippingMethod" method="post" class="row g-4 align-items-end">
+                    <input type="hidden" asp-for="Method.Id" />
+                    <input type="hidden" asp-for="Method.Version" />
+                    <div class="col-md-6">
+                        <label asp-for="Method.Name" class="required form-label">نام روش ارسال</label>
+                        <input asp-for="Method.Name" class="form-control form-control-solid" maxlength="120" required />
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <label asp-for="Method.DisplayOrder" class="form-label">ترتیب نمایش</label>
+                        <input asp-for="Method.DisplayOrder" type="number" min="0" step="1" class="form-control form-control-solid" required />
+                    </div>
+                    <div class="col-sm-6 col-md-3 pb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="Method.Active" class="form-check-input" />
+                            <label asp-for="Method.Active" class="form-check-label">روش فعال باشد</label>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary">ذخیرهٔ روش</button>
+                        @if (Model.Method.Id != 0)
+                        {
+                            <a asp-action="Shipping" asp-fragment="shipping-method" class="btn btn-light">تعریف روش جدید</a>
+                        }
+                    </div>
+                </form>
+            }
+        </div>
+    </section>
+
+    @if (Model.Method.Id != 0)
+    {
+        <section class="card card-flush shadow-none" aria-labelledby="shipping-rates-title">
+            <div class="card-header mt-6">
+                <h2 id="shipping-rates-title" class="card-title fw-bold fs-3">تعرفه‌های @Model.Method.Name</h2>
+            </div>
+            <div class="card-body pt-4">
+                @if (Model.Rates.Count == 0)
+                {
+                    <p class="text-gray-700">هنوز تعرفه‌ای برای این روش ثبت نشده است.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle table-row-dashed" aria-labelledby="shipping-rates-title">
+                            <thead>
+                                <tr class="text-gray-700 fw-bold">
+                                    <th scope="col">محدوده</th><th scope="col">هزینه (تومان)</th><th scope="col">وضعیت</th>
+                                    @if (canSaveRate) { <th scope="col">عملیات</th> }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var entry in Model.Rates)
+                                {
+                                    <tr>
+                                        <th scope="row">@entry.Destination</th>
+                                        <td>@Money(entry.Amount)</td>
+                                        <td><span class="badge @(entry.Active ? "badge-light-success" : "badge-light-secondary")">@(entry.Active ? "فعال" : "غیرفعال")</span></td>
+                                        @if (canSaveRate)
+                                        {
+                                            <td>
+                                                <a asp-action="Shipping" asp-route-methodId="@Model.Method.Id" asp-route-rateId="@entry.Id"
+                                                   asp-fragment="shipping-rate-title" class="btn btn-sm btn-light-primary">ویرایش تعرفه</a>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (canSaveRate)
+                {
+                    <h3 id="shipping-rate-title" class="fw-semibold fs-5 mt-5">@(Model.Rate.Id == 0 ? "تعریف تعرفه" : "ویرایش تعرفه")</h3>
+                    <form id="shipping-rate-form" asp-action="SaveShippingRate" method="post"
+                          data-locations-url="@Url.Content("~/data/iran-administrative-divisions-1404.json")"
+                          data-province="@Model.Rate.ProvinceCode" data-city="@Model.Rate.CityCode" class="row g-4 align-items-start">
+                        <input type="hidden" asp-for="Rate.Id" />
+                        <input type="hidden" asp-for="Rate.ShippingMethodId" />
+                        <input type="hidden" asp-for="Rate.Version" />
+                        <div class="col-md-4">
+                            <label for="shipping-scope" class="form-label">محدوده</label>
+                            <select asp-for="Rate.Scope" id="shipping-scope" class="form-select form-select-solid">
+                                <option value="Country">سراسر ایران</option>
+                                <option value="Province">یک استان</option>
+                                <option value="City">یک شهر</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="shipping-province-field" hidden>
+                            <label for="shipping-province" class="required form-label">استان</label>
+                            <select asp-for="Rate.ProvinceCode" id="shipping-province" class="form-select form-select-solid" disabled></select>
+                        </div>
+                        <div class="col-md-4" id="shipping-city-field" hidden>
+                            <label for="shipping-city" class="required form-label">شهر</label>
+                            <select asp-for="Rate.CityCode" id="shipping-city" class="form-select form-select-solid" disabled></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Rate.Amount" class="required form-label">هزینهٔ ثابت هر سفارش (تومان)</label>
+                            <input asp-for="Rate.Amount" type="text" inputmode="numeric" dir="ltr" maxlength="16"
+                                   class="form-control form-control-solid" required aria-describedby="shipping-rate-help" />
+                            <span id="shipping-rate-help" class="form-text">صفر یعنی ارسال رایگان.</span>
+                        </div>
+                        <div class="col-12 d-flex flex-wrap gap-4 align-items-center">
+                            <div class="form-check form-switch">
+                                <input asp-for="Rate.Active" class="form-check-input" />
+                                <label asp-for="Rate.Active" class="form-check-label">تعرفه فعال باشد</label>
+                            </div>
+                            <button id="shipping-save-rate" type="submit" class="btn btn-primary" disabled>ذخیرهٔ تعرفه</button>
+                            @if (Model.Rate.Id != 0)
+                            {
+                                <a asp-action="Shipping" asp-route-methodId="@Model.Method.Id" asp-fragment="shipping-rate-title"
+                                   class="btn btn-light">تعریف تعرفهٔ جدید</a>
+                            }
+                        </div>
+                        <p id="shipping-message" class="text-danger mb-0" role="status" hidden></p>
+                    </form>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@section scripts {
+    <script src="~/js/admin-shipping-draft.js" asp-append-version="true" defer></script>
+}

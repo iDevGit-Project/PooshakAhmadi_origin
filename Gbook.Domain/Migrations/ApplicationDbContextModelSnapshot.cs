@@ -559,6 +559,10 @@ namespace PooshakAhmadi.Domain.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ShippingMethodName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<string>("ShippingPostalCode")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
@@ -784,6 +788,185 @@ namespace PooshakAhmadi.Domain.Migrations
                             t.HasCheckConstraint("CK_OrderItems_UnitDiscountAmount", "[UnitDiscountAmount] >= 0 AND [UnitDiscountAmount] <= [UnitListPrice]");
 
                             t.HasCheckConstraint("CK_OrderItems_UnitListPrice", "[UnitListPrice] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderReturn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("ReceivedDamaged")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ReceivingWarehouseId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefundReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("RequestedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("ReceivingWarehouseId");
+
+                    b.ToTable("OrderReturns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderReturns_Reason", "[Reason] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_OrderReturns_Status", "[Status] BETWEEN 1 AND 6");
+                        });
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderReturnHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("OrderReturnId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderReturnId");
+
+                    b.ToTable("OrderReturnHistories", (string)null);
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderReturnItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrderReturnId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal>("UnitRefundAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderItemId");
+
+                    b.HasIndex("OrderReturnId", "OrderItemId")
+                        .IsUnique();
+
+                    b.ToTable("OrderReturnItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderReturnItems_QuantityAndAmount", "[Quantity] > 0 AND [UnitRefundAmount] >= 0");
                         });
                 });
 
@@ -1049,6 +1232,59 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.ToTable("ProductFeatures");
                 });
 
+            modelBuilder.Entity("Gbook.Domain.Entities.ProductFestivalPeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Percentage")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("decimal(4,2)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("StartsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "StartsAtUtc");
+
+                    b.ToTable("ProductFestivalPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductFestivalPeriods_Percentage", "[Percentage] > 0 AND [Percentage] < 100");
+
+                            t.HasCheckConstraint("CK_ProductFestivalPeriods_Period", "[StartsAtUtc] < [EndsAtUtc]");
+                        });
+                });
+
             modelBuilder.Entity("Gbook.Domain.Entities.ProductImage", b =>
                 {
                     b.Property<int>("Id")
@@ -1202,6 +1438,111 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.ShippingMethod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShippingMethods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShippingMethods_DisplayOrder", "[DisplayOrder] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.ShippingRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(16)
+                        .HasColumnType("decimal(16,0)");
+
+                    b.Property<string>("CityCode")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ProvinceCode")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShippingMethodId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShippingMethodId", "Scope", "ProvinceCode", "CityCode")
+                        .IsUnique();
+
+                    b.ToTable("ShippingRates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShippingRates_Amount", "[Amount] >= 0");
+
+                            t.HasCheckConstraint("CK_ShippingRates_Destination", "([Scope] = 0 AND [ProvinceCode] IS NULL AND [CityCode] IS NULL) OR ([Scope] = 1 AND [ProvinceCode] IS NOT NULL AND [CityCode] IS NULL) OR ([Scope] = 2 AND [ProvinceCode] IS NOT NULL AND [CityCode] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Gbook.Domain.Entities.SiteSetting", b =>
@@ -3772,6 +4113,48 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("ProductVariant");
                 });
 
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderReturn", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PooshakAhmadi.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivingWarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderReturnHistory", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.OrderReturn", null)
+                        .WithMany("History")
+                        .HasForeignKey("OrderReturnId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderReturnItem", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.OrderItem", "OrderItem")
+                        .WithMany()
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Gbook.Domain.Entities.OrderReturn", null)
+                        .WithMany("Items")
+                        .HasForeignKey("OrderReturnId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OrderItem");
+                });
+
             modelBuilder.Entity("Gbook.Domain.Entities.OtpCode", b =>
                 {
                     b.HasOne("Gbook.Domain.Entities.ApplicationUser", "User")
@@ -3830,6 +4213,17 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Gbook.Domain.Entities.ProductFestivalPeriod", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Gbook.Domain.Entities.ProductImage", b =>
                 {
                     b.HasOne("Gbook.Domain.Entities.Product", "Product")
@@ -3869,6 +4263,17 @@ namespace PooshakAhmadi.Domain.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.ShippingRate", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.ShippingMethod", "ShippingMethod")
+                        .WithMany()
+                        .HasForeignKey("ShippingMethodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ShippingMethod");
                 });
 
             modelBuilder.Entity("Gbook.Domain.Entities.SpecialOffer", b =>
@@ -4376,6 +4781,13 @@ namespace PooshakAhmadi.Domain.Migrations
             modelBuilder.Entity("Gbook.Domain.Entities.OrderItem", b =>
                 {
                     b.Navigation("Components");
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.OrderReturn", b =>
+                {
+                    b.Navigation("History");
+
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Gbook.Domain.Entities.Product", b =>

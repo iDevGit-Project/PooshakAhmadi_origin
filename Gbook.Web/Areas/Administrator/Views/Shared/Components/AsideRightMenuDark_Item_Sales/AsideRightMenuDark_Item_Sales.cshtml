@@ -1,23 +1,37 @@
-﻿<!--begin:Menu item-->
+﻿@using PooshakAhmadi.Domain.Enums
+@{
+    var access = ViewData["PanelNavigation"] as HashSet<string>;
+    var canList = ViewData["CanListOrders"] is true;
+    var canReturns = canList && access?.Contains("Order.Details") == true && access.Contains("Order.Returns");
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var ready = controller == "Order" && (action is "Index" or "Details") &&
+        Enum.TryParse<OrderStatus>(ViewContext.HttpContext.Request.Query["Status"].ToString(), true, out var status) &&
+        status == OrderStatus.ReadyToShip;
+    var links = new (string Controller, string Action, string Title, OrderStatus? Status, bool Visible, bool Active)[]
+    {
+        ("Order", "Index", "مدیریت سفارشات", null, canList, controller == "Order" && action != "Returns" && !ready),
+        ("Order", "Index", "سفارش‌های آمادهٔ ارسال", OrderStatus.ReadyToShip, canList, ready),
+        ("Order", "Returns", "مرجوعی سفارش", null, canReturns, controller == "Order" && action == "Returns"),
+        ("SaleSettings", "Customers", "صلاحیت خرید عمده", null, access?.Contains("SaleSettings.Customers") == true,
+            controller == "SaleSettings" && action == "Customers")
+    };
+}
 <div class="menu-item">
-	<!--begin:Menu content-->
-	<div class="menu-content">
-		<span class="menu-section fs-5 fw-bolder ps-1 py-1">مدیریت فروش</span>
-	</div>
-	<!--end:Menu content-->
+    <div class="menu-content">
+        <span class="menu-section fs-5 fw-bolder ps-1 py-1">مدیریت فروش</span>
+    </div>
 </div>
-<!--end:Menu item-->
-<!--begin:Menu item-->
-<div class="menu-item">
-	<a asp-area="Administrator" asp-controller="Order" asp-action="Index"
-	   class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Order" ? "active" : null)"
-	   data-loader-text="در حال دریافت فهرست سفارشات...">
-		<span class="menu-bullet">
-			<span class="bullet bullet-dot"></span>
-		</span>
-		<span class="menu-title">مدیریت سفارشات</span>
-	</a>
-</div>
+@foreach (var link in links.Where(link => link.Visible))
+{
+    <div class="menu-item">
+        <a asp-area="Administrator" asp-controller="@link.Controller" asp-action="@link.Action" asp-route-id=""
+           asp-route-Status="@link.Status" class="menu-link @(link.Active ? "active" : null)" aria-current="@(link.Active ? "page" : null)">
+            <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+            <span class="menu-title">@link.Title</span>
+        </a>
+    </div>
+}
 @* <div data-kt-menu-trigger="click" class="menu-item menu-accordion">
 	<!--begin:Menu link-->
 	<span class="menu-link">

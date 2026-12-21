@@ -1,6 +1,10 @@
 @using Gbook.Infrastructure.DbTools
 @using Microsoft.AspNetCore.Authorization
 @inject IAuthorizationService MenuAuthorization
+@{
+    var isDashboard = ViewContext.RouteData.Values["controller"] is "Admin" &&
+        ViewContext.RouteData.Values["action"] is "Index";
+}
 <!--begin:menu item-->
 <div class="menu-item">
 	<!--begin:menu content-->
@@ -13,7 +17,8 @@
 <!--begin:menu item-->
 <div class="menu-item">
 	<!--begin:menu link-->
-	<a class="menu-link active" href="/Administrator/" data-loader-text="در حال دریافت بازگشت به پنل مدیریت...">
+	<a class="menu-link @(isDashboard ? "active" : null)" href="/Administrator/"
+	   aria-current="@(isDashboard ? "page" : null)" data-loader-text="در حال دریافت بازگشت به پنل مدیریت...">
 		<span class="menu-bullet">
 			<span class="bullet bullet-dot"></span>
 		</span>

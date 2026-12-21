@@ -1070,6 +1070,13 @@ namespace PooshakAhmadi.Infrastructure.Pricing
                 .ToDictionary(s =>
                     (s.ProductVariantId, s.WarehouseInventoryId));
 
+            var festivalPercentage = previewOnly && Active(product) && !product.IsDigital && product.RetailSaleEnabled
+                ? await db.ProductFestivalPeriods.AsNoTracking()
+                    .Where(p => p.ProductId == product.Id && p.IsActive && p.StartsAtUtc <= now && now < p.EndsAtUtc)
+                    .Select(p => (decimal?)p.Percentage)
+                    .SingleOrDefaultAsync(ct)
+                : null;
+
             var result = new List<SmartPriceResult>();
 
             Guid operationId = Guid.NewGuid();
@@ -1236,7 +1243,12 @@ namespace PooshakAhmadi.Infrastructure.Pricing
                     CostFloor = cost,
 
                     AutomaticBelowCostApproved =
-                        next?.Approved == true
+                        next?.Approved == true,
+
+                    FestivalPrice = canSell && festivalPercentage.HasValue
+                        ? AutomaticMarkdownCalculator.Calculate(price.List, finalPrice, cost,
+                            AutomaticDiscountAction.PercentageDiscount, festivalPercentage, belowCostApproved: false)
+                        : null
                 });
 
                 if (previewOnly) return;

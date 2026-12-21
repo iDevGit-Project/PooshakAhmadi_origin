@@ -9,6 +9,7 @@ namespace PooshakAhmadi.Application.Orders.DTOs
 {
     public sealed record ChangeOrderStatusRequest
     {
+        public const int TrackingCodeMaxLength = 100;
         // ==========================================
         // Order Identification
         // ==========================================
@@ -28,6 +29,8 @@ namespace PooshakAhmadi.Application.Orders.DTOs
         // ==========================================
 
         public string? Reason { get; init; }
+
+        public string? TrackingCode { get; init; }
 
 
         // ==========================================

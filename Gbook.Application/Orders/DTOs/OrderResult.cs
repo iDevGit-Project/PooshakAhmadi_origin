@@ -110,6 +110,8 @@ namespace PooshakAhmadi.Application.Orders.DTOs
 
         public decimal ShippingAmount { get; init; }
 
+        public string? ShippingMethodName { get; init; }
+
         public decimal TotalAmount { get; init; }
 
 
@@ -128,6 +130,8 @@ namespace PooshakAhmadi.Application.Orders.DTOs
         public string? CustomerNote { get; init; }
 
         public string? TrackingCode { get; init; }
+
+        public DateTime? ShippedAt { get; init; }
 
 
         // ==========================================

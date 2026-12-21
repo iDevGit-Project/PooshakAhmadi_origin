@@ -79,6 +79,9 @@ internal static class PanelPermissions
         ["ProductVariantManagement.DeleteVariant"] = "حذف تنوع",
         ["ProductVariantManagement.RestoreVariant"] = "بازیابی تنوع",
         ["SiteSettings.Index"] = "مشاهدهٔ تنظیمات", ["SiteSettings.UpdateSettings"] = "ذخیرهٔ تنظیمات",
+        ["SiteSettings.Shipping"] = "مشاهدهٔ تنظیمات روش‌ها و تعرفه‌های ارسال",
+        ["SiteSettings.SaveShippingMethod"] = "ذخیرهٔ روش ارسال",
+        ["SiteSettings.SaveShippingRate"] = "ذخیرهٔ تعرفهٔ ارسال",
         ["UserManagement.Index"] = "مشاهدهٔ کاربران", ["UserManagement.Details"] = "جزئیات کاربر",
         ["UserManagement.ResetSuperAdminPassword"] = "بازنشانی گذرواژهٔ مدیر ارشد",
         ["SaleSettings.Customers"] = "مشاهدهٔ صلاحیت خرید عمده",
@@ -115,6 +118,7 @@ internal static class PanelPermissions
         "Category.Index", "Category.Create", "Category.Edit", "Category.Delete", "Category.ToggleStatus", "Category.GetDeletedCount",
         "Product.Index", "Product.LoadTable", "Product.Create", "Product.Edit", "Product.Delete", "Product.ToggleStatus",
         "SaleSettings.Product", "SaleSettings.SaveProduct", "SaleSettings.SavePack", "SaleSettings.DisablePack",
+        "SaleSettings.SaveFestival", "SaleSettings.DisableFestival",
         "Product.Trash", "Product.GetDeletedCount", "Product.GetDeletedProducts", "Product.Restore", "Product.HardDelete", "Product.ProductReview",
         "ProductGallery.Index", "ProductGallery.AddImage", "ProductGallery.DeleteImage", "ProductGallery.DeleteSelectedImages", "ProductGallery.SetMainImage",
         "ProductPropertyValue.ProductProperty", "ProductPropertyValue.AddProperty", "ProductPropertyValue.EditProperty",
@@ -173,8 +177,11 @@ internal static class PanelPermissions
     internal const string OrderListKey = "Order.Index";
 
     internal static PanelRule[] Navigation(IActionDescriptorCollectionProvider provider) =>
-        Rules(provider).Where(r => r.Key is OrderListKey or "Admin.Index" or "Account.ChangePassword"
-            or "SiteSettings.Index" or "SiteSettings.UpdateSettings" or "Admin.PublishUpdate" or "Admin.WithdrawUpdate"
+        Rules(provider).Where(r => r.Key is OrderListKey or "Order.Details" or "Order.Returns" or "Order.RegisterReturn"
+            or "Order.ChangeReturn" or "Admin.Index" or "Account.ChangePassword"
+            or "SiteSettings.Index" or "SiteSettings.UpdateSettings" or "SiteSettings.Shipping"
+            or "SiteSettings.SaveShippingMethod" or "SiteSettings.SaveShippingRate"
+            or "Admin.PublishUpdate" or "Admin.WithdrawUpdate"
             or "AdminPermissions.ManagePermissions" or "Warehouse.Index" ||
             r.Key.StartsWith("SaleSettings.") ||
             r.Key.StartsWith("Dashboard.") || r.Key.StartsWith("PanelProfile.")).ToArray();

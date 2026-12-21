@@ -1,0 +1,143 @@
+@using PooshakAhmadi.Domain.Enums
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model Gbook.Web.Areas.Administrator.Models.OrderReturnsView
+@{
+    var canManage = (ViewData["PanelNavigation"] as HashSet<string>)?.Contains("Order.ChangeReturn") == true;
+}
+<section class="card card-flush shadow-none mt-6" aria-labelledby="return-cases-title">
+    <div class="card-header mt-6">
+        <h2 class="card-title fw-bold fs-3" id="return-cases-title">پرونده‌های مرجوعی</h2>
+    </div>
+    <div class="card-body pt-5">
+        @if (Model.Cases.Count == 0)
+        {
+            <p class="text-gray-600 mb-0">پروندهٔ مرجوعی ثبت نشده است.</p>
+        }
+        @foreach (var entry in Model.Cases)
+        {
+            <details class="border rounded p-4 mb-4" open="@(Model.Order != null)">
+                <summary class="fw-semibold">
+                    مرجوعی @Fa(entry.Id.ToString()) · @Label(entry.Status)
+                    @if (Model.Order is null)
+                    {
+                        <bdi dir="ltr">@entry.Order.OrderNumber</bdi>
+                    }
+                </summary>
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                    <span class="badge badge-light-primary">@Label(entry.Reason)</span>
+                    <span>کرایهٔ برگشت با @(entry.Reason == OrderReturnReason.StoreError ? "فروشگاه" : "مشتری")</span>
+                    <span>مبلغ اقلام @Money(entry.Items.Sum(x => x.UnitRefundAmount * x.Quantity)) تومان</span>
+                </div>
+                @if (Model.Order is null)
+                {
+                    <a asp-action="Returns" asp-route-id="@entry.OrderId" class="btn btn-sm btn-light-primary mt-3">مشاهدهٔ پرونده</a>
+                }
+                else
+                {
+                    @if (!string.IsNullOrWhiteSpace(entry.Note)) { <p class="mt-3">@entry.Note</p> }
+                    <ul class="mt-3">
+                        @foreach (var item in entry.Items.OrderBy(x => x.Id))
+                        {
+                            <li>@item.OrderItem.ProductTitle · @Fa(item.Quantity.ToString()) · @Money(item.UnitRefundAmount) تومان برای هر واحد</li>
+                        }
+                    </ul>
+                    @if (entry.ReceivingWarehouseId is int warehouseId)
+                    {
+                        <p>
+                            انبار دریافت <strong>@(Model.Warehouses.FirstOrDefault(x => x.Id == warehouseId)?.Title ?? Fa(warehouseId.ToString()))</strong>
+                            · نتیجهٔ بررسی @(entry.ReceivedDamaged == true ? "معیوب" : "سالم")
+                        </p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(entry.RefundReference))
+                    {
+                        <p>مرجع استرداد <bdi dir="ltr">@entry.RefundReference</bdi></p>
+                    }
+                    <h3 class="fs-6 fw-bold">تاریخچهٔ پرونده</h3>
+                    <ul class="mb-4">
+                        @foreach (var history in entry.History.OrderBy(x => x.Id))
+                        {
+                            <li>@Label(history.Status) · @DateText(history.CreatedAt) · کاربر @Fa(history.ActorUserId.ToString())
+                                @if (!string.IsNullOrWhiteSpace(history.Note)) { <span>· @history.Note</span> }
+                            </li>
+                        }
+                    </ul>
+                    @if (canManage && entry.Status is not OrderReturnStatus.Rejected and not OrderReturnStatus.Closed)
+                    {
+                        <form asp-action="ChangeReturn" asp-route-id="@entry.OrderId" method="post" class="row g-3">
+                            <input type="hidden" name="ReturnId" value="@entry.Id" />
+                            <input type="hidden" name="Version" value="@Convert.ToBase64String(entry.RowVersion!)" />
+                            @if (entry.Status == OrderReturnStatus.Approved)
+                            {
+                                <div class="col-md-6">
+                                    <label for="return-warehouse-@entry.Id" class="form-label">انبار دریافت</label>
+                                    <select id="return-warehouse-@entry.Id" name="WarehouseId" class="form-select form-select-solid">
+                                        <option value="">انتخاب انبار مجاز</option>
+                                        @foreach (var warehouse in Model.Warehouses.Where(w => w.CanReceive))
+                                        {
+                                            <option value="@warehouse.Id">@warehouse.Title</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="return-damaged-@entry.Id" class="form-label">نتیجهٔ بررسی همهٔ اقلام پرونده</label>
+                                    <select id="return-damaged-@entry.Id" name="Damaged" class="form-select form-select-solid">
+                                        <option value="">انتخاب کنید</option>
+                                        <option value="false">سالم</option>
+                                        <option value="true">معیوب یا نیازمند نگهداری در انبار غیرقابل فروش</option>
+                                    </select>
+                                </div>
+                            }
+                            @if (entry.Status == OrderReturnStatus.Received)
+                            {
+                                <div class="col-md-6">
+                                    <label for="return-refund-@entry.Id" class="required form-label">مرجع استرداد انجام‌شده</label>
+                                    <input id="return-refund-@entry.Id" name="RefundReference" dir="ltr"
+                                           class="form-control form-control-solid" maxlength="120" required />
+                                </div>
+                                <div class="col-md-6 align-self-end">
+                                    <label class="form-check">
+                                        <input name="RefundConfirmed" type="checkbox" value="true" class="form-check-input" required />
+                                        <span class="form-check-label">انجام استرداد مبلغ اقلام را بررسی و تأیید کرده‌ام.</span>
+                                    </label>
+                                </div>
+                            }
+                            <div class="col-12">
+                                <label for="return-action-note-@entry.Id" class="form-label">توضیح عملیات (برای رد الزامی)</label>
+                                <input name="Note" id="return-action-note-@entry.Id" class="form-control form-control-solid" maxlength="1000" />
+                            </div>
+                            <div class="col-12 d-flex flex-wrap gap-2">
+                                @foreach (var target in Enum.GetValues<OrderReturnStatus>().Where(entry.CanChangeTo))
+                                {
+                                    var title = target switch
+                                    {
+                                        OrderReturnStatus.Approved => "تأیید درخواست",
+                                        OrderReturnStatus.Rejected => "رد درخواست",
+                                        OrderReturnStatus.Received => "ثبت دریافت و ورود به انبار",
+                                        OrderReturnStatus.RefundConfirmed => "ثبت تأیید استرداد",
+                                        _ => "بستن پرونده"
+                                    };
+                                    <button type="submit" name="Target" value="@target" class="btn btn-sm @(target == OrderReturnStatus.Rejected ? "btn-light-danger" : "btn-light-primary")">@title</button>
+                                }
+                            </div>
+                        </form>
+                    }
+                }
+            </details>
+        }
+        @if (Model.Order is null && (Model.CasePage > 1 || Model.HasMoreCases))
+        {
+            <div class="d-flex gap-2 flex-wrap">
+                @if (Model.CasePage > 1)
+                {
+                    <a asp-action="Returns" asp-route-pageNumber="@Model.Page" asp-route-casePage="@(Model.CasePage - 1)"
+                       asp-fragment="return-cases-title" class="btn btn-sm btn-light">صفحهٔ قبل پرونده‌ها</a>
+                }
+                @if (Model.HasMoreCases)
+                {
+                    <a asp-action="Returns" asp-route-pageNumber="@Model.Page" asp-route-casePage="@(Model.CasePage + 1)"
+                       asp-fragment="return-cases-title" class="btn btn-sm btn-light">صفحهٔ بعد پرونده‌ها</a>
+                }
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,126 @@
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model Gbook.Web.Areas.Administrator.Models.FestivalPreviewView
+
+<section class="card card-flush shadow-none mb-5" dir="rtl" aria-labelledby="festival-title">
+    <div class="card-header align-items-center">
+        <h2 class="card-title fw-bold fs-3" id="festival-title">جشنواره و تخفیف زمان‌دار</h2>
+        @if (Model.PeriodStatus is not null)
+        {
+            <span class="badge badge-light-primary">@Model.PeriodStatus</span>
+        }
+    </div>
+    <div class="card-body pt-4">
+        <h3 class="fw-semibold fs-5 mb-4">@(Model.Input.Id == 0 ? "تعریف بازهٔ جدید" : "ویرایش بازهٔ جشنواره")</h3>
+        <form asp-action="SaveFestival" asp-fragment="festival-title" method="post" class="row g-4 align-items-start">
+            <input type="hidden" name="productId" value="@Model.ProductId" />
+            <input type="hidden" name="festival.Id" value="@Model.Input.Id" />
+            <input type="hidden" name="festival.Version" value="@Model.Input.Version" />
+            <div class="col-md-4">
+                <label for="festival-percentage" class="required form-label">درصد تخفیف از قیمت پایهٔ تنوع</label>
+                <input id="festival-percentage" name="festival.Percentage" class="form-control form-control-solid"
+                       type="text" inputmode="decimal" dir="ltr" maxlength="6" required value="@Model.Input.Percentage" />
+                @Html.ValidationMessage("festival.Percentage", null, new { @class = "text-danger d-block mt-1" })
+            </div>
+            <div class="col-md-4">
+                <label for="festival-starts-at" class="required form-label">شروع به وقت ایران</label>
+                <input id="festival-starts-at" name="festival.StartsAt" class="form-control form-control-solid"
+                       type="text" dir="ltr" maxlength="16" required placeholder="۱۴۰۵/۰۹/۳۰ ۱۴:۳۰" value="@Model.Input.StartsAt" />
+                @Html.ValidationMessage("festival.StartsAt", null, new { @class = "text-danger d-block mt-1" })
+            </div>
+            <div class="col-md-4">
+                <label for="festival-ends-at" class="required form-label">پایان به وقت ایران</label>
+                <input id="festival-ends-at" name="festival.EndsAt" class="form-control form-control-solid"
+                       type="text" dir="ltr" maxlength="16" required placeholder="۱۴۰۵/۱۰/۰۱ ۱۴:۳۰" value="@Model.Input.EndsAt" />
+                @Html.ValidationMessage("festival.EndsAt", null, new { @class = "text-danger d-block mt-1" })
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-4 align-items-center">
+                <div class="form-check form-switch">
+                    <input id="festival-enabled" name="festival.Enabled" value="true" type="checkbox"
+                           class="form-check-input" checked="@Model.Input.Enabled" />
+                    <label class="form-check-label" for="festival-enabled">فعال در بازه</label>
+                </div>
+                <button type="submit" name="operation" value="preview" class="btn btn-light-primary">پیش‌نمایش قیمت‌ها</button>
+                <button type="submit" name="operation" value="save" class="btn btn-primary">ذخیرهٔ بازه</button>
+                @if (Model.Input.Id != 0)
+                {
+                    <a asp-action="Product" asp-route-id="@Model.ProductId" asp-fragment="festival-title" class="btn btn-light">انصراف از ویرایش</a>
+                }
+            </div>
+        </form>
+        @if (Model.Rows.Count > 0)
+        {
+            <p class="text-gray-700 mt-5 mb-0">پیش‌نمایش فروش تکی بر اساس قیمت و بهای خرید فعلی.</p>
+            <div class="table-responsive mt-6">
+                <table class="table align-middle table-row-dashed" aria-label="پیش‌نمایش قیمت جشنواره به تومان">
+                    <thead>
+                        <tr class="text-gray-700 fw-bold">
+                            <th scope="col">SKU</th>
+                            <th scope="col">قیمت فعلی (تومان)</th>
+                            <th scope="col">قیمت در بازه (تومان)</th>
+                            <th scope="col">نتیجه</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <th scope="row"><bdi dir="ltr">@row.Sku</bdi></th>
+                                <td>@(row.CurrentPrice is decimal current ? Money(current) : "—")</td>
+                                <td>@(row.ProposedPrice is decimal proposed ? Money(proposed) : "—")</td>
+                                <td>@row.Status</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Model.PeriodStatus is not null)
+        {
+            <p class="text-gray-700 mt-5 mb-0">تنوع فعالی برای پیش‌نمایش وجود ندارد.</p>
+        }
+        <h3 class="fw-semibold fs-5 mt-8 mb-4" id="festival-schedule-title">بازه‌های ثبت‌شده</h3>
+        @if (Model.Schedule.Count == 0)
+        {
+            <p class="text-gray-700 mb-0">هنوز بازه‌ای برای این محصول ثبت نشده است.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle table-row-dashed" aria-labelledby="festival-schedule-title">
+                    <thead>
+                        <tr class="text-gray-700 fw-bold">
+                            <th scope="col">درصد</th><th scope="col">شروع</th><th scope="col">پایان</th>
+                            <th scope="col">وضعیت</th><th scope="col">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.Schedule)
+                        {
+                            <tr>
+                                <td>@Fa(entry.Percentage)٪</td>
+                                <td><bdi dir="ltr">@Fa(entry.StartsAt)</bdi></td>
+                                <td><bdi dir="ltr">@Fa(entry.EndsAt)</bdi></td>
+                                <td><span class="badge @(entry.Enabled ? "badge-light-primary" : "badge-light-secondary")">@entry.Status</span></td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a asp-action="Product" asp-route-id="@Model.ProductId" asp-route-festivalId="@entry.Id"
+                                           asp-fragment="festival-title" class="btn btn-sm btn-light-primary">ویرایش</a>
+                                        @if (entry.Enabled)
+                                        {
+                                            <form asp-action="DisableFestival" method="post">
+                                                <input type="hidden" name="productId" value="@Model.ProductId" />
+                                                <input type="hidden" name="festivalId" value="@entry.Id" />
+                                                <input type="hidden" name="version" value="@entry.Version" />
+                                                <button type="submit" class="btn btn-sm btn-light-danger">غیرفعال‌کردن</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

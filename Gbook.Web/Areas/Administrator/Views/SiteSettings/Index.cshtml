@@ -30,6 +30,12 @@
 <!--begin::Content-->
 <div id="kt_app_content" class="app-content flex-column-fluid">
     <div id="kt_app_content_container" class="app-container container-xxl">
+        @if (ViewData["PanelNavigation"] is HashSet<string> navigation && navigation.Contains("SiteSettings.Shipping"))
+        {
+            <div class="mb-5">
+                <a asp-action="Shipping" class="btn btn-light-primary">روش‌ها و تعرفه‌های ارسال</a>
+            </div>
+        }
 
         <!--begin::Navbar (بخش هدر کاربری مشابه کد شما)-->
         <div class="card mb-5 mb-xl-10">

@@ -320,6 +320,9 @@ namespace Gbook.Domain.Context
 
             ConfigureOrders(builder);
             ConfigureSaleModes(builder);
+            ConfigureFestivalPeriods(builder);
+            ConfigureShipping(builder);
+            ConfigureOrderReturns(builder);
 
             // ==========================================
             // Global Query Filter Configurations

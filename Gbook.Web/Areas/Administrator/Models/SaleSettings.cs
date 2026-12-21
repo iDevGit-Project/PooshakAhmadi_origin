@@ -5,7 +5,27 @@ namespace Gbook.Web.Areas.Administrator.Models;
 public sealed record SaleVariantView(int Id, string Sku, string Options, bool Active, decimal? WholesalePrice, string Version);
 public sealed record SalePackView(int Id, string Title, decimal Price, bool Active, string Version, Dictionary<int, int> Quantities);
 public sealed record ProductSalesView(int Id, string Title, bool RetailEnabled, int? WholesaleMinimum, string Version,
-    IReadOnlyList<SaleVariantView> Variants, IReadOnlyList<SalePackView> Packs);
+    IReadOnlyList<SaleVariantView> Variants, IReadOnlyList<SalePackView> Packs, FestivalPreviewView Festival);
+
+public sealed class FestivalPreviewInput
+{
+    public int Id { get; set; }
+    public string? Version { get; set; }
+    public bool Requested { get; set; }
+    public string? Percentage { get; set; }
+    public string? StartsAt { get; set; }
+    public string? EndsAt { get; set; }
+    public bool Enabled { get; set; }
+}
+
+public sealed record FestivalPreviewRow(string Sku, decimal? CurrentPrice, decimal? ProposedPrice, string Status);
+public sealed record FestivalPreviewView(int ProductId, FestivalPreviewInput Input,
+    string? PeriodStatus, IReadOnlyList<FestivalPreviewRow> Rows)
+{
+    public IReadOnlyList<FestivalScheduleRow> Schedule { get; init; } = [];
+}
+public sealed record FestivalScheduleRow(int Id, string Percentage, string StartsAt, string EndsAt,
+    string Status, bool Enabled, string Version);
 public sealed record CustomerSalesRow(int Id, string Code, string Name, bool Active, bool Approved, string Version);
 public sealed record CustomerSalesView(string Search, int Page, bool HasNext, IReadOnlyList<CustomerSalesRow> Rows);
 

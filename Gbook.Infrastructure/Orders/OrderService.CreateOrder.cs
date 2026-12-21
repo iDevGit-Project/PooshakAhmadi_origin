@@ -66,6 +66,9 @@ namespace PooshakAhmadi.Infrastructure.Orders
                     cancellationToken);
             }
 
+            var confirmedShipping = request.ConfirmedShipping
+                ?? throw new InvalidOperationException("روش و هزینهٔ ارسال را تأیید کنید.");
+
             // ======================================
             // Build Checkout Snapshot
             // ======================================
@@ -172,6 +175,14 @@ namespace PooshakAhmadi.Infrastructure.Orders
                                 request.ShippingAddress,
                                 ct);
 
+                        var shipping = (await ReadShippingQuotesAsync(db, confirmedShipping.Destination, ct))
+                            .SingleOrDefault(quote => quote.MethodId == confirmedShipping.Quote.MethodId);
+                        if (shipping == null || shipping != confirmedShipping.Quote ||
+                            !shipping.FitsOrder(snapshot.PayableAmount) || shippingAddress.Country.Trim() != "ایران")
+                        {
+                            throw new DbUpdateConcurrencyException("روش یا هزینهٔ ارسال تغییر کرده است. مبلغ جدید را تأیید کنید.");
+                        }
+
                         // --------------------------
                         // Build Order
                         // --------------------------
@@ -217,10 +228,12 @@ namespace PooshakAhmadi.Infrastructure.Orders
                             DiscountAmount =
                                 snapshot.Discount,
 
-                            ShippingAmount = 0m,
+                            ShippingAmount = shipping.Amount,
+
+                            ShippingMethodName = shipping.MethodName,
 
                             TotalAmount =
-                                snapshot.PayableAmount,
+                                snapshot.PayableAmount + shipping.Amount,
 
                             // ----------------------
                             // Recipient Snapshot

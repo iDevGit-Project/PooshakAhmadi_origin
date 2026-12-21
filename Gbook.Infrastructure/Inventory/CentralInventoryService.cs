@@ -454,7 +454,9 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                             InventoryTransactionType.StockIn ||
 
                         request.TransactionType ==
-                            InventoryTransactionType.PurchaseReceipt
+                            InventoryTransactionType.PurchaseReceipt ||
+                        request.TransactionType ==
+                            InventoryTransactionType.CustomerReturn
                     )
                 )
                 ||
@@ -483,6 +485,7 @@ namespace PooshakAhmadi.Infrastructure.Inventory
             // ==========================================
 
             bool allowInactiveVariantForAdministrativeOperation =
+                request.TransactionType == InventoryTransactionType.CustomerReturn ||
                 (
                     mode == StockOperationMode.Decrease &&
                     request.TransactionType ==

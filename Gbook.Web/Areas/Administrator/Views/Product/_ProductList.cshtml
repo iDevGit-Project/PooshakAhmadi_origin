@@ -186,7 +186,15 @@
                             {
                                 <div class="menu-item px-3">
                                     <a asp-area="Administrator" asp-controller="SaleSettings" asp-action="Product" asp-route-id="@item.Id"
-                                       class="menu-link px-3">تنظیمات فروش</a>
+                                       class="menu-link px-3">تنظیمات فروش تکی و عمده</a>
+                                </div>
+                                <div class="menu-item px-3">
+                                    <a asp-area="Administrator" asp-controller="SaleSettings" asp-action="Product" asp-route-id="@item.Id"
+                                       asp-fragment="sale-packs-title" class="menu-link px-3">پک‌های فروش</a>
+                                </div>
+                                <div class="menu-item px-3">
+                                    <a asp-area="Administrator" asp-controller="SaleSettings" asp-action="Product" asp-route-id="@item.Id"
+                                       asp-fragment="festival-title" class="menu-link px-3">جشنواره و تخفیف زمان‌دار</a>
                                 </div>
                             }
                         }

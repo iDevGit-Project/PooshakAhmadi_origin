@@ -1,0 +1,130 @@
+@using PooshakAhmadi.Domain.Enums
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model Gbook.Web.Areas.Administrator.Models.OrderReturnsView
+@{
+    ViewData["Title"] = "مرجوعی سفارش";
+    var order = Model.Order;
+    var canRegister = (ViewData["PanelNavigation"] as HashSet<string>)?.Contains("Order.RegisterReturn") == true;
+}
+<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
+    <section class="card card-flush shadow-none" aria-labelledby="order-returns-title">
+        <div class="card-header mt-6 align-items-center gap-3">
+            <h1 class="card-title fw-bold fs-3" id="order-returns-title">مرجوعی سفارش @if (order != null) { <bdi dir="ltr">@order.OrderNumber</bdi> }</h1>
+            @if (order != null)
+            {
+                <div class="card-toolbar gap-2">
+                    <a asp-action="Returns" asp-route-id="" asp-route-pageNumber="@Model.Page" class="btn btn-sm btn-light-primary">فهرست مرجوعی</a>
+                    <a asp-action="Details" asp-route-id="@order.OrderId" class="btn btn-sm btn-light">جزئیات سفارش</a>
+                </div>
+            }
+        </div>
+        <div class="card-body pt-5">
+            <p class="text-gray-700">مهلت مرجوعی سفارش پرداخت‌شده، ۷ روز از زمان تحویل است.</p>
+            @if (order == null)
+            {
+                @if (Model.Orders.Count == 0)
+                {
+                    <p class="text-gray-600">سفارش واجد شرایطی در این صفحه وجود ندارد.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle table-row-dashed">
+                            <thead><tr class="text-gray-700 fw-bold"><th scope="col">شمارهٔ سفارش</th><th scope="col">تحویل</th><th scope="col">عملیات</th></tr></thead>
+                            <tbody>
+                                @foreach (var entry in Model.Orders)
+                                {
+                                    <tr>
+                                        <th scope="row"><bdi dir="ltr">@entry.Number</bdi></th>
+                                        <td>@DateText(entry.DeliveredAt)</td>
+                                        <td><a asp-action="Returns" asp-route-id="@entry.Id" asp-route-pageNumber="@Model.Page"
+                                               class="btn btn-sm btn-light-primary">بررسی مرجوعی</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                <div class="d-flex flex-wrap gap-2">
+                    @if (Model.Page > 1)
+                    {
+                        <a asp-action="Returns" asp-route-pageNumber="@(Model.Page - 1)" class="btn btn-sm btn-light">صفحهٔ قبل</a>
+                    }
+                    @if (Model.HasNext)
+                    {
+                        <a asp-action="Returns" asp-route-pageNumber="@(Model.Page + 1)" class="btn btn-sm btn-light">صفحهٔ بعد</a>
+                    }
+                </div>
+            }
+            else if (!Model.CanPreview)
+            {
+                <p class="alert alert-warning">این سفارش در مهلت مجاز مرجوعی یا وضعیت پرداخت‌شده و تحویل‌داده‌شده نیست.</p>
+            }
+            else
+            {
+                <p class="text-gray-700">زمان تحویل <bdi dir="ltr">@DateText(Model.DeliveredAt!.Value)</bdi></p>
+                <form asp-action="Returns" asp-route-id="@order.OrderId" asp-route-pageNumber="@Model.Page" method="post">
+                    <input type="hidden" name="OperationId" value="@Model.Input.OperationId" />
+                    <div asp-validation-summary="All" class="text-danger mb-4" role="status"></div>
+                    <div class="row g-4 mb-5">
+                        <div class="col-md-5">
+                            <label for="return-reason" class="required form-label">علت مرجوعی</label>
+                            <select id="return-reason" name="Reason" class="form-select form-select-solid" required>
+                                <option value="">انتخاب کنید</option>
+                                <option value="StoreError" selected="@(Model.Input.Reason == OrderReturnReason.StoreError)">خطای فروشگاه</option>
+                                <option value="CustomerCancellation" selected="@(Model.Input.Reason == OrderReturnReason.CustomerCancellation)">انصراف مشتری</option>
+                            </select>
+                            <p class="form-text mb-0">کرایهٔ برگشت در خطای فروشگاه با فروشگاه و در انصراف با مشتری است.</p>
+                        </div>
+                        <div class="col-md-7">
+                            <label for="return-note" class="form-label">توضیح</label>
+                            <textarea name="Note" id="return-note" class="form-control form-control-solid" rows="2" maxlength="1000">@Model.Input.Note</textarea>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle table-row-dashed" aria-label="اقلام قابل انتخاب برای مرجوعی">
+                            <thead>
+                                <tr class="text-gray-700 fw-bold"><th scope="col">قلم سفارش</th><th scope="col">تعداد خرید</th><th scope="col">مبلغ واحد (تومان)</th><th scope="col">تعداد مرجوعی</th></tr>
+                            </thead>
+                            <tbody>
+                                @for (var index = 0; index < order.Items.Count; index++)
+                                {
+                                    var item = order.Items[index];
+                                    var quantity = Model.Input.Items.FirstOrDefault(row => row.OrderItemId == item.OrderItemId)?.Quantity ?? 0;
+                                    var remaining = Math.Max(0, item.Quantity - Model.ReturnedQuantities.GetValueOrDefault(item.OrderItemId));
+                                    <tr>
+                                        <th scope="row">
+                                            @item.ProductTitle
+                                            <span class="d-block fw-normal text-gray-600"><bdi dir="ltr">@item.SKU</bdi></span>
+                                            @if (item.SaleMode == SaleMode.Pack) { <span class="badge badge-light-primary">پک کامل</span> }
+                                        </th>
+                                        <td>@Fa(item.Quantity.ToString()) · قابل مرجوعی @Fa(remaining.ToString())</td>
+                                        <td>@Money(item.UnitFinalPrice)</td>
+                                        <td>
+                                            <input type="hidden" name="Items[@index].OrderItemId" value="@item.OrderItemId" />
+                                            <input type="number" name="Items[@index].Quantity" value="@quantity" min="0" max="@remaining"
+                                                   class="form-control form-control-solid w-100px" aria-label="تعداد مرجوعی @item.ProductTitle @item.SKU" required />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="submit" class="btn btn-light-primary">پیش‌نمایش مبلغ اقلام</button>
+                    @if (canRegister)
+                    {
+                        <button type="submit" asp-action="RegisterReturn" asp-route-id="@order.OrderId" class="btn btn-primary">ثبت درخواست مرجوعی</button>
+                    }
+                </form>
+                @if (Model.ItemSubtotal is decimal subtotal)
+                {
+                    <div class="notice bg-light-primary rounded p-4 mt-5" role="status">
+                        <p class="mb-1">مبلغ اقلام پس از تخفیف <strong>@Money(subtotal) تومان</strong></p>
+                        <p class="mb-0">پرداخت کرایهٔ برگشت با @(Model.Input.Reason == OrderReturnReason.StoreError ? "فروشگاه" : "مشتری") است.</p>
+                    </div>
+                }
+            }
+        </div>
+    </section>
+    <partial name="_ReturnCases" model="Model" />
+</div>

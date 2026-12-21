@@ -17,7 +17,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers;
 [DisplayName("مدیریت سفارشات")]
 [Authorize(Roles = SystemRoles.Developer + "," + SystemRoles.SuperAdmin + "," + SystemRoles.Admin)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class OrderController(IOrderService orders, ApplicationDbContext db, IActionDescriptorCollectionProvider actions) : AdminBaseController
+public sealed partial class OrderController(IOrderService orders, ApplicationDbContext db, IActionDescriptorCollectionProvider actions) : AdminBaseController
 {
     [HttpGet]
     [DisplayName("مشاهدهٔ فهرست سفارشات")]
@@ -85,8 +85,7 @@ public sealed class OrderController(IOrderService orders, ApplicationDbContext d
                 blocked = "تغییر وضعیت به پرداخت تأییدشده نیاز دارد.";
             else if (order.RowVersion is not { Length: 8 })
                 blocked = "نسخهٔ معتبر سفارش در دسترس نیست. صفحه را دوباره بارگذاری کنید.";
-            else if (order.Status == OrderStatus.Shipped &&
-                     !await db.Orders.AnyAsync(x => x.Id == id && x.ShippedAt.HasValue, cancellationToken))
+            else if (order.Status == OrderStatus.Shipped && !order.ShippedAt.HasValue)
                 blocked = "تا زمان ثبت تاریخ ارسال، تأیید تحویل امکان‌پذیر نیست.";
         }
         ViewData["Activity"] = new OrderActivity(blocked == null ? next : null, blocked, history);
@@ -117,10 +116,20 @@ public sealed class OrderController(IOrderService orders, ApplicationDbContext d
             return RedirectToAction(nameof(Details), route);
         }
 
+        var isShipping = request.NewStatus == OrderStatus.Shipped;
+        if (isShipping && (string.IsNullOrWhiteSpace(request.TrackingCode) ||
+            request.TrackingCode.Trim().Length > ChangeOrderStatusRequest.TrackingCodeMaxLength))
+        {
+            TempData["ErrorMessage"] = "برای ثبت ارسال، کد رهگیری را با حداکثر ۱۰۰ نویسه وارد کنید.";
+            return RedirectToAction(nameof(Details), route);
+        }
+
         try
         {
             await orders.ChangeOrderStatusAsync(request, actor, cancellationToken);
-            TempData["SuccessMessage"] = $"وضعیت سفارش به «{OrderDisplay.Label(request.NewStatus)}» تغییر کرد.";
+            TempData["SuccessMessage"] = isShipping
+                ? "ارسال سفارش و کد رهگیری ثبت شد."
+                : $"وضعیت سفارش به «{OrderDisplay.Label(request.NewStatus)}» تغییر کرد.";
         }
         catch (DbUpdateConcurrencyException)
         {

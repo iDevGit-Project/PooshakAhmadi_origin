@@ -394,7 +394,7 @@ namespace PooshakAhmadi.Infrastructure.ShoppingCart
                     PhysicalItems = line?.Items ?? Array.Empty<PooshakAhmadi.Application.ShoppingCart.PhysicalSaleItem>(),
                     ConversionRetailPrice = item.SaleMode == SaleMode.Wholesale && product?.RetailSaleEnabled == true &&
                         item.ProductVariantId is int conversionSku && prices.TryGetValue(conversionSku, out var retailPrice) && retailPrice.CanSell
-                        ? retailPrice.FinalPrice : null,
+                        ? retailPrice.RetailFinalPrice : null,
                     UnitListPrice = unitListPrice,
                     UnitFinalPrice = line?.UnitPrice,
                     IsPriceValid = available && unitListPrice >= line?.UnitPrice,

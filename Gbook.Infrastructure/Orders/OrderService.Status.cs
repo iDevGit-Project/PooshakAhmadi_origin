@@ -86,6 +86,14 @@ namespace PooshakAhmadi.Infrastructure.Orders
             }
 
 
+            string? trackingCode = request.TrackingCode?.Trim();
+            if (request.NewStatus == OrderStatus.Shipped &&
+                (string.IsNullOrEmpty(trackingCode) || trackingCode.Length > ChangeOrderStatusRequest.TrackingCodeMaxLength))
+            {
+                throw new ArgumentException("ثبت ارسال به کد رهگیری معتبر نیاز دارد.");
+            }
+
+
             // ======================================
             // Execute Atomic Status Change
             // ======================================
@@ -203,6 +211,7 @@ namespace PooshakAhmadi.Infrastructure.Orders
                     if (request.NewStatus ==
                         OrderStatus.Shipped)
                     {
+                        order.TrackingCode = trackingCode;
                         order.ShippedAt = now;
                     }
 

@@ -4,6 +4,7 @@
 @{
     var canListProducts = (await MenuAuthorization.AuthorizeAsync(User, Permissions.Products.Index)).Succeeded;
     var canCreateProducts = (await MenuAuthorization.AuthorizeAsync(User, Permissions.Products.Create)).Succeeded;
+    var panelNavigation = ViewData["PanelNavigation"] as HashSet<string>;
 }
 <!DOCTYPE html>
 <html direction="rtl" dir="rtl" style="direction: rtl">
@@ -137,7 +138,7 @@
 									<!--end:Menu sub-->
 								</div>
 								<!--end:Menu item-->
-								@if (ViewData["CanListOrders"] is true)
+								@if (ViewData["CanListOrders"] is true || panelNavigation?.Contains("SaleSettings.Customers") == true)
 								{
 									<!--begin:Menu item-->
 									<div data-kt-menu-trigger="{default: 'click', lg: 'hover'}" data-kt-menu-placement="left-start" class="menu-item py-2">
@@ -164,7 +165,7 @@
 								}
 								<!--begin:Menu item-->
 								<!--end:Menu item-->
-								@if (ViewData["PanelNavigation"] is HashSet<string> settingsAccess && settingsAccess.Contains("SiteSettings.Index"))
+								@if (panelNavigation?.Contains("SiteSettings.Index") == true || panelNavigation?.Contains("SiteSettings.Shipping") == true)
 								{
 								<!--begin:Menu item-->
 								<div data-kt-menu-trigger="{default: 'click', lg: 'hover'}" data-kt-menu-placement="left-start" class="menu-item py-2">
@@ -266,7 +267,8 @@
                                 @if (ViewData["PanelNavigation"] is HashSet<string> salesAccess && salesAccess.Contains("SaleSettings.Customers"))
                                 {
                                     <div class="menu-item">
-                                        <a class="menu-link" asp-area="Administrator" asp-controller="SaleSettings" asp-action="Customers">
+                                        <a class="menu-link @(ViewContext.RouteData.Values["controller"] is "SaleSettings" && ViewContext.RouteData.Values["action"] is "Customers" ? "active" : null)"
+                                           asp-area="Administrator" asp-controller="SaleSettings" asp-action="Customers">
                                             <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                                             <span class="menu-title">صلاحیت خرید عمده</span>
                                         </a>

@@ -501,6 +501,9 @@ namespace PooshakAhmadi.Infrastructure.Orders
                 ShippingAmount =
                     order.ShippingAmount,
 
+                ShippingMethodName =
+                    order.ShippingMethodName,
+
                 TotalAmount =
                     order.TotalAmount,
 
@@ -509,6 +512,9 @@ namespace PooshakAhmadi.Infrastructure.Orders
 
                 TrackingCode =
                     order.TrackingCode,
+
+                ShippedAt =
+                    order.ShippedAt,
 
                 IsDuplicateOperation =
                     duplicateOperation,

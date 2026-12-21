@@ -1,4 +1,23 @@
-﻿<a href="#" class="btn btn-icon pulse pulse-primary flex-shrink-0 h-40px w-40px bg-body"
+﻿@using Gbook.Infrastructure.DbTools
+@using Microsoft.AspNetCore.Authorization
+@using PooshakAhmadi.Domain.Enums
+@inject IAuthorizationService MenuAuthorization
+@{
+    var access = ViewData["PanelNavigation"] as HashSet<string>;
+    var canViewProducts = (await MenuAuthorization.AuthorizeAsync(User, Permissions.Products.Index)).Succeeded;
+    var links = new (string Controller, string Action, string Title, bool Visible)[]
+    {
+        ("Admin", "Index", "پیشخوان مدیریت", access?.Contains("Admin.Index") == true),
+        ("Product", "Index", "مدیریت محصولات", canViewProducts),
+        ("Order", "Index", "مدیریت سفارشات", ViewData["CanListOrders"] is true),
+        ("Order", "Returns", "مرجوعی سفارش", ViewData["CanListOrders"] is true && access?.Contains("Order.Details") == true && access.Contains("Order.Returns")),
+        ("Warehouse", "Index", "مدیریت انبارها", access?.Contains("Warehouse.Index") == true),
+        ("SaleSettings", "Customers", "صلاحیت خرید عمده", access?.Contains("SaleSettings.Customers") == true),
+        ("SiteSettings", "Index", "تنظیمات سایت", access?.Contains("SiteSettings.Index") == true),
+        ("SiteSettings", "Shipping", "روش‌ها و تعرفه‌های ارسال", access?.Contains("SiteSettings.Shipping") == true)
+    };
+}
+<a href="#" class="btn btn-icon pulse pulse-primary flex-shrink-0 h-40px w-40px bg-body"
    id="kt_drawer_chat_toggle" data-bs-toggle="tooltip" title="تیکت‌ها">
 	<i class="ki-outline ki-messages fs-1 text-primary"></i>
 	<span class="pulse-ring"></span>
@@ -8,6 +27,28 @@
 	<i class="ki-outline ki-message-notif fs-1 text-primary"></i>
 	<span class="pulse-ring"></span>
 </a>
-<!--begin::اصلی button-->
-<a href="#" class="btn btn-flex h-40px btn-primary">دسترسی سریع</a>
-<!--end::اصلی button-->
+@if (links.Any(link => link.Visible))
+{
+    <div>
+        <button type="button" class="btn btn-flex h-40px btn-primary" id="admin-quick-access"
+                data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
+            دسترسی سریع
+        </button>
+        <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-800 menu-state-bg-light-primary fw-semibold w-200px py-3"
+             data-kt-menu="true" aria-labelledby="admin-quick-access">
+            @foreach (var link in links.Where(link => link.Visible))
+            {
+                <div class="menu-item px-3">
+                    <a class="menu-link px-3" asp-area="Administrator" asp-controller="@link.Controller" asp-action="@link.Action" asp-route-id="">@link.Title</a>
+                </div>
+                @if (link.Controller == "Order" && link.Action == "Index")
+                {
+                    <div class="menu-item px-3">
+                        <a class="menu-link px-3" asp-area="Administrator" asp-controller="Order" asp-action="Index"
+                           asp-route-Status="@OrderStatus.ReadyToShip">سفارش‌های آمادهٔ ارسال</a>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+}

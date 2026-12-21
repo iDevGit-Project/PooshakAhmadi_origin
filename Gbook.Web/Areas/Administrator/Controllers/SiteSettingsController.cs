@@ -9,7 +9,7 @@ namespace Gbook.Web.Areas.Administrator.Controllers
 {
     [Area("Administrator")]
     [Authorize(Roles = SystemRoles.Developer + "," + SystemRoles.SuperAdmin + "," + SystemRoles.Admin)]
-    public class SiteSettingsController : AdminBaseController
+    public partial class SiteSettingsController : AdminBaseController
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IFileService _fileService;
