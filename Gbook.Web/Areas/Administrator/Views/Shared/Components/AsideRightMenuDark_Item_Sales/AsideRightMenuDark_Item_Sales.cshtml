@@ -13,6 +13,10 @@
         ("Order", "Index", "مدیریت سفارشات", null, canList, controller == "Order" && action != "Returns" && !ready),
         ("Order", "Index", "سفارش‌های آمادهٔ ارسال", OrderStatus.ReadyToShip, canList, ready),
         ("Order", "Returns", "مرجوعی سفارش", null, canReturns, controller == "Order" && action == "Returns"),
+        ("Payments", "Index", "تراکنش‌های پرداخت", null, access?.Contains("Payments.Index") == true,
+            controller == "Payments" && action != "Settings"),
+        ("Payments", "Settings", "تنظیمات درگاه پرداخت", null, access?.Contains("Payments.Settings") == true,
+            controller == "Payments" && action == "Settings"),
         ("SaleSettings", "Customers", "صلاحیت خرید عمده", null, access?.Contains("SaleSettings.Customers") == true,
             controller == "SaleSettings" && action == "Customers")
     };

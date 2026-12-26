@@ -323,6 +323,7 @@ namespace Gbook.Domain.Context
             ConfigureFestivalPeriods(builder);
             ConfigureShipping(builder);
             ConfigureOrderReturns(builder);
+            ConfigurePayments(builder);
 
             // ==========================================
             // Global Query Filter Configurations
@@ -1812,6 +1813,7 @@ namespace Gbook.Domain.Context
             // Protect Order Status History
             // ==========================================
             ProtectOrderStatusHistory();
+            ProtectPaymentRecords();
 
             var now = DateTime.UtcNow;
 

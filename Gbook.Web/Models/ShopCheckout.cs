@@ -12,6 +12,9 @@ public sealed record ShopCheckoutTicket(CartAccessContext Owner, Guid OperationI
 #nullable enable annotations
     string? DestinationKey, ShippingQuote[]? ShippingQuotes);
 #nullable restore annotations
+public sealed record ShopPaymentTicket(CartAccessContext Owner, Guid CheckoutId, string OrderNumber, decimal Total);
+public sealed record ShopPaymentView(string OrderNumber, decimal Total, string Ticket, string Message);
+
 public sealed class ShopCheckoutInput
 {
 #nullable enable annotations

@@ -184,7 +184,7 @@ internal static class PanelPermissions
             or "Admin.PublishUpdate" or "Admin.WithdrawUpdate"
             or "AdminPermissions.ManagePermissions" or "UserManagement.ResetSuperAdminPassword"
             or "Warehouse.Index" or "Warehouse.Create" or "WarehouseInventory.Index" ||
-            r.Key.StartsWith("SaleSettings.") ||
+            r.Key.StartsWith("Payments.") || r.Key.StartsWith("SaleSettings.") ||
             r.Key.StartsWith("Dashboard.") || r.Key.StartsWith("PanelProfile.")).ToArray();
 
     internal static List<PanelRule> Rules(IActionDescriptorCollectionProvider provider) =>

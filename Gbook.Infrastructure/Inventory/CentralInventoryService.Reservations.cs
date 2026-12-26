@@ -502,82 +502,92 @@ namespace PooshakAhmadi.Infrastructure.Inventory
                     "شناسه گروه عملیات نامعتبر است.");
             }
 
-            return RunInTransactionAsync<
-                IReadOnlyList<InventoryReservationResult>>(
-                async (db, ct) =>
-                {
-                    var reservations =
-                        await db.InventoryReservations
-                            .Where(x =>
-                                x.ReservationGroupId ==
-                                    reservationGroupId)
-                            .OrderBy(x => x.WarehouseInventoryId)
-                            .ThenBy(x => x.Id)
-                            .ToListAsync(ct);
+            return RunInTransactionAsync<IReadOnlyList<InventoryReservationResult>>(
+                (db, ct) => CompleteGroupInTransactionAsync(db, reservationGroupId, operationGroupId,
+                    InventoryReservationStatus.Committed, ct), cancellationToken);
+        }
 
-                    if (reservations.Count == 0)
+        internal async Task<IReadOnlyList<InventoryReservationResult>> CompleteGroupInTransactionAsync(
+            ApplicationDbContext db, Guid reservationGroupId, Guid operationGroupId,
+            InventoryReservationStatus target, CancellationToken ct)
+        {
+            if (db.Database.CurrentTransaction == null)
+                throw new InvalidOperationException("تکمیل گروه رزرو به تراکنش فعال نیاز دارد.");
+            if (target is not (InventoryReservationStatus.Committed or InventoryReservationStatus.Released))
+                throw new ArgumentOutOfRangeException(nameof(target));
+
+            bool commit = target == InventoryReservationStatus.Committed;
+            string prefix = commit ? "RGC" : "RGR";
+            var reservations =
+                await db.InventoryReservations
+                    .Where(x =>
+                        x.ReservationGroupId ==
+                            reservationGroupId)
+                    .OrderBy(x => x.WarehouseInventoryId)
+                    .ThenBy(x => x.Id)
+                    .ToListAsync(ct);
+
+            if (reservations.Count == 0)
+            {
+                throw new KeyNotFoundException(
+                    "گروه رزرو یافت نشد.");
+            }
+
+            DateTime now = DateTime.UtcNow;
+
+            var results =
+                new List<InventoryReservationResult>();
+
+
+            // ==================================
+            // Complete All Reservations
+            // ==================================
+
+            foreach (var reservation in reservations)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                string key =
+                    $"{prefix}-{operationGroupId:N}-{reservation.Id}";
+
+                string number = prefix + "-" +
+                    Fingerprint(new
                     {
-                        throw new KeyNotFoundException(
-                            "گروه رزرو یافت نشد.");
-                    }
+                        reservationGroupId,
+                        operationGroupId,
+                        reservation.Id
+                    });
 
-                    DateTime now = DateTime.UtcNow;
-
-                    var results =
-                        new List<InventoryReservationResult>();
-
-
-                    // ==================================
-                    // Complete All Reservations
-                    // ==================================
-
-                    foreach (var reservation in reservations)
-                    {
-                        ct.ThrowIfCancellationRequested();
-
-                        string key =
-                            $"RGC-{operationGroupId:N}-{reservation.Id}";
-
-                        string number = "RGC-" +
-                            Fingerprint(new
-                            {
-                                reservationGroupId,
-                                operationGroupId,
-                                reservation.Id
-                            });
-
-                        results.Add(
-                            await CompleteReservationCoreAsync(
-                                db,
-                                reservation,
-                                InventoryReservationStatus.Committed,
-                                key,
-                                number,
-                                null,
-                                null,
-                                "System",
-                                "قطعی‌کردن گروه رزرو سفارش",
-                                operationGroupId,
-                                now,
-                                ct));
-                    }
-
-
-                    // ==================================
-                    // Reevaluate After Atomic Order Completion
-                    // ==================================
-
-                    await ReevaluateSmartPricingAsync(
+                results.Add(
+                    await CompleteReservationCoreAsync(
                         db,
-                        results
-                            .Where(x => !x.IsDuplicateOperation)
-                            .Select(x => x.ProductVariantId),
-                        ct);
+                        reservation,
+                        target,
+                        key,
+                        number,
+                        null,
+                        null,
+                        "System",
+                        commit ? "قطعی‌کردن گروه رزرو سفارش" : "آزادسازی رزرو سفارش پرداخت‌نشده",
+                        operationGroupId,
+                        now,
+                        ct));
+            }
 
 
-                    return results;
-                },
-                cancellationToken);
+            // ==================================
+            // Reevaluate After Atomic Order Completion
+            // ==================================
+
+            await ReevaluateSmartPricingAsync(
+                db,
+                results
+                    .Where(x => !x.IsDuplicateOperation)
+                    .Select(x => x.ProductVariantId),
+                ct);
+
+
+            return results;
         }
 
 

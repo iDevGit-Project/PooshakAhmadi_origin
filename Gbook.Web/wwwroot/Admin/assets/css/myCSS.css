@@ -485,6 +485,48 @@ table.dataTable.table-hover > tbody > tr.even:hover > td {
         }
     }
 
+/* Payment administration — keep the Metronic layout and colors scoped to these cards. */
+#kt_app_content_container:has(#payment-search) .btn-light-warning:not(:hover):not(:active),
+#kt_app_content_container:has(form[action$="/Payments/Settings"]) .badge-light-warning {
+    color: #744600 !important;
+    background-color: #fff1c5 !important;
+}
+#kt_app_content_container:has(#payment-search) .btn-light-warning:is(:hover,:focus-visible,:active) {
+    color: #342000 !important;
+}
+#kt_app_content_container:has(form[action$="/Payments/Settings"]) {
+    dl.row { --bs-gutter-y: .6rem; margin-bottom: 1.5rem; }
+    dd { margin-bottom: 0; }
+    .form-check-label, .form-text { color: var(--bs-gray-700) !important; }
+    .form-check-input:enabled:not(:checked) {
+        border: 1px solid var(--bs-gray-600) !important;
+        background-color: var(--bs-body-bg) !important;
+    }
+    .form-switch .form-check-input:enabled:not(:checked) {
+        background-color: var(--bs-gray-600) !important;
+    }
+    .form-check-input:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 3px; }
+    form > .border-top { align-items: center; }
+    .card-body > .d-flex:last-child {
+        margin-top: 1rem;
+        align-items: center;
+        justify-content: space-between;
+        row-gap: .75rem;
+    }
+    @media (max-width:575.98px) {
+        dl.row > dt:not(:first-child) { margin-top: .9rem; }
+        dl.row > dd { margin-top: .15rem; }
+        .card-body > .d-flex:last-child > a { margin-inline-start: auto; }
+        #callback:placeholder-shown { padding-inline: .5rem; }
+        #callback::placeholder { font: 12px Arial, sans-serif; }
+    }
+}
+@media (max-width:991.98px) {
+    #kt_app_wrapper:has(#payment-search, form[action$="/Payments/Settings"]) {
+        transition: none;
+    }
+}
+
 /* Administrator: compact viewports and touch tablets. Keep desktop theme tokens. */
 @media (max-width:1199.98px), (max-width:1366px) and (pointer:coarse) {
     :is(#kt_app_body, #kt_body) { --pa-gutter: clamp(12px, 2.4vw, 22px); }

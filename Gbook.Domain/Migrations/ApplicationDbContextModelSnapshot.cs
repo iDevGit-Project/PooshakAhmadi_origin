@@ -1025,6 +1025,259 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.ToTable("OtpCodes");
                 });
 
+            modelBuilder.Entity("Gbook.Domain.Entities.PaymentTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Authority")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<DateTime?>("CallbackAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CallbackStatus")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("CardHash")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("CardPan")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("char(3)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("Fee")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FeeType")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime?>("FinalizedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Gateway")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<int?>("GatewayCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GatewayMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("InquiryCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSandbox")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastInquiryAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextInquiryAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("OrderAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefId")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime?>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VerificationCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("OrderId", "CreatedAt");
+
+                    b.HasIndex("Status", "NextInquiryAt");
+
+                    b.HasIndex("Gateway", "IsSandbox", "Authority")
+                        .IsUnique()
+                        .HasFilter("[Authority] IS NOT NULL");
+
+                    b.HasIndex("Gateway", "IsSandbox", "CreatedAt");
+
+                    b.HasIndex("Gateway", "IsSandbox", "RefId")
+                        .IsUnique()
+                        .HasFilter("[RefId] IS NOT NULL");
+
+                    b.HasIndex(new[] { "OrderId" }, "UX_PaymentTransactions_ActiveOrder")
+                        .IsUnique()
+                        .HasFilter("[Status] IN (1,2,3,4,5,6,11)");
+
+                    b.HasIndex(new[] { "OrderId" }, "UX_PaymentTransactions_CompletedOrder")
+                        .IsUnique()
+                        .HasFilter("[Status] = 7");
+
+                    b.ToTable("PaymentTransactions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentTransactions_Amount", "[Currency] = 'IRR' AND [OrderAmount] > 0 AND [Amount] = [OrderAmount] * 10 AND [Fee] >= 0");
+
+                            t.HasCheckConstraint("CK_PaymentTransactions_Completed", "[Status] <> 7 OR ([FinalizedAt] IS NOT NULL AND [FinalizedAt] >= [VerifiedAt])");
+
+                            t.HasCheckConstraint("CK_PaymentTransactions_Counts", "[InquiryCount] >= 0 AND [VerificationCount] >= 0");
+
+                            t.HasCheckConstraint("CK_PaymentTransactions_Dates", "[ExpiresAt] > [CreatedAt] AND [RequestedAt] >= [CreatedAt] AND [CallbackAt] >= [CreatedAt] AND [VerifiedAt] >= [CreatedAt] AND [FinalizedAt] >= [CreatedAt] AND [NextInquiryAt] >= [LastInquiryAt]");
+
+                            t.HasCheckConstraint("CK_PaymentTransactions_Identifiers", "[OperationId] <> '00000000-0000-0000-0000-000000000000' AND LEN([Gateway]) > 0 AND LEN([Authority]) > 0 AND LEN([RefId]) > 0");
+
+                            t.HasCheckConstraint("CK_PaymentTransactions_MaskedPan", "[CardPan] LIKE '%*%'");
+
+                            t.HasCheckConstraint("CK_PaymentTransactions_Status", "[Status] BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_PaymentTransactions_Verified", "([Status] NOT IN (6,7) AND [VerifiedAt] IS NULL) OR ([VerifiedAt] IS NOT NULL AND LEN(ISNULL([RefId], '')) > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.PaymentTransactionHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActorType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GatewayCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GatewayStatus")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PaymentTransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.HasIndex("ActorUserId", "CreatedAt");
+
+                    b.HasIndex("PaymentTransactionId", "CreatedAt", "Id");
+
+                    b.ToTable("PaymentTransactionHistories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentTransactionHistories_Actor", "[ActorType] BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("CK_PaymentTransactionHistories_Event", "[EventId] <> '00000000-0000-0000-0000-000000000000' AND [EventType] BETWEEN 1 AND 20");
+
+                            t.HasCheckConstraint("CK_PaymentTransactionHistories_Status", "[PreviousStatus] BETWEEN 1 AND 12 AND [NewStatus] BETWEEN 1 AND 12");
+                        });
+                });
+
             modelBuilder.Entity("Gbook.Domain.Entities.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -4164,6 +4417,35 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Gbook.Domain.Entities.PaymentTransaction", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.PaymentTransactionHistory", b =>
+                {
+                    b.HasOne("Gbook.Domain.Entities.ApplicationUser", "ActorUser")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Gbook.Domain.Entities.PaymentTransaction", "PaymentTransaction")
+                        .WithMany("History")
+                        .HasForeignKey("PaymentTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ActorUser");
+
+                    b.Navigation("PaymentTransaction");
+                });
+
             modelBuilder.Entity("Gbook.Domain.Entities.Product", b =>
                 {
                     b.HasOne("Gbook.Domain.Entities.Brand", "Brand")
@@ -4640,13 +4922,11 @@ namespace PooshakAhmadi.Domain.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("PooshakAhmadi.Domain.Entities.ProductVariant", "ProductVariant")
+                    b.HasOne("PooshakAhmadi.Domain.Entities.ProductVariant", null)
                         .WithMany()
                         .HasForeignKey("ProductVariantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("ProductVariant");
                 });
 
             modelBuilder.Entity("PooshakAhmadi.Domain.Entities.ProductVariant", b =>
@@ -4788,6 +5068,11 @@ namespace PooshakAhmadi.Domain.Migrations
                     b.Navigation("History");
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Gbook.Domain.Entities.PaymentTransaction", b =>
+                {
+                    b.Navigation("History");
                 });
 
             modelBuilder.Entity("Gbook.Domain.Entities.Product", b =>

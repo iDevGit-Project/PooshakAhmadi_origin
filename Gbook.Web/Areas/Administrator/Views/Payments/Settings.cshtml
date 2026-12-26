@@ -1,0 +1,100 @@
+@using Gbook.Web.Areas.Administrator.Models
+@model GatewayStatusView
+@{
+    ViewData["Title"] = "تنظیمات درگاه پرداخت";
+    var ready = Model.SchemaReady && Model.Sandbox && Model.Configured;
+}
+<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
+    <section class="card card-flush py-4">
+        <div class="card-header align-items-center gap-3">
+            <h1 class="card-title fs-3">تنظیمات زرین‌پال</h1>
+            <span class="badge @(ready ? "badge-light-success" : "badge-light-warning")">@(ready ? "آمادهٔ آزمون" : "آماده نیست")</span>
+        </div>
+        <div class="card-body pt-4">
+            <dl class="row gy-5">
+                <dt class="col-sm-4">محیط انتخاب‌شده</dt><dd class="col-sm-8">@(Model.Sandbox ? "آزمایشی" : "واقعی · پرداخت واقعی مسدود است")</dd>
+                <dt class="col-sm-4">شناسه پذیرنده</dt><dd class="col-sm-8">@(Model.HasMerchant ? "ثبت شده" : "تنظیم نشده")</dd>
+                <dt class="col-sm-4">جداول پرداخت</dt><dd class="col-sm-8">@(Model.SchemaReady ? "آماده" : "نیازمند بررسی نسخه پایگاه داده")</dd>
+                <dt class="col-sm-4">مسیر بازگشت مورد انتظار</dt><dd class="col-sm-8 text-break"><bdi dir="ltr">/payment/zarinpal/callback</bdi></dd>
+                <dt class="col-sm-4">اعتبارسنجی تنظیمات محلی</dt><dd class="col-sm-8">@(Model.Configured ? "معتبر" : "درگاه غیرفعال است یا شناسه پذیرنده و نشانی بازگشت نیاز به بررسی دارند.")</dd>
+            </dl>
+            @if (TempData["GatewaySaved"] is string success)
+            {
+                <div class="alert alert-success" role="status">@success</div>
+            }
+            @if (TempData["GatewayError"] is string error)
+            {
+                <div class="alert alert-danger" role="alert">@error</div>
+            }
+            @if (!Model.Readable)
+            {
+                <div class="alert alert-warning" role="alert">@(Model.Sandbox
+                    ? "تنظیمات محافظت‌شده قابل خواندن نیست. دسترسی فایل و کلیدهای حفاظت داده را بررسی کنید."
+                    : "پرداخت واقعی در این مرحله فعال نیست. برای مدیریت آزمایشی، محیط برنامه باید روی Sandbox باشد.")</div>
+            }
+            else
+            {
+                <form asp-area="Administrator" asp-controller="Payments" asp-action="Settings" method="post"
+                      class="form" autocomplete="off">
+                    <input type="hidden" name="revision" value="@Model.Revision" />
+                    <div class="row mb-6">
+                        <div class="col-lg-4 col-form-label fw-semibold fs-6">پذیرش پرداخت جدید</div>
+                        <div class="col-lg-8">
+                            <label class="form-check form-switch form-check-custom form-check-solid mt-2">
+                                <input class="form-check-input" type="checkbox" name="enabled" value="true"
+                                       checked="@Model.Enabled" disabled="@(!Model.SchemaReady && !Model.Enabled)" />
+                                <span class="form-check-label fw-semibold">فعال‌سازی زرین‌پال آزمایشی</span>
+                            </label>
+                            <div class="form-text">با خاموش کردن این گزینه، بازگشت و استعلام پرداخت‌های قبلی همچنان امکان‌پذیر است.</div>
+                        </div>
+                    </div>
+                    @if (User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer))
+                    {
+                        <div class="row mb-6">
+                            <label class="col-lg-4 col-form-label fw-semibold fs-6" for="merchant">شناسه پذیرنده آزمایشی</label>
+                            <div class="col-lg-8">
+                                <input type="password" id="merchant" name="merchant" dir="ltr" maxlength="36" minlength="36"
+                                       autocomplete="new-password" spellcheck="false" class="form-control form-control-solid"
+                                       disabled="@(Model.Enabled && Model.HasMerchant)" aria-describedby="merchant-help" />
+                                <div class="form-text" id="merchant-help">@(Model.HasMerchant
+                                    ? "شناسه ثبت شده است. خالی بگذارید تا حفظ شود. برای جایگزینی، ابتدا درگاه را غیرفعال کنید."
+                                    : "یک شناسه آزمایشی UUID وارد کنید یا از تولید خودکار استفاده کنید. شناسه واقعی وارد نکنید.")</div>
+                                @if (!Model.HasMerchant || !Model.Enabled)
+                                {
+                                    <label class="form-check form-check-custom form-check-solid mt-4">
+                                        <input class="form-check-input" type="checkbox" name="generate" value="true" />
+                                        <span class="form-check-label">تولید شناسه آزمایشی جدید هنگام ذخیره</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                        <div class="row mb-6">
+                            <label for="callback" class="col-lg-4 col-form-label fw-semibold fs-6">نشانی بازگشت</label>
+                            <div class="col-lg-8">
+                                <input type="url" name="callback" id="callback" dir="ltr" maxlength="512"
+                                       value="@Model.Callback" placeholder="https://localhost:PORT/payment/zarinpal/callback"
+                                       class="form-control form-control-solid" aria-describedby="callback-help" />
+                                <div class="form-text" id="callback-help">نشانی HTTPS همین نسخه آزمایشی را با پورت صحیح و مسیر بالا وارد کنید. خارج از محیط محلی فقط نشانی تعیین‌شده در پیکربندی برنامه پذیرفته می‌شود.</div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-gray-600">تنظیم شناسه پذیرنده و نشانی بازگشت فقط برای نقش توسعه‌دهنده مجاز است.</p>
+                    }
+                    <div class="d-flex justify-content-end gap-3 flex-wrap pt-5 border-top">
+                        <a asp-action="Settings" class="btn btn-light">انصراف</a>
+                        <button type="submit" class="btn btn-primary">ذخیره تنظیمات</button>
+                    </div>
+                </form>
+            }
+            <div class="d-flex flex-wrap gap-3">
+                <span class="text-gray-600 fs-7">این صفحه فقط تنظیمات محلی را بررسی می‌کند و تراکنش نمی‌سازد.</span>
+                @if ((ViewData["PanelNavigation"] as HashSet<string>)?.Contains("Payments.Index") == true)
+                {
+                    <a asp-action="Index" class="btn btn-light">تراکنش‌ها</a>
+                }
+            </div>
+        </div>
+    </section>
+</div>

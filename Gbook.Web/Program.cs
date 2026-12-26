@@ -21,10 +21,12 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using PooshakAhmadi.Application.Interfaces;
 using PooshakAhmadi.Application.Orders.Interfaces;
+using PooshakAhmadi.Application.Payments;
 using PooshakAhmadi.Application.Pricing;
 using PooshakAhmadi.Application.ShoppingCart.Interfaces;
 using PooshakAhmadi.Infrastructure.Inventory;
 using PooshakAhmadi.Infrastructure.Orders;
+using PooshakAhmadi.Infrastructure.Payments;
 using PooshakAhmadi.Infrastructure.Pricing;
 using PooshakAhmadi.Infrastructure.ShoppingCart;
 using PooshakAhmadi.Web.Services;
@@ -397,6 +399,25 @@ builder.Services.AddScoped<ICartCheckoutPreviewService, CartCheckoutPreviewServi
 // ==========================================
 
 builder.Services.AddScoped<IOrderService, OrderService>();
+
+builder.Services.Configure<ZarinPalOptions>(builder.Configuration.GetSection("Payments:ZarinPal"));
+builder.Services.AddScoped<ZarinPalSettings>();
+builder.Services.AddHttpClient<ZarinPalGateway>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.MaxResponseContentBufferSize = 64 * 1024;
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false,
+    UseCookies = false
+});
+builder.Services.AddKeyedTransient<IPaymentGateway>(ZarinPalGateway.GatewayName,
+    (services, _) => services.GetRequiredService<ZarinPalGateway>());
+builder.Services.AddScoped<ICheckoutPaymentService>(services => new CheckoutPaymentService(
+    services.GetRequiredService<ApplicationDbContext>(),
+    services.GetRequiredKeyedService<IPaymentGateway>(ZarinPalGateway.GatewayName),
+    services.GetRequiredService<CentralInventoryService>()));
 
 // ==========================================
 // Build Application

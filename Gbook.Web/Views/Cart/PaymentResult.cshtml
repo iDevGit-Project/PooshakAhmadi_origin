@@ -1,0 +1,19 @@
+@using PooshakAhmadi.Application.Payments
+@model PaymentCallbackResult
+@{
+    ViewData["Title"] = "نتیجه پرداخت آزمایشی | ";
+    var message = Model switch
+    {
+        PaymentCallbackResult.Verified => "پرداخت آزمایشی تأیید و سفارش شما نهایی شد.",
+        PaymentCallbackResult.Cancelled => "سفارش پس از پرداخت ناتمام لغو شد و رزرو کالاها آزاد شد.",
+        PaymentCallbackResult.Unsuccessful => "پرداخت آزمایشی ناموفق بود یا برگشت خورد. رزرو کالاها آزاد شد.",
+        _ => "نتیجه پرداخت به بررسی نیاز دارد. تا مشخص شدن وضعیت، دوباره پرداخت نکنید."
+    };
+}
+@section ShopStyles { <link rel="stylesheet" href="~/css/shop-cart.css" asp-append-version="true" /> }
+<main class="pa-shop">
+    <partial name="_ShopHeader" />
+    <h1>نتیجه پرداخت آزمایشی</h1>
+    <p role="status">@message</p>
+    <a asp-controller="Home" asp-action="Index">بازگشت به فروشگاه</a>
+</main>

@@ -1,10 +1,18 @@
-@model string
+@model ShopPaymentView
 @{ ViewData["Title"] = "سفارش ثبت شد | "; }
 @section ShopStyles { <link rel="stylesheet" href="~/css/shop-cart.css" asp-append-version="true" /> }
 <main class="pa-shop">
     <partial name="_ShopHeader" />
     <h1>سفارش ثبت شد</h1>
-    <p>شماره سفارش <strong><bdi>@Model</bdi></strong></p>
-    <p>کالا برای این سفارش رزرو شده است. وضعیت پرداخت در انتظار پرداخت است.</p>
+    <p>شماره سفارش <strong><bdi>@Model.OrderNumber</bdi></strong></p>
+    <p>مبلغ سفارش <strong><bdi>@Model.Total.ToString("#,##0.##")</bdi> تومان</strong></p>
+    <p role="status">@Model.Message</p>
+    @if (!string.IsNullOrEmpty(Model.Ticket))
+    {
+        <form asp-controller="Cart" asp-action="Pay" method="post">
+            <input type="hidden" name="ticket" value="@Model.Ticket" />
+            <button type="submit" class="pa-primary">پرداخت آزمایشی با زرین‌پال</button>
+        </form>
+    }
     <a asp-controller="Home" asp-action="Index">بازگشت به فروشگاه</a>
 </main>

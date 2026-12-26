@@ -11,6 +11,8 @@
         ("Product", "Index", "مدیریت محصولات", canViewProducts),
         ("Order", "Index", "مدیریت سفارشات", ViewData["CanListOrders"] is true),
         ("Order", "Returns", "مرجوعی سفارش", ViewData["CanListOrders"] is true && access?.Contains("Order.Details") == true && access.Contains("Order.Returns")),
+        ("Payments", "Index", "تراکنش‌های پرداخت", access?.Contains("Payments.Index") == true),
+        ("Payments", "Settings", "تنظیمات درگاه پرداخت", access?.Contains("Payments.Settings") == true),
         ("Warehouse", "Index", "مدیریت انبارها", access?.Contains("Warehouse.Index") == true),
         ("SaleSettings", "Customers", "صلاحیت خرید عمده", access?.Contains("SaleSettings.Customers") == true),
         ("SiteSettings", "Index", "تنظیمات سایت", access?.Contains("SiteSettings.Index") == true),

@@ -373,11 +373,12 @@ namespace PooshakAhmadi.Infrastructure.Orders
         // Validate Persisted Reservation Group
         // ==========================================
 
-        private static async Task<bool>
+        internal static async Task<bool>
             ValidatePersistedReservationsAsync(
                 ApplicationDbContext db,
                 Order order,
-                CancellationToken ct)
+                CancellationToken ct,
+                bool allowExpiredRelease = false)
         {
             if (!order.ReservationGroupId.HasValue ||
                 order.OrderItems.Count == 0)
@@ -395,6 +396,8 @@ namespace PooshakAhmadi.Infrastructure.Orders
                     x.WarehouseInventoryId,
                     x.Quantity,
                     x.Status,
+                    x.ReferenceType,
+                    x.ReferenceId,
                     x.ExpiresAt
                 })
                 .ToListAsync(ct);
@@ -421,9 +424,10 @@ namespace PooshakAhmadi.Infrastructure.Orders
                 var reservation = matches[0];
 
                 if (reservation.Quantity != item.Value ||
-                    reservation.Status !=
-                        InventoryReservationStatus.Active ||
-                    reservation.ExpiresAt <= DateTime.UtcNow)
+                    reservation.ReferenceType != InventoryReferenceType.OnlineOrder ||
+                    reservation.ReferenceId != order.Id ||
+                    reservation.Status != InventoryReservationStatus.Active ||
+                    (!allowExpiredRelease && reservation.ExpiresAt <= DateTime.UtcNow))
                 {
                     return false;
                 }

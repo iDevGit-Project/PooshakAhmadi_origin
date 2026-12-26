@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PooshakAhmadi.Application.Orders.DTOs;
 using PooshakAhmadi.Application.Orders.Interfaces;
+using PooshakAhmadi.Application.Payments;
 using PooshakAhmadi.Application.ShoppingCart.DTOs;
 using PooshakAhmadi.Application.ShoppingCart.Interfaces;
 using PooshakAhmadi.Domain.Enums;
@@ -16,7 +17,7 @@ namespace Gbook.Web.Controllers;
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class CartController(IShoppingCartService carts, ICartCheckoutPreviewService checkout, IOrderService orders,
-    ShopCartAccess shopper, IDataProtectionProvider protection, IWebHostEnvironment environment) : Controller
+    ICheckoutPaymentService payments, ShopCartAccess shopper, IDataProtectionProvider protection, IWebHostEnvironment environment) : Controller
 {
     private ITimeLimitedDataProtector TicketProtector =>
         protection.CreateProtector("Storefront.Checkout.ConfirmedQuote.v1").ToTimeLimitedDataProtector();
@@ -140,7 +141,8 @@ public sealed class CartController(IShoppingCartService carts, ICartCheckoutPrev
                     AddressLine = input.AddressLine.Trim(), PostalCode = input.PostalCode?.Trim()
                 }
             }, ct);
-            TempData["ShopOrderNumber"] = order.OrderNumber;
+            var payment = new ShopPaymentTicket(access, order.CheckoutOperationId, order.OrderNumber, order.TotalAmount);
+            TempData["ShopPayment"] = PaymentProtector.Protect(JsonSerializer.Serialize(payment), TimeSpan.FromMinutes(15));
             return RedirectToAction(nameof(Complete));
         }
         catch (UnauthorizedAccessException) { return Forbid(); }
@@ -155,9 +157,53 @@ public sealed class CartController(IShoppingCartService carts, ICartCheckoutPrev
         }
     }
 
+    private ITimeLimitedDataProtector PaymentProtector =>
+        protection.CreateProtector("Storefront.Payment.Order.v1").ToTimeLimitedDataProtector();
+
     [HttpGet]
-    public IActionResult Complete() => TempData["ShopOrderNumber"] is string number
-        ? View("Complete", number) : RedirectToAction(nameof(Index));
+    public async Task<IActionResult> Complete(CancellationToken ct)
+    {
+        if (TempData["ShopPayment"] is not string ticket) return RedirectToAction(nameof(Index));
+        return await PaymentPageAsync(ticket, false, ct);
+    }
+
+    [HttpPost]
+    public Task<IActionResult> Pay([FromForm] string ticket, CancellationToken ct) =>
+        PaymentPageAsync(ticket, true, ct);
+
+    private async Task<IActionResult> PaymentPageAsync(string ticket, bool submit, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(ticket) || ticket.Length > 4096) return BadRequest();
+        ShopPaymentTicket payment;
+        try { payment = JsonSerializer.Deserialize<ShopPaymentTicket>(PaymentProtector.Unprotect(ticket)); }
+        catch (Exception ex) when (ex is CryptographicException or JsonException)
+        {
+            return BadRequest("مهلت پرداخت پایان یافته یا درخواست نامعتبر است.");
+        }
+
+        var owner = await shopper.ResolveAsync(HttpContext, ct);
+        if (payment == null || payment.Owner != owner || (owner.IsGuest && string.IsNullOrEmpty(owner.GuestToken)))
+            return Forbid();
+
+        IActionResult Show(string message) => View("Complete", new ShopPaymentView(
+            payment.OrderNumber, payment.Total, string.Empty, message));
+
+        if (!payments.IsAvailable) return Show("پرداخت اینترنتی فعلاً فعال نیست.");
+        if (!submit) return View("Complete", new ShopPaymentView(
+            payment.OrderNumber, payment.Total, ticket, "پرداخت آزمایشی است و وجه واقعی دریافت نمی‌شود."));
+
+        var result = await payments.StartAsync(payment.CheckoutId, owner.CustomerId, payment.Total, ct);
+        if (result.State == CheckoutPaymentState.Redirect && result.RedirectUrl != null)
+            return Redirect(result.RedirectUrl.AbsoluteUri);
+
+        return Show(result.State switch
+        {
+            CheckoutPaymentState.NotPayable => "وضعیت سفارش، مبلغ یا مهلت رزرو اجازهٔ پرداخت نمی‌دهد.",
+            CheckoutPaymentState.Rejected => "درگاه درخواست پرداخت را نپذیرفت. شماره سفارش را برای پیگیری نگه دارید.",
+            CheckoutPaymentState.Unavailable => "پرداخت اینترنتی فعلاً فعال نیست.",
+            _ => "درخواست پرداخت ثبت شده است. تا مشخص شدن نتیجه دوباره پرداخت نکنید."
+        });
+    }
 
     private async Task<IActionResult> ReconfirmAsync(ShopCheckoutInput input, CancellationToken ct)
     {

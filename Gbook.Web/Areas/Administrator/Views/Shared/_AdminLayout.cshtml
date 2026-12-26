@@ -138,7 +138,8 @@
 									<!--end:Menu sub-->
 								</div>
 								<!--end:Menu item-->
-								@if (ViewData["CanListOrders"] is true || panelNavigation?.Contains("SaleSettings.Customers") == true)
+								@if (ViewData["CanListOrders"] is true || panelNavigation?.Contains("SaleSettings.Customers") == true ||
+                                    panelNavigation?.Contains("Payments.Index") == true || panelNavigation?.Contains("Payments.Settings") == true)
 								{
 									<!--begin:Menu item-->
 									<div data-kt-menu-trigger="{default: 'click', lg: 'hover'}" data-kt-menu-placement="left-start" class="menu-item py-2">

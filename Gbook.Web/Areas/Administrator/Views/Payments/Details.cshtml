@@ -1,0 +1,133 @@
+@using Gbook.Web.Areas.Administrator.Models
+@using PooshakAhmadi.Infrastructure.Payments
+@using PooshakAhmadi.Domain.Enums
+@using static Gbook.Web.Areas.Administrator.Models.OrderDisplay
+@model PaymentDetails
+@{
+    ViewData["Title"] = "جزئیات تراکنش";
+    var p = Model.Payment;
+    var access = ViewData["PanelNavigation"] as HashSet<string>;
+    var version = p.RowVersion is { Length: 8 } ? Convert.ToBase64String(p.RowVersion) : "";
+}
+<div id="kt_app_content_container" class="app-container container-xxl" dir="rtl">
+    @if (TempData["PaymentNotice"] is string notice)
+    {
+        <div class="alert alert-info" role="status">@notice</div>
+    }
+    <div class="row g-5">
+        <div class="col-12 col-xl-5">
+            <section class="card card-flush py-4 mb-5">
+                <div class="card-header align-items-center gap-2">
+                    <h1 class="card-title fs-3">تراکنش @Money(p.Id)</h1>
+                    <span class="badge badge-light-@PaymentDisplay.Color(PaymentDisplay.DisplayState(p))">@PaymentDisplay.Status(PaymentDisplay.DisplayState(p))</span>
+                </div>
+                <div class="card-body pt-4">
+                    <dl class="row gy-4 mb-6">
+                        @if (p.Order.Status == OrderStatus.Expired)
+                        {
+                            <dt class="col-5">وضعیت سفارش</dt><dd class="col-7">منقضی‌شده · رزرو آزاد شده</dd>
+                        }
+                        <dt class="col-5">شماره سفارش</dt><dd class="col-7 text-break"><bdi>@p.Order.OrderNumber</bdi></dd>
+                        <dt class="col-5">درگاه</dt><dd class="col-7">@p.Gateway · @(p.IsSandbox ? "آزمایشی" : "واقعی")</dd>
+                        <dt class="col-5">مبلغ سفارش</dt><dd class="col-7 fw-bold">@Money(p.OrderAmount) تومان</dd>
+                        <dt class="col-5">مبلغ درگاه</dt><dd class="col-7">@Money(p.Amount) ریال</dd>
+                        <dt class="col-5">کارمزد</dt><dd class="col-7">@(p.Fee.HasValue ? Money(p.Fee.Value) + " ریال" : "—")</dd>
+                        <dt class="col-5">شماره مرجع</dt><dd class="col-7 text-break"><bdi>@(p.RefId ?? "—")</bdi></dd>
+                        <dt class="col-5">زمان ایجاد</dt><dd class="col-7"><bdi dir="ltr">@DateText(p.CreatedAt)</bdi></dd>
+                        <dt class="col-5">تأیید درگاه</dt><dd class="col-7"><bdi dir="ltr">@(p.VerifiedAt.HasValue ? DateText(p.VerifiedAt.Value) : "—")</bdi></dd>
+                        <dt class="col-5">نهایی‌سازی</dt><dd class="col-7"><bdi dir="ltr">@(p.FinalizedAt.HasValue ? DateText(p.FinalizedAt.Value) : "—")</bdi></dd>
+                        <dt class="col-5">تعداد استعلام</dt><dd class="col-7">@Money(p.InquiryCount)</dd>
+                    </dl>
+                    <div class="d-flex gap-2 flex-wrap">
+                        @if (access?.Contains("Payments.Index") == true)
+                        {
+                            <a asp-action="Index" class="btn btn-light">تراکنش‌ها</a>
+                        }
+                        @if (access?.Contains("Order.Details") == true)
+                        {
+                            <a asp-controller="Order" asp-action="Details" asp-route-id="@p.OrderId" class="btn btn-light-primary">مشاهده سفارش</a>
+                        }
+                    </div>
+                </div>
+            </section>
+            @if (SandboxClosure.IsClosed(p))
+            {
+                <p class="alert alert-info">@SandboxClosure.Title</p>
+            }
+            else if (access?.Contains("Payments.Inquiry") == true)
+            {
+                <form asp-action="Inquiry" asp-route-id="@p.Id" method="post" class="card card-flush mb-5">
+                    <div class="card-body">
+                        <input type="hidden" name="version" value="@version" />
+                        <h2 class="fs-4 mb-4">استعلام از زرین‌پال</h2>
+                        <p class="text-gray-600">اگر مهلت رزرو گذشته باشد و درگاه همچنان IN_BANK برگرداند، رزرو آزاد می‌شود و پرداخت در صف بررسی می‌ماند.</p>
+                        @if (Model.CanInquire && version.Length > 0)
+                        {
+                            <button class="btn btn-primary" type="submit">استعلام وضعیت</button>
+                        }
+                        else
+                        {
+                            <p class="text-gray-600 mb-0">استعلام به درگاه آزمایشی فعال، شناسه معتبر و فاصله یک دقیقه از استعلام قبلی نیاز دارد. هنگام تأیید پرداخت در دسترس نیست.</p>
+                        }
+                    </div>
+                </form>
+            }
+            @if (PaymentDisplay.NeedsReview(p) && access?.Contains("Payments.Review") == true && version.Length > 0)
+            {
+                <form asp-action="Review" asp-route-id="@p.Id" method="post" class="card card-flush">
+                    <div class="card-body">
+                        <input type="hidden" name="version" value="@version" />
+                        <label for="note" class="form-label required">یادداشت پیگیری</label>
+                        <textarea class="form-control form-control-solid" rows="4" name="note" id="note" maxlength="1000" required></textarea>
+                        <p class="fs-7 text-gray-600 my-3">اطلاعات کارت یا کلیدهای درگاه را ننویسید. یادداشت قابل ویرایش یا حذف نیست.</p>
+                        <button type="submit" class="btn btn-primary">ثبت یادداشت</button>
+                        @if (SandboxClosure.CanClose(p))
+                        {
+                            <p class="text-gray-700 mt-5">برای بستن آزمون، دلیل را در یادداشت بالا بنویسید. وضعیت مالی درگاه نامشخص می‌ماند.</p>
+                            <button type="submit" name="closeSandbox" value="true" class="btn btn-light-primary">بستن آزمون Sandbox</button>
+                        }
+                    </div>
+                </form>
+            }
+        </div>
+        <div class="col-12 col-xl-7">
+            <section class="card card-flush py-4">
+                <div class="card-header"><h2 class="card-title">تاریخچه تراکنش</h2></div>
+                <div class="card-body pt-0">
+                    @if (p.History.Count == 0)
+                    {
+                        <p class="text-gray-600">رویدادی ثبت نشده است.</p>
+                    }
+                    @foreach (var h in p.History.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id))
+                    {
+                        <article class="py-5 border-bottom border-gray-200 border-dashed">
+                            <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <h3 class="fs-6 mb-0">@PaymentDisplay.Event(h.EventType)</h3>
+                                <bdi dir="ltr" class="fs-7 text-gray-600">@DateText(h.CreatedAt)</bdi>
+                            </div>
+                            <div class="d-flex flex-wrap gap-3 mt-3 fs-7 text-gray-700">
+                                <span>@PaymentDisplay.Status(h.NewStatus)</span>
+                                @if (h.ActorType == PaymentActorType.Administrator && h.ActorUserId.HasValue)
+                                {
+                                    <span>مدیر @Money(h.ActorUserId.Value)</span>
+                                }
+                                @if (h.GatewayCode.HasValue)
+                                {
+                                    <span>کد درگاه <bdi>@h.GatewayCode</bdi></span>
+                                }
+                                @if (!string.IsNullOrEmpty(h.GatewayStatus))
+                                {
+                                    <bdi>@h.GatewayStatus</bdi>
+                                }
+                            </div>
+                            @if (h.ActorType == PaymentActorType.Administrator && access?.Contains("Payments.Review") == true && !string.IsNullOrEmpty(h.Description))
+                            {
+                                <p class="text-break mt-3 mb-0">@h.Description</p>
+                            }
+                        </article>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

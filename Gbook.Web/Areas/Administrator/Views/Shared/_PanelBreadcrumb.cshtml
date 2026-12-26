@@ -11,6 +11,7 @@
     var (group, parent, label) = controller switch
     {
         "Order" => ("مدیریت فروش", "Order", "مدیریت سفارشات"),
+        "Payments" => ("مدیریت فروش", "Payments", "تراکنش‌های پرداخت"),
         "Product" or "ProductGallery" or "ProductPropertyValue" or "ProductVariantManagement"
             => ("مدیریت کالا", "Product", "فهرست محصولات"),
         "SaleSettings" when action == "Product" => ("مدیریت کالا", "Product", "فهرست محصولات"),
@@ -32,6 +33,7 @@
     {
         "Product" => (await Authorization.AuthorizeAsync(User, Permissions.Products.Index)).Succeeded,
         "Order" => ViewData["CanListOrders"] is true,
+        "Payments" => (ViewData["PanelNavigation"] as HashSet<string>)?.Contains("Payments.Index") == true,
         "SiteSettings" => (ViewData["PanelNavigation"] as HashSet<string>)?.Contains("SiteSettings.Index") == true,
         "Role" => User.IsInRole(Gbook.Domain.Common.SystemRoles.Developer),
         _ => ViewData["CanListParent"] is true
