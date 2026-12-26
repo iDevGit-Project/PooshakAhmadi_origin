@@ -1,4 +1,5 @@
-﻿    <!-- RTL -->
+﻿@model PooshakAhmadi.Application.Catalog.CatalogPage
+    <!-- RTL -->
     @* <a href="#" id="toggle-rtl" class="tf-btn animate-hover-btn btn-fill">RTL</a> *@
     <!-- /RTL  -->
 
@@ -79,7 +80,7 @@
                         </a>
                     </div>
                     <div class="col-xl-3 col-md-4 col-6">
-                        <a href="index.html" class="logo-header">
+                        <a asp-controller="Home" asp-action="Index" class="logo-header">
                         <img src="/ShopTheme/images/logo/logo.png" alt="لوگوی فروشگاه آنلاین پوشاک احمدی" class="logo">
                         </a>
                     </div>
@@ -92,7 +93,7 @@
                                         <div class="container">
                                             <div class="row-demo">
                                                 <div class="demo-item">
-                                                    <a href="index.html">
+                                                    <a asp-controller="Home" asp-action="Index">
                                                         <div class="demo-image position-relative">
                                                             <img class="lazyload" data-src="/ShopTheme/images/demo/home-01.jpg"
                                                                 src="/ShopTheme/images/demo/home-01.jpg" alt="home-01">
@@ -237,610 +238,21 @@
                                     </div>
                                 </li>
                                 <li class="menu-item">
-                                    <a asp-controller="Catalog" asp-action="Index" class="item-link">فروشگاه<i class="icon icon-arrow-down"></i></a>
-                                    <div class="sub-menu mega-menu">
-                                        <div class="container">
-                                            <div class="row">
-                                                <div class="col-lg-2">
-                                                    <div class="mega-menu-item">
-                                                        <div class="menu-heading">چیدمان‌های فروشگاه</div>
-                                                        <ul class="menu-list">
-                                                            <li><a asp-controller="Catalog" asp-action="Index"
-                                                                    class="menu-link-text link">نمای پیش‌فرض</a></li>
-                                                            <li><a href="shop-left-sidebar.html"
-                                                                    class="menu-link-text link">نوار کناری چپ</a></li>
-                                                            <li><a href="shop-right-sidebar.html"
-                                                                    class="menu-link-text link">نوار کناری راست</a></li>
-                                                            <li><a href="shop-fullwidth.html"
-                                                                    class="menu-link-text link">نمای تمام‌عرض</a></li>
-                                                            <li><a href="shop-collection-sub.html"
-                                                                    class="menu-link-text link">زیردسته‌های محصولات</a></li>
-                                                            <li><a href="shop-collection-list.html"
-                                                                    class="menu-link-text link">فهرست مجموعه‌ها</a>
-                                                            </li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-2">
-                                                    <div class="mega-menu-item">
-                                                        <div class="menu-heading">امکانات فروشگاه</div>
-                                                        <ul class="menu-list">
-                                                            <li><a href="shop-link.html"
-                                                                    class="menu-link-text link">صفحه‌بندی شماره‌ای</a>
-                                                            </li>
-                                                            <li><a href="shop-loadmore.html"
-                                                                    class="menu-link-text link">نمایش محصولات بیشتر</a>
-                                                            </li>
-                                                            <li><a href="shop-infinite-scrolling.html"
-                                                                    class="menu-link-text link">پیمایش
-                                                                     بی‌پایان محصولات</a></li>
-                                                            <li><a href="shop-filter-sidebar.html"
-                                                                    class="menu-link-text link">فیلتر در نوار کناری</a></li>
-                                                            <li><a href="shop-filter-hidden.html"
-                                                                    class="menu-link-text link">فیلتر مخفی</a></li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-2">
-                                                    <div class="mega-menu-item">
-                                                        <div class="menu-heading">سبک نمایش محصولات</div>
-                                                        <ul class="menu-list">
-
-                                                            <li><a href="product-style-01.html"
-                                                                    class="menu-link-text link">سبک نمایش محصول ۰1</a>
-                                                            </li>
-                                                            <li><a href="product-style-02.html"
-                                                                    class="menu-link-text link">سبک نمایش محصول ۰2</a>
-                                                            </li>
-                                                            <li><a href="product-style-03.html"
-                                                                    class="menu-link-text link">سبک نمایش محصول ۰3</a>
-                                                            </li>
-                                                            <li><a href="product-style-04.html"
-                                                                    class="menu-link-text link">سبک نمایش محصول ۰4</a>
-                                                            </li>
-                                                            <li><a href="product-style-05.html"
-                                                                    class="menu-link-text link">سبک نمایش محصول ۰5</a>
-                                                            </li>
-                                                            <li><a href="product-style-06.html"
-                                                                    class="menu-link-text link">سبک نمایش محصول ۰6</a>
-                                                            </li>
-                                                            <li><a href="product-style-07.html"
-                                                                    class="menu-link-text link">سبک نمایش محصول ۰7</a>
-                                                            </li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-3">
-                                                    <div class="collection-item hover-img">
-                                                        <div class="collection-inner">
-                                                            <a href="shop-men.html" class="collection-image img-style">
-                                                                <img class="lazyload"
-                                                                    data-src="/ShopTheme/images/collections/collection-1.jpg"
-                                                                    src="/ShopTheme/images/collections/collection-1.jpg"
-                                                                    alt="collection-demo-1">
-                                                            </a>
-                                                            <div class="collection-content">
-                                                                <a href="shop-men.html"
-                                                                    class="tf-btn hover-icon btn-xl collection-title fs-16"><span>پوشاک مردانه</span><i
-                                                                        class="icon icon-arrow1-top-left"></i></a>
-
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-3">
-                                                    <div class="collection-item hover-img">
-                                                        <div class="collection-inner">
-                                                            <a href="shop-women.html"
-                                                                class="collection-image img-style">
-                                                                <img class="lazyload"
-                                                                    data-src="/ShopTheme/images/collections/collection-2.jpg"
-                                                                    src="/ShopTheme/images/collections/collection-2.jpg"
-                                                                    alt="collection-demo-1">
-                                                            </a>
-                                                            <div class="collection-content">
-                                                                <a href="shop-women.html"
-                                                                    class="tf-btn btn-xl collection-title fs-16 hover-icon"><span>پوشاک زنانه</span><i
-                                                                        class="icon icon-arrow1-top-left"></i></a>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <a asp-controller="Catalog" asp-action="Index" class="item-link">فروشگاه</a>
                                 </li>
-                                <li class="menu-item">
-                                    <a href="#" class="item-link">محصولات<i class="icon icon-arrow-down"></i></a>
-                                    <div class="sub-menu mega-menu">
-                                        <div class="container">
-                                            <div class="row">
-                                                <div class="col-lg-2">
-                                                    <div class="mega-menu-item">
-                                                        <div class="menu-heading">چیدمان صفحه محصول</div>
-                                                        <ul class="menu-list">
-                                                            <li><a href="product-detail.html"
-                                                                    class="menu-link-text link">نمای پیش‌فرض محصول</a></li>
-                                                            <li><a href="product-grid-1.html"
-                                                                    class="menu-link-text link">نمای شبکه‌ای محصول ۱</a></li>
-                                                            <li><a href="product-grid-2.html"
-                                                                    class="menu-link-text link">نمای شبکه‌ای محصول ۲</a></li>
-                                                            <li><a href="product-stacked.html"
-                                                                    class="menu-link-text link">نمای پشته‌ای محصول</a></li>
-                                                            <li><a href="product-right-thumbnails.html"
-                                                                    class="menu-link-text link">تصاویر
-                                                                     کوچک سمت راست</a></li>
-                                                            <li><a href="product-bottom-thumbnails.html"
-                                                                    class="menu-link-text link">تصاویر
-                                                                     کوچک پایین</a></li>
-                                                            <li><a href="product-drawer-sidebar.html"
-                                                                    class="menu-link-text link">پنل
-                                                                     کناری محصول</a></li>
-                                                            <li><a href="product-description-accordion.html"
-                                                                    class="menu-link-text link">توضیحات
-                                                                     آکاردئونی محصول</a></li>
-                                                            <li><a href="product-description-list.html"
-                                                                    class="menu-link-text link">توضیحات
-                                                                     فهرستی محصول</a></li>
-                                                            <li><a href="product-description-vertical.html"
-                                                                    class="menu-link-text link">توضیحات
-                                                                     عمودی محصول</a></li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-2">
-                                                    <div class="mega-menu-item">
-                                                        <div class="menu-heading">جزئیات نمایش محصول</div>
-                                                        <ul class="menu-list">
-                                                            <li><a href="product-inner-zoom.html"
-                                                                    class="menu-link-text link">بزرگ‌نمایی داخلی محصول</a>
-                                                            </li>
-                                                            <li><a href="product-zoom-magnifier.html"
-                                                                    class="menu-link-text link">بزرگ‌نمایی
-                                                                     ذره‌بینی</a></li>
-                                                            <li><a href="product-no-zoom.html"
-                                                                    class="menu-link-text link">نمای بدون بزرگ‌نمایی</a></li>
-                                                            <li><a href="product-photoswipe-popup.html"
-                                                                    class="menu-link-text link">گالری
-                                                                     تصاویر بازشو</a></li>
-                                                            <li><a href="product-zoom-popup.html"
-                                                                    class="menu-link-text link">بزرگ‌نمایی
-                                                                     و گالری بازشو</a></li>
-                                                            <li><a href="product-video.html"
-                                                                    class="menu-link-text link">ویدئوی محصول</a></li>
-                                                            <li><a href="product-3d.html"
-                                                                    class="menu-link-text link">مدل
-                                                                     سه‌بعدی و واقعیت افزوده محصول</a></li>
-                                                            <li><a href="product-options-customizer.html"
-                                                                    class="menu-link-text link">گزینه‌ها
-                                                                     و سفارشی‌سازی محصول</a></li>
-                                                            <li><a href="product-advanced-types.html"
-                                                                    class="menu-link-text link">انواع
-                                                                     پیشرفته محصولات</a></li>
-                                                            <li><a href="product-giftcard.html"
-                                                                    class="menu-link-text link">فرم
-                                                                     اطلاعات گیرنده کارت هدیه</a></li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-2">
-                                                    <div class="mega-menu-item">
-                                                        <div class="menu-heading">روش‌های انتخاب ویژگی محصول</div>
-                                                        <ul class="menu-list">
-                                                            <li><a href="product-color-swatch.html"
-                                                                    class="menu-link-text link">انتخاب رنگ محصول</a>
-                                                            </li>
-                                                            <li><a href="product-rectangle.html"
-                                                                    class="menu-link-text link">گزینه‌های مستطیلی</a>
-                                                            </li>
-                                                            <li><a href="product-rectangle-color.html"
-                                                                    class="menu-link-text link">گزینه‌های
-                                                                     رنگی مستطیلی</a></li>
-                                                            <li><a href="product-swatch-image.html"
-                                                                    class="menu-link-text link">انتخاب ویژگی با تصویر</a>
-                                                            </li>
-                                                            <li><a href="product-swatch-image-rounded.html"
-                                                                    class="menu-link-text link">انتخاب
-                                                                     ویژگی با تصویر گرد</a></li>
-                                                            <li><a href="product-swatch-dropdown.html"
-                                                                    class="menu-link-text link">انتخاب
-                                                                     ویژگی از فهرست بازشو</a></li>
-                                                            <li><a href="product-swatch-dropdown-color.html"
-                                                                    class="menu-link-text link">انتخاب
-                                                                     رنگ از فهرست بازشو</a></li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-2">
-                                                    <div class="mega-menu-item">
-                                                        <div class="menu-heading">قابلیت‌های محصول</div>
-                                                        <ul class="menu-list">
-                                                            <li><a href="product-frequently-bought-together.html"
-                                                                    class="menu-link-text link">محصولاتی
-                                                                     که با هم خریده می‌شوند</a></li>
-                                                            <li><a href="product-frequently-bought-together-2.html"
-                                                                    class="menu-link-text link">خرید
-                                                                     هم‌زمان محصولات ۲</a></li>
-                                                            <li><a href="product-upsell-features.html"
-                                                                    class="menu-link-text link">پیشنهاد
-                                                                     محصولات بهتر</a></li>
-                                                            <li><a href="product-pre-orders.html"
-                                                                    class="menu-link-text link">پیش‌سفارش محصولات</a>
-                                                            </li>
-                                                            <li><a href="product-notification.html"
-                                                                    class="menu-link-text link">اطلاع‌رسانی
-                                                                     موجودشدن کالا</a></li>
-                                                            <li><a href="product-pickup.html"
-                                                                    class="menu-link-text link">تحویل حضوری محصول</a></li>
-                                                            <li><a href="product-images-grouped.html"
-                                                                    class="menu-link-text link">گروه‌بندی
-                                                                     تصاویر تنوع محصول</a></li>
-                                                            <li><a href="product-complimentary.html"
-                                                                    class="menu-link-text link">محصولات
-                                                                     مکمل</a></li>
-                                                            <li><a href="product-quick-order-list.html"
-                                                                    class="menu-link-text link position-relative">فهرست
-                                                                     سفارش سریع<div class="demo-label"><span
-                                                                            class="demo-new">جدید</span></div></a></li>
-                                                            <li><a href="product-detail-volume-discount.html"
-                                                                    class="menu-link-text link position-relative">تخفیف
-                                                                     خرید عمده<div class="demo-label"><span
-                                                                            class="demo-new">جدید</span></div></a></li>
-                                                            <li><a href="product-detail-volume-discount-grid.html"
-                                                                    class="menu-link-text link position-relative">جدول
-                                                                     تخفیف خرید عمده<div class="demo-label"><span
-                                                                            class="demo-new">جدید</span></div></a></li>
-                                                            <li><a href="product-detail-buyx-gety.html"
-                                                                    class="menu-link-text link position-relative">یکی
-                                                                     بخر، هدیه بگیر<div class="demo-label"><span
-                                                                            class="demo-new">جدید</span></div></a></li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-4">
-                                                    <div class="menu-heading">پرفروش‌ترین محصولات</div>
-                                                    <div class="hover-sw-nav hover-sw-2">
-                                                        <div dir="ltr" class="swiper tf-product-header">
-                                                            <div class="swiper-wrapper">
-                                                                <div class="swiper-slide" lazy="true">
-                                                                    <div class="card-product">
-                                                                        <div class="card-product-wrapper">
-                                                                            <a href="#" class="product-img">
-                                                                                <img class="lazyload img-product"
-                                                                                    data-src="/ShopTheme/images/products/orange-1.jpg"
-                                                                                    src="/ShopTheme/images/products/orange-1.jpg"
-                                                                                    alt="image-product">
-                                                                                <img class="lazyload img-hover"
-                                                                                    data-src="/ShopTheme/images/products/white-1.jpg"
-                                                                                    src="/ShopTheme/images/products/white-1.jpg"
-                                                                                    alt="image-product">
-                                                                            </a>
-                                                                            <div class="list-product-btn absolute-2">
-                                                                                <a href="#quick_add"
-                                                                                    data-bs-toggle="modal"
-                                                                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                                                                    <span class="icon icon-bag"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         سریع</span>
-                                                                                </a>
-                                                                                <a href="#"
-                                                                                    class="box-icon bg_white wishlist btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-heart"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به علاقه‌مندی‌ها</span>
-                                                                                    <span
-                                                                                        class="icon icon-delete"></span>
-                                                                                </a>
-                                                                                <a href="#compare"
-                                                                                    data-bs-toggle="offcanvas"
-                                                                                    aria-controls="offcanvasLeft"
-                                                                                    class="box-icon bg_white compare btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-compare"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به مقایسه</span>
-                                                                                    <span
-                                                                                        class="icon icon-check"></span>
-                                                                                </a>
-                                                                                <a href="#quick_view"
-                                                                                    data-bs-toggle="modal"
-                                                                                    class="box-icon bg_white quickview tf-btn-loading">
-                                                                                    <span class="icon icon-view"></span>
-                                                                                    <span class="tooltip">مشاهده
-                                                                                         سریع</span>
-                                                                                </a>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="card-product-info">
-                                                                            <a href="#" class="title link">رکابی
-                                                                                 کبریتی</a>
-                                                                            <span class="price">۱۶٫۹۵ $</span>
-                                                                            <ul class="list-color-product">
-                                                                                <li
-                                                                                    class="list-color-item color-swatch active">
-                                                                                    <span class="tooltip">نارنجی</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_orange-3"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/orange-1.jpg"
-                                                                                        src="/ShopTheme/images/products/orange-1.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                                <li
-                                                                                    class="list-color-item color-swatch">
-                                                                                    <span class="tooltip">مشکی</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_dark"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/black-1.jpg"
-                                                                                        src="/ShopTheme/images/products/black-1.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                                <li
-                                                                                    class="list-color-item color-swatch">
-                                                                                    <span class="tooltip">سفید</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_white"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/white-1.jpg"
-                                                                                        src="/ShopTheme/images/products/white-1.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                            </ul>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="swiper-slide" lazy="true">
-                                                                    <div class="card-product">
-                                                                        <div class="card-product-wrapper">
-                                                                            <div class="product-img">
-                                                                                <img class="lazyload img-product"
-                                                                                    data-src="/ShopTheme/images/products/white-3.jpg"
-                                                                                    src="/ShopTheme/images/products/white-3.jpg"
-                                                                                    alt="image-product">
-                                                                                <img class="lazyload img-hover"
-                                                                                    data-src="/ShopTheme/images/products/white-4.jpg"
-                                                                                    src="/ShopTheme/images/products/white-4.jpg"
-                                                                                    alt="image-product">
-                                                                            </div>
-                                                                            <div class="list-product-btn absolute-2">
-                                                                                <a asp-controller="Catalog" asp-action="Index"
-                                                                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                                                                    <span class="icon icon-bag"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به سبد خرید</span>
-                                                                                </a>
-                                                                                <a href="#"
-                                                                                    class="box-icon bg_white wishlist btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-heart"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به علاقه‌مندی‌ها</span>
-                                                                                    <span
-                                                                                        class="icon icon-delete"></span>
-                                                                                </a>
-                                                                                <a href="#compare"
-                                                                                    data-bs-toggle="offcanvas"
-                                                                                    aria-controls="offcanvasLeft"
-                                                                                    class="box-icon bg_white compare btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-compare"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به مقایسه</span>
-                                                                                    <span
-                                                                                        class="icon icon-check"></span>
-                                                                                </a>
-                                                                                <a href="#quick_view"
-                                                                                    data-bs-toggle="modal"
-                                                                                    class="box-icon bg_white quickview tf-btn-loading">
-                                                                                    <span class="icon icon-view"></span>
-                                                                                    <span class="tooltip">مشاهده
-                                                                                         سریع</span>
-                                                                                </a>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="card-product-info">
-                                                                            <a href="#" class="title link">تیشرت
-                                                                                 چاپ‌دار اورسایز</a>
-                                                                            <span class="price">۱۰٫۰۰ $</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="swiper-slide" lazy="true">
-                                                                    <div class="card-product">
-                                                                        <div class="card-product-wrapper">
-                                                                            <div class="product-img">
-                                                                                <img class="lazyload img-product"
-                                                                                    data-src="/ShopTheme/images/products/white-2.jpg"
-                                                                                    src="/ShopTheme/images/products/white-2.jpg"
-                                                                                    alt="image-product">
-                                                                                <img class="lazyload img-hover"
-                                                                                    data-src="/ShopTheme/images/products/pink-1.jpg"
-                                                                                    src="/ShopTheme/images/products/pink-1.jpg"
-                                                                                    alt="image-product">
-                                                                            </div>
-                                                                            <div class="list-product-btn">
-                                                                                <a href="#quick_add"
-                                                                                    data-bs-toggle="modal"
-                                                                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                                                                    <span class="icon icon-bag"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         سریع</span>
-                                                                                </a>
-                                                                                <a href="#"
-                                                                                    class="box-icon bg_white wishlist btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-heart"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به علاقه‌مندی‌ها</span>
-                                                                                    <span
-                                                                                        class="icon icon-delete"></span>
-                                                                                </a>
-                                                                                <a href="#compare"
-                                                                                    data-bs-toggle="offcanvas"
-                                                                                    aria-controls="offcanvasLeft"
-                                                                                    class="box-icon bg_white compare btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-compare"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به مقایسه</span>
-                                                                                    <span
-                                                                                        class="icon icon-check"></span>
-                                                                                </a>
-                                                                                <a href="#quick_view"
-                                                                                    data-bs-toggle="modal"
-                                                                                    class="box-icon bg_white quickview tf-btn-loading">
-                                                                                    <span class="icon icon-view"></span>
-                                                                                    <span class="tooltip">مشاهده
-                                                                                         سریع</span>
-                                                                                </a>
-                                                                            </div>
-                                                                            <div class="size-list">
-                                                                                <span>S</span>
-                                                                                <span>M</span>
-                                                                                <span>L</span>
-                                                                                <span>XL</span>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="card-product-info">
-                                                                            <a href="#" class="title">تیشرت
-                                                                                 چاپ‌دار اورسایز</a>
-                                                                            <span class="price">۱۶٫۹۵ $</span>
-                                                                            <ul class="list-color-product">
-                                                                                <li
-                                                                                    class="list-color-item color-swatch active">
-                                                                                    <span class="tooltip">سفید</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_white"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/white-2.jpg"
-                                                                                        src="/ShopTheme/images/products/white-2.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                                <li
-                                                                                    class="list-color-item color-swatch">
-                                                                                    <span class="tooltip">صورتی</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_purple"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/pink-1.jpg"
-                                                                                        src="/ShopTheme/images/products/pink-1.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                                <li
-                                                                                    class="list-color-item color-swatch">
-                                                                                    <span class="tooltip">مشکی</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_dark"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/black-2.jpg"
-                                                                                        src="/ShopTheme/images/products/black-2.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                            </ul>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="swiper-slide" lazy="true">
-                                                                    <div class="card-product">
-                                                                        <div class="card-product-wrapper">
-                                                                            <div class="product-img">
-                                                                                <img class="lazyload img-product"
-                                                                                    data-src="/ShopTheme/images/products/brown-2.jpg"
-                                                                                    src="/ShopTheme/images/products/brown-2.jpg"
-                                                                                    alt="image-product">
-                                                                                <img class="lazyload img-hover"
-                                                                                    data-src="/ShopTheme/images/products/brown-3.jpg"
-                                                                                    src="/ShopTheme/images/products/brown-3.jpg"
-                                                                                    alt="image-product">
-                                                                            </div>
-                                                                            <div class="size-list">
-                                                                                <span>S</span>
-                                                                                <span>M</span>
-                                                                                <span>L</span>
-                                                                                <span>XL</span>
-                                                                            </div>
-                                                                            <div class="list-product-btn">
-                                                                                <a href="#quick_add"
-                                                                                    data-bs-toggle="modal"
-                                                                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                                                                    <span class="icon icon-bag"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         سریع</span>
-                                                                                </a>
-                                                                                <a href="#"
-                                                                                    class="box-icon bg_white wishlist btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-heart"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به علاقه‌مندی‌ها</span>
-                                                                                    <span
-                                                                                        class="icon icon-delete"></span>
-                                                                                </a>
-                                                                                <a href="#compare"
-                                                                                    data-bs-toggle="offcanvas"
-                                                                                    aria-controls="offcanvasLeft"
-                                                                                    class="box-icon bg_white compare btn-icon-action">
-                                                                                    <span
-                                                                                        class="icon icon-compare"></span>
-                                                                                    <span class="tooltip">افزودن
-                                                                                         به مقایسه</span>
-                                                                                    <span
-                                                                                        class="icon icon-check"></span>
-                                                                                </a>
-                                                                                <a href="#quick_view"
-                                                                                    data-bs-toggle="modal"
-                                                                                    class="box-icon bg_white quickview tf-btn-loading">
-                                                                                    <span class="icon icon-view"></span>
-                                                                                    <span class="tooltip">مشاهده
-                                                                                         سریع</span>
-                                                                                </a>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="card-product-info">
-                                                                            <a href="#" class="title link">تیشرت
-                                                                                 لینن یقه هفت</a>
-                                                                            <span class="price">۱۱۴٫۹۵ $</span>
-                                                                            <ul class="list-color-product">
-                                                                                <li
-                                                                                    class="list-color-item color-swatch active">
-                                                                                    <span class="tooltip">قهوه‌ای</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_brown"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/brown-2.jpg"
-                                                                                        src="/ShopTheme/images/products/brown-2.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                                <li
-                                                                                    class="list-color-item color-swatch">
-                                                                                    <span class="tooltip">سفید</span>
-                                                                                    <span
-                                                                                        class="swatch-value bg_white"></span>
-                                                                                    <img class="lazyload"
-                                                                                        data-src="/ShopTheme/images/products/white-5.jpg"
-                                                                                        src="/ShopTheme/images/products/white-5.jpg"
-                                                                                        alt="image-product">
-                                                                                </li>
-                                                                            </ul>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div
-                                                            class="nav-sw nav-next-slider nav-next-product-header box-icon w_46 round">
-                                                            <span class="icon icon-arrow-left"></span>
-                                                        </div>
-                                                        <div
-                                                            class="nav-sw nav-prev-slider nav-prev-product-header box-icon w_46 round">
-                                                            <span class="icon icon-arrow-right"></span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                <li class="menu-item position-relative">
+                                    <a asp-controller="Catalog" asp-action="Index" class="item-link">محصولات<i class="icon icon-arrow-down"></i></a>
+                                    <div class="sub-menu submenu-default">
+                                        <ul class="menu-list">
+                                            @foreach (var item in Model.Items.Take(6))
+                                            {
+                                                <li>
+                                                    <a class="menu-link-text" asp-controller="Catalog" asp-action="Details"
+                                                       asp-route-id="@item.Id" asp-route-variant="@(item.Choices[0].Id)">@item.Title</a>
+                                                </li>
+                                            }
+                                            <li><a class="menu-link-text" asp-controller="Catalog" asp-action="Index">همه محصولات</a></li>
+                                        </ul>
                                     </div>
                                 </li>
                                 <li class="menu-item position-relative">
@@ -893,7 +305,7 @@
                                                 </div>
                                             </li>
                                             <li class="menu-item-2">
-                                                <a href="#" class="menu-link-text link text_black-2">فروشگاه ما</a>
+                                                <a asp-controller="Catalog" asp-action="Index" class="menu-link-text link text_black-2">فروشگاه ما</a>
                                                 <div class="sub-menu submenu-default">
                                                     <ul class="menu-list">
                                                         <li><a href="our-store.html"
@@ -913,7 +325,7 @@
                                             <li><a asp-controller="Cart" asp-action="Index"
                                                     class="menu-link-text link text_black-2 position-relative">مشاهده
                                                      سبد خرید</a></li>
-                                            <li><a href="checkout.html"
+                                            <li><a asp-controller="Cart" asp-action="Checkout"
                                                     class="menu-link-text link text_black-2 position-relative">تسویه‌حساب
                                                     </a></li>
                                             <li class="menu-item-2">
@@ -985,7 +397,7 @@
                                     </div>
                                 </li>
                                 <li class="menu-item"><a
-                                        href="https://themeforest.net/item/ecomus-ultimate-html5-template/53417990?s_rank=3"
+                                        asp-controller="Catalog" asp-action="Index"
                                         class="item-link">همین حالا خرید کنید</a></li>
                             </ul>
                         </nav>
@@ -1252,7 +664,7 @@
                     <div class="col-xl-3 col-lg-4 col-md-4">
                         <div class="discovery-new-item">
                             <h5>جدیدترین محصولات پوشاک احمدی را کشف کنید</h5>
-                            <a href="shop-collection-list.html"><i class="icon-arrow1-top-left"></i></a>
+                            <a asp-controller="Catalog" asp-action="Index"><i class="icon-arrow1-top-left"></i></a>
                         </div>
                     </div>
                 </div>
@@ -1268,7 +680,7 @@
                         <!-- مجموعه اول -->
                         <div class="swiper-slide swiper-slide-active" lazy="true" role="group" aria-label="1 / 3" style="width: 394.333px; margin-right: 30px;">
                             <div class="collection-item-v2 hover-img">
-                                <a href="shop-collection-sub.html" class="collection-inner">
+                                <a asp-controller="Catalog" asp-action="Index" class="collection-inner">
                                     <div class="collection-image img-style">
                                         <img class=" ls-is-cached lazyloaded"
                                              data-src="/ShopTheme/images/collections/collection-27.jpg"
@@ -1294,7 +706,7 @@
                         <!-- مجموعه دوم -->
                         <div class="swiper-slide swiper-slide-next" lazy="true" role="group" aria-label="2 / 3" style="width: 394.333px; margin-right: 30px;">
                             <div class="collection-item-v2 hover-img">
-                                <a href="shop-collection-sub.html" class="collection-inner">
+                                <a asp-controller="Catalog" asp-action="Index" class="collection-inner">
                                     <div class="collection-image img-style">
                                         <img class=" ls-is-cached lazyloaded"
                                              data-src="/ShopTheme/images/collections/collection-28.jpg"
@@ -1320,7 +732,7 @@
                         <!-- مجموعه سوم -->
                         <div class="swiper-slide" lazy="true" role="group" aria-label="3 / 3" style="width: 394.333px; margin-right: 30px;">
                             <div class="collection-item-v2 hover-img">
-                                <a href="shop-collection-sub.html" class="collection-inner">
+                                <a asp-controller="Catalog" asp-action="Index" class="collection-inner">
                                     <div class="collection-image img-style">
                                         <img class=" ls-is-cached lazyloaded"
                                              data-src="/ShopTheme/images/collections/collection-26.jpg"
@@ -1349,749 +761,56 @@
             </div>
         </section>
         <!-- /بخش مجموعه محصولات -->
-        <!-- پرفروش‌ترین محصولات -->
+        <!-- محصولات فروشگاه -->
         <section class="flat-spacing-5 pt_0 flat-seller">
             <div class="container">
                 <div class="flat-title">
-                    <span class="title wow fadeInUp" data-wow-delay="0s">پرفروش‌ترین محصولات</span>
+                    <span class="title wow fadeInUp" data-wow-delay="0s">محصولات فروشگاه</span>
                     <p class="sub-title wow fadeInUp" data-wow-delay="0s">جدیدترین مدل‌های پوشاک مردانه را در فروشگاه
                         آنلاین پوشاک احمدی ببینید</p>
                 </div>
-                <div class="grid-layout loadmore-item wow fadeInUp" data-wow-delay="0s" data-grid="grid-4">
-                    <!-- کارت محصول ۱ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/orange-1.jpg"
-                                    src="/ShopTheme/images/products/orange-1.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/white-1.jpg"
-                                    src="/ShopTheme/images/products/white-1.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
+                @if (Model.Items.Count == 0)
+                {
+                    <p class="text-center">در حال حاضر محصولی برای فروش موجود نیست.</p>
+                }
+                else
+                {
+                    <div class="grid-layout wow fadeInUp" data-wow-delay="0s" data-grid="grid-4">
+                        @foreach (var item in Model.Items)
+                        {
+                            var choice = item.Choices.First();
+                            <div class="card-product">
+                                <div class="card-product-wrapper">
+                                    <a class="product-img" asp-controller="Catalog" asp-action="Details"
+                                       asp-route-id="@item.Id" asp-route-variant="@choice.Id">
+                                        <partial name="~/Views/Catalog/_Picture.cshtml" model="item" />
+                                    </a>
+                                </div>
+                                <div class="card-product-info">
+                                    <a class="title link" asp-controller="Catalog" asp-action="Details"
+                                       asp-route-id="@item.Id" asp-route-variant="@choice.Id">@item.Title</a>
+                                    <span>@choice.Color / @choice.Size</span>
+                                    @if (choice.Price.HasValue || choice.WholesalePrice.HasValue)
+                                    {
+                                        <span class="price">
+                                            <partial name="~/Views/Catalog/_Price.cshtml" model="choice" />
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>پک‌های قابل خرید</span>
+                                    }
+                                </div>
                             </div>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                                <span>XL</span>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">رکابی کبریتی</a>
-                            <span class="price">$۱۶.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">نارنجی</span>
-                                    <span class="swatch-value bg_orange-3"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/orange-1.jpg"
-                                        src="/ShopTheme/images/products/orange-1.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_dark"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/black-1.jpg"
-                                        src="/ShopTheme/images/products/black-1.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">سفید</span>
-                                    <span class="swatch-value bg_white"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/white-1.jpg"
-                                        src="/ShopTheme/images/products/white-1.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
+                        }
                     </div>
-                    <!-- کارت محصول ۲ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/brown.jpg"
-                                    src="/ShopTheme/images/products/brown.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/purple.jpg"
-                                    src="/ShopTheme/images/products/purple.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                            <div class="size-list">
-                                <span>M</span>
-                                <span>L</span>
-                                <span>XL</span>
-                            </div>
-                            <div class="countdown-box">
-                                <div class="js-countdown" data-timer="1007500" data-labels="d :,h :,m :,s"></div>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">تیشرت کبریتی مودال</a>
-                            <span class="price">از $۱۸.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">قهوه‌ای</span>
-                                    <span class="swatch-value bg_brown"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/brown.jpg"
-                                        src="/ShopTheme/images/products/brown.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">بنفش روشن</span>
-                                    <span class="swatch-value bg_purple"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/purple.jpg"
-                                        src="/ShopTheme/images/products/purple.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">سبز روشن</span>
-                                    <span class="swatch-value bg_light-green"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/green.jpg"
-                                        src="/ShopTheme/images/products/green.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۳ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/white-3.jpg"
-                                    src="/ShopTheme/images/products/white-3.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/white-4.jpg"
-                                    src="/ShopTheme/images/products/white-4.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="list-product-btn absolute-2">
-                                <a asp-controller="Catalog" asp-action="Index"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">مشاهدهٔ کالاهای موجود</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">تیشرت چاپ‌دار اورسایز</a>
-                            <span class="price">$۱۰.۰۰</span>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۴ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/white-2.jpg"
-                                    src="/ShopTheme/images/products/white-2.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/pink-1.jpg"
-                                    src="/ShopTheme/images/products/pink-1.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                                <span>XL</span>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title">تیشرت چاپ‌دار اورسایز</a>
-                            <span class="price">$۱۶.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">سفید</span>
-                                    <span class="swatch-value bg_white"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/white-2.jpg"
-                                        src="/ShopTheme/images/products/white-2.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">صورتی</span>
-                                    <span class="swatch-value bg_purple"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/pink-1.jpg"
-                                        src="/ShopTheme/images/products/pink-1.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_dark"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/black-2.jpg"
-                                        src="/ShopTheme/images/products/black-2.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۵ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/brown-2.jpg"
-                                    src="/ShopTheme/images/products/brown-2.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/brown-3.jpg"
-                                    src="/ShopTheme/images/products/brown-3.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                                <span>XL</span>
-                            </div>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">تیشرت یقه هفت لینن</a>
-                            <span class="price">$۱۱۴.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">قهوه‌ای</span>
-                                    <span class="swatch-value bg_brown"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/brown-2.jpg"
-                                        src="/ShopTheme/images/products/brown-2.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">سفید</span>
-                                    <span class="swatch-value bg_white"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/white-5.jpg"
-                                        src="/ShopTheme/images/products/white-5.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۶ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/light-green-1.jpg"
-                                    src="/ShopTheme/images/products/light-green-1.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/light-green-2.jpg"
-                                    src="/ShopTheme/images/products/light-green-2.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="list-product-btn absolute-2">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">سویشرت آزاد</a>
-                            <span class="price">$۱۰.۰۰</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">سبز روشن</span>
-                                    <span class="swatch-value bg_light-green"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/light-green-1.jpg"
-                                        src="/ShopTheme/images/products/light-green-1.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_dark"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/black-3.jpg"
-                                        src="/ShopTheme/images/products/black-3.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">آبی</span>
-                                    <span class="swatch-value bg_blue-2"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/blue.jpg"
-                                        src="/ShopTheme/images/products/blue.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">سرمه‌ای</span>
-                                    <span class="swatch-value bg_dark-blue"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/dark-blue.jpg"
-                                        src="/ShopTheme/images/products/dark-blue.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">سفید</span>
-                                    <span class="swatch-value bg_white"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/white-6.jpg"
-                                        src="/ShopTheme/images/products/white-6.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">طوسی روشن</span>
-                                    <span class="swatch-value bg_light-grey"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/light-grey.jpg"
-                                        src="/ShopTheme/images/products/light-grey.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۷ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/black-4.jpg"
-                                    src="/ShopTheme/images/products/black-4.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/black-5.jpg"
-                                    src="/ShopTheme/images/products/black-5.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                            </div>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">پیراهن آکسفورد با برش معمولی</a>
-                            <span class="price">$۱۰.۰۰</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_dark"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/black-4.jpg"
-                                        src="/ShopTheme/images/products/black-4.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">سرمه‌ای</span>
-                                    <span class="swatch-value bg_dark-blue"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/dark-blue-2.jpg"
-                                        src="/ShopTheme/images/products/dark-blue-2.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">بژ</span>
-                                    <span class="swatch-value bg_beige"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/beige.jpg"
-                                        src="/ShopTheme/images/products/beige.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">آبی روشن</span>
-                                    <span class="swatch-value bg_light-blue"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/light-blue.jpg"
-                                        src="/ShopTheme/images/products/light-blue.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">سفید</span>
-                                    <span class="swatch-value bg_white"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/white-7.jpg"
-                                        src="/ShopTheme/images/products/white-7.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۸ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/white-8.jpg"
-                                    src="/ShopTheme/images/products/white-8.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/black-6.jpg"
-                                    src="/ShopTheme/images/products/black-6.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                                <span>XL</span>
-                            </div>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">هودی آزاد</a>
-                            <span class="price">$۹.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">سفید</span>
-                                    <span class="swatch-value bg_white"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/white-8.jpg"
-                                        src="/ShopTheme/images/products/white-8.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_dark"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/black-7.jpg"
-                                        src="/ShopTheme/images/products/black-7.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">آبی</span>
-                                    <span class="swatch-value bg_blue-2"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/blue-2.jpg"
-                                        src="/ShopTheme/images/products/blue-2.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۹ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/brown-4.jpg"
-                                    src="/ShopTheme/images/products/brown-4.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/black-8.jpg"
-                                    src="/ShopTheme/images/products/black-8.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="size-list">
-                                <span>M</span>
-                                <span>L</span>
-                                <span>XL</span>
-                            </div>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">شال طرح‌دار</a>
-                            <span class="price">$۱۴.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">قهوه‌ای</span>
-                                    <span class="swatch-value bg_brown"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/brown-4.jpg"
-                                        src="/ShopTheme/images/products/brown-4.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_dark"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/black-8.jpg"
-                                        src="/ShopTheme/images/products/black-8.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۱۰ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/black-9.jpg"
-                                    src="/ShopTheme/images/products/black-9.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/black-10.jpg"
-                                    src="/ShopTheme/images/products/black-10.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                            </div>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">پلیور یقه‌اسکی ظریف‌بافت اسلیم‌فیت</a>
-                            <span class="price">$۱۸.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_dark"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/black-9.jpg"
-                                        src="/ShopTheme/images/products/black-9.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">مشکی</span>
-                                    <span class="swatch-value bg_white"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/white-9.jpg"
-                                        src="/ShopTheme/images/products/white-9.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۱۱ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/grey-2.jpg"
-                                    src="/ShopTheme/images/products/grey-2.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/grey.jpg"
-                                    src="/ShopTheme/images/products/grey.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                            </div>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">پلیور یقه‌اسکی ظریف‌بافت اسلیم‌فیت</a>
-                            <span class="price">$۱۸.۹۵</span>
-                            <ul class="list-color-product">
-                                <li class="list-color-item color-swatch active">
-                                    <span class="tooltip">طوسی</span>
-                                    <span class="swatch-value bg_grey"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/grey-2.jpg"
-                                        src="/ShopTheme/images/products/grey-2.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">صورتی</span>
-                                    <span class="swatch-value bg_pink"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/pink-2.jpg"
-                                        src="/ShopTheme/images/products/pink-2.jpg" alt="تصویر محصول">
-                                </li>
-                                <li class="list-color-item color-swatch">
-                                    <span class="tooltip">صورتی روشن</span>
-                                    <span class="swatch-value bg_light-pink"></span>
-                                    <img class="lazyload" data-src="/ShopTheme/images/products/light-pink.jpg"
-                                        src="/ShopTheme/images/products/light-pink.jpg" alt="تصویر محصول">
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <!-- کارت محصول ۱۲ -->
-                    <div class="card-product fl-item">
-                        <div class="card-product-wrapper">
-                            <a href="product-detail.html" class="product-img">
-                                <img class="lazyload img-product" data-src="/ShopTheme/images/products/black-11.jpg"
-                                    src="/ShopTheme/images/products/black-11.jpg" alt="تصویر محصول">
-                                <img class="lazyload img-hover" data-src="/ShopTheme/images/products/black-12.jpg"
-                                    src="/ShopTheme/images/products/black-12.jpg" alt="تصویر محصول">
-                            </a>
-                            <div class="size-list">
-                                <span>S</span>
-                                <span>M</span>
-                                <span>L</span>
-                            </div>
-                            <div class="list-product-btn">
-                                <a href="#quick_add" data-bs-toggle="modal"
-                                    class="box-icon bg_white quick-add tf-btn-loading">
-                                    <span class="icon icon-bag"></span>
-                                    <span class="tooltip">افزودن سریع</span>
-                                </a>
-                                <a href="#" class="box-icon bg_white wishlist btn-icon-action">
-                                    <span class="icon icon-heart"></span>
-                                    <span class="tooltip">افزودن به علاقه‌مندی‌ها</span>
-                                    <span class="icon icon-delete"></span>
-                                </a>
-                                <a href="#compare" data-bs-toggle="offcanvas" aria-controls="offcanvasLeft"
-                                    class="box-icon bg_white compare btn-icon-action">
-                                    <span class="icon icon-compare"></span>
-                                    <span class="tooltip">افزودن به مقایسه</span>
-                                    <span class="icon icon-check"></span>
-                                </a>
-                                <a href="#quick_view" data-bs-toggle="modal"
-                                    class="box-icon bg_white quickview tf-btn-loading">
-                                    <span class="icon icon-view"></span>
-                                    <span class="tooltip">مشاهده سریع</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="card-product-info">
-                            <a href="product-detail.html" class="title link">پلیور یقه‌اسکی ظریف‌بافت اسلیم‌فیت</a>
-                            <span class="price">$۱۸.۹۵</span>
-
-                        </div>
-                    </div>
-                </div>
+                }
                 <div class="tf-pagination-wrap view-more-button text-center">
-                    <button class="tf-btn-loading tf-loading-default style-2 btn-loadmore "><span class="text">نمایش محصولات
-                            بیشتر</span></button>
+                    <a asp-controller="Catalog" asp-action="Index" class="tf-btn btn-line">مشاهده همه محصولات</a>
                 </div>
             </div>
         </section>
-        <!-- /پرفروش‌ترین محصولات -->
+        <!-- /محصولات فروشگاه -->
         <!-- گالری استایل -->
         <section class="flat-spacing-6">
             <div class="flat-title wow fadeInUp" data-wow-delay="0s">
@@ -2116,17 +835,17 @@
                                         <ul class="dropdown-menu p-0 border-0">
                                             <li>
                                                 <div class="lookbook-product">
-                                                    <a href="product-detail.html" class="image">
+                                                    <a asp-controller="Catalog" asp-action="Index" class="image">
                                                         <img class="lazyload" data-src="/ShopTheme/images/shop/products/img-p2.png"
                                                             src="/ShopTheme/images/shop/products/img-p2.png" alt="بادی جرسی">
                                                     </a>
                                                     <div class="content-wrap">
                                                         <div class="product-title">
-                                                            <a href="#">بادی جرسی مدل تانگ</a>
+                                                            <a asp-controller="Catalog" asp-action="Index">بادی جرسی مدل تانگ</a>
                                                         </div>
                                                         <div class="price">$۱۱۲.۰۰</div>
                                                     </div>
-                                                    <a href="#quick_view" data-bs-toggle="modal" class=""><i
+                                                    <a asp-controller="Catalog" asp-action="Index" class=""><i
                                                             class="icon-view"></i></a>
                                                 </div>
                                             </li>
@@ -2143,17 +862,17 @@
                                         <ul class="dropdown-menu p-0 border-0">
                                             <li>
                                                 <div class="lookbook-product">
-                                                    <a href="product-detail.html" class="image">
+                                                    <a asp-controller="Catalog" asp-action="Index" class="image">
                                                         <img class="lazyload" data-src="/ShopTheme/images/shop/products/img-p4.png"
                                                             src="/ShopTheme/images/shop/products/img-p4.png" alt="تیشرت کبریتی مودال">
                                                     </a>
                                                     <div class="content-wrap">
                                                         <div class="product-title">
-                                                            <a href="#">تیشرت کبریتی مودال</a>
+                                                            <a asp-controller="Catalog" asp-action="Index">تیشرت کبریتی مودال</a>
                                                         </div>
                                                         <div class="price">$۲۰.۰۰</div>
                                                     </div>
-                                                    <a href="#quick_view" data-bs-toggle="modal" class=""><i
+                                                    <a asp-controller="Catalog" asp-action="Index" class=""><i
                                                             class="icon-view"></i></a>
                                                 </div>
                                             </li>
@@ -2178,17 +897,17 @@
                                         <ul class="dropdown-menu p-0 border-0">
                                             <li>
                                                 <div class="lookbook-product">
-                                                    <a href="product-detail.html" class="image">
+                                                    <a asp-controller="Catalog" asp-action="Index" class="image">
                                                         <img class="lazyload" data-src="/ShopTheme/images/shop/products/img-p5.png"
                                                             src="/ShopTheme/images/shop/products/img-p5.png" alt="رکابی کبریتی">
                                                     </a>
                                                     <div class="content-wrap">
                                                         <div class="product-title">
-                                                            <a href="#">رکابی کبریتی</a>
+                                                            <a asp-controller="Catalog" asp-action="Index">رکابی کبریتی</a>
                                                         </div>
                                                         <div class="price">$۲۰.۰۰</div>
                                                     </div>
-                                                    <a href="#quick_view" data-bs-toggle="modal" class=""><i
+                                                    <a asp-controller="Catalog" asp-action="Index" class=""><i
                                                             class="icon-view"></i></a>
                                                 </div>
                                             </li>
@@ -2237,18 +956,18 @@
                                     </div>
                                     <div class="product">
                                         <div class="image">
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img class="lazyload" data-src="/ShopTheme/images/shop/products/img-p2.png"
                                                     src="/ShopTheme/images/shop/products/img-p2.png" alt="">
                                             </a>
                                         </div>
                                         <div class="content-wrap">
                                             <div class="product-title">
-                                                <a href="product-detail.html">بادی جرسی مدل تانگ</a>
+                                                <a asp-controller="Catalog" asp-action="Index">بادی جرسی مدل تانگ</a>
                                             </div>
                                             <div class="price">$۱۰۵.۹۵</div>
                                         </div>
-                                        <a href="product-detail.html" class=""><i class="icon-arrow1-top-left"></i></a>
+                                        <a asp-controller="Catalog" asp-action="Index" class=""><i class="icon-arrow1-top-left"></i></a>
                                     </div>
                                 </div>
                             </div>
@@ -2272,18 +991,18 @@
                                     </div>
                                     <div class="product">
                                         <div class="image">
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img class="lazyload" data-src="/ShopTheme/images/shop/products/img-p3.png"
                                                     src="/ShopTheme/images/shop/products/img-p3.png" alt="">
                                             </a>
                                         </div>
                                         <div class="content-wrap">
                                             <div class="product-title">
-                                                <a href="product-detail.html">بلوز نخی جرسی</a>
+                                                <a asp-controller="Catalog" asp-action="Index">بلوز نخی جرسی</a>
                                             </div>
                                             <div class="price">$۷.۹۵</div>
                                         </div>
-                                        <a href="product-detail.html" class=""><i class="icon-arrow1-top-left"></i></a>
+                                        <a asp-controller="Catalog" asp-action="Index" class=""><i class="icon-arrow1-top-left"></i></a>
                                     </div>
                                 </div>
                             </div>
@@ -2307,18 +1026,18 @@
                                     </div>
                                     <div class="product">
                                         <div class="image">
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img class="lazyload" data-src="/ShopTheme/images/shop/products/img-p4.png"
                                                     src="/ShopTheme/images/shop/products/img-p4.png" alt="">
                                             </a>
                                         </div>
                                         <div class="content-wrap">
                                             <div class="product-title">
-                                                <a href="product-detail.html">تیشرت کبریتی مودال</a>
+                                                <a asp-controller="Catalog" asp-action="Index">تیشرت کبریتی مودال</a>
                                             </div>
                                             <div class="price">از $۱۸.۹۵</div>
                                         </div>
-                                        <a href="product-detail.html" class=""><i class="icon-arrow1-top-left"></i></a>
+                                        <a asp-controller="Catalog" asp-action="Index" class=""><i class="icon-arrow1-top-left"></i></a>
                                     </div>
                                 </div>
                             </div>
@@ -2342,18 +1061,18 @@
                                     </div>
                                     <div class="product">
                                         <div class="image">
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img class="lazyload" data-src="/ShopTheme/images/shop/products/img-p5.png"
                                                     src="/ShopTheme/images/shop/products/img-p5.png" alt="">
                                             </a>
                                         </div>
                                         <div class="content-wrap">
                                             <div class="product-title">
-                                                <a href="product-detail.html">مشتری از ژاپن</a>
+                                                <a asp-controller="Catalog" asp-action="Index">مشتری از ژاپن</a>
                                             </div>
                                             <div class="price">$۱۶.۹۵</div>
                                         </div>
-                                        <a href="product-detail.html" class=""><i class="icon-arrow1-top-left"></i></a>
+                                        <a asp-controller="Catalog" asp-action="Index" class=""><i class="icon-arrow1-top-left"></i></a>
                                     </div>
                                 </div>
                             </div>
@@ -2433,7 +1152,7 @@
                                         <img class="lazyload img-hover" data-src="/ShopTheme/images/shop/gallery/gallery-7.jpg"
                                             src="/ShopTheme/images/shop/gallery/gallery-7.jpg" alt="گالری استایل پوشاک احمدی">
                                     </div>
-                                    <a href="#quick_add" data-bs-toggle="modal" class="box-icon"><span
+                                    <a asp-controller="Catalog" asp-action="Index" class="box-icon"><span
                                             class="icon icon-bag"></span> <span class="tooltip">افزودن سریع</span></a>
                                 </div>
                             </div>
@@ -2443,7 +1162,7 @@
                                         <img class="lazyload img-hover" data-src="/ShopTheme/images/shop/gallery/gallery-3.jpg"
                                             src="/ShopTheme/images/shop/gallery/gallery-3.jpg" alt="گالری استایل پوشاک احمدی">
                                     </div>
-                                    <a href="#quick_add" data-bs-toggle="modal" class="box-icon"><span
+                                    <a asp-controller="Catalog" asp-action="Index" class="box-icon"><span
                                             class="icon icon-bag"></span> <span class="tooltip">افزودن سریع</span></a>
                                 </div>
                             </div>
@@ -2453,7 +1172,7 @@
                                         <img class="lazyload img-hover" data-src="/ShopTheme/images/shop/gallery/gallery-5.jpg"
                                             src="/ShopTheme/images/shop/gallery/gallery-5.jpg" alt="گالری استایل پوشاک احمدی">
                                     </div>
-                                    <a href="#quick_add" data-bs-toggle="modal" class="box-icon"><span
+                                    <a asp-controller="Catalog" asp-action="Index" class="box-icon"><span
                                             class="icon icon-bag"></span> <span class="tooltip">افزودن سریع</span></a>
                                 </div>
                             </div>
@@ -2463,7 +1182,7 @@
                                         <img class="lazyload img-hover" data-src="/ShopTheme/images/shop/gallery/gallery-8.jpg"
                                             src="/ShopTheme/images/shop/gallery/gallery-8.jpg" alt="گالری استایل پوشاک احمدی">
                                     </div>
-                                    <a href="product-detail.html" class="box-icon"><span class="icon icon-bag"></span>
+                                    <a asp-controller="Catalog" asp-action="Index" class="box-icon"><span class="icon icon-bag"></span>
                                         <span class="tooltip">مشاهده محصول</span></a>
                                 </div>
                             </div>
@@ -2473,7 +1192,7 @@
                                         <img class="lazyload img-hover" data-src="/ShopTheme/images/shop/gallery/gallery-6.jpg"
                                             src="/ShopTheme/images/shop/gallery/gallery-6.jpg" alt="گالری استایل پوشاک احمدی">
                                     </div>
-                                    <a href="product-detail.html" class="box-icon"><span class="icon icon-bag"></span>
+                                    <a asp-controller="Catalog" asp-action="Index" class="box-icon"><span class="icon icon-bag"></span>
                                         <span class="tooltip">مشاهده محصول</span></a>
                                 </div>
                             </div>
@@ -2550,7 +1269,7 @@
                             <div class="col-xl-3 col-md-6 col-12">
                                 <div class="footer-infor">
                                     <div class="footer-logo">
-                                        <a href="index.html">
+                                        <a asp-controller="Home" asp-action="Index">
                                             <img src="/ShopTheme/images/logo/logo.png" alt="">
                                         </a>
                                     </div>
@@ -2781,7 +1500,7 @@
                 <div class="mega-menu">
                     <div class="row-demo">
                         <div class="demo-item">
-                            <a href="index.html">
+                            <a asp-controller="Home" asp-action="Index">
                                 <div class="demo-image position-relative">
                                     <img class="lazyload" data-src="/ShopTheme/images/demo/home-01.jpg"
                                         src="/ShopTheme/images/demo/home-01.jpg" alt="پیش‌نمایش پوشاک و مد ۰۱">
@@ -3261,7 +1980,7 @@
                         </a>
                         <div id="dropdown-menu-one" class="collapse">
                             <ul class="sub-nav-menu">
-                                <li><a href="index.html" class="sub-nav-link">طرح پوشاک ۰۱</a></li>
+                                <li><a asp-controller="Home" asp-action="Index" class="sub-nav-link">طرح پوشاک ۰۱</a></li>
                                 <li><a href="home-02.html" class="sub-nav-link">طرح پوشاک ۰۲</a></li>
                                 <li><a href="home-03.html" class="sub-nav-link">طرح پوشاک ۰۳</a></li>
                                 <li><a href="home-04.html" class="sub-nav-link">طرح پوشاک ۰۴</a></li>
@@ -3318,221 +2037,24 @@
 
                     </li>
                     <li class="nav-mb-item">
-                        <a href="#dropdown-menu-two" class="collapsed mb-menu-link current" data-bs-toggle="collapse"
-                            aria-expanded="true" aria-controls="dropdown-menu-two">
-                            <span>فروشگاه</span>
-                            <span class="btn-open-sub"></span>
-                        </a>
-                        <div id="dropdown-menu-two" class="collapse">
-                            <ul class="sub-nav-menu" id="sub-menu-navigation">
-                                <li><a asp-controller="Catalog" asp-action="Index" class="sub-nav-link">مشاهدهٔ کالاهای موجود</a></li>
-                                <li><a href="#sub-shop-one" class="sub-nav-link collapsed" data-bs-toggle="collapse"
-                                        aria-expanded="true" aria-controls="sub-shop-one">
-                                        <span>چیدمان‌های فروشگاه</span>
-                                        <span class="btn-open-sub"></span>
-                                    </a>
-                                    <div id="sub-shop-one" class="collapse">
-                                        <ul class="sub-nav-menu sub-menu-level-2">
-                                            <li><a asp-controller="Catalog" asp-action="Index" class="sub-nav-link">نمایش پیش‌فرض</a></li>
-                                            <li><a href="shop-left-sidebar.html" class="sub-nav-link">نوار کناری سمت چپ</a>
-                                            </li>
-                                            <li><a href="shop-right-sidebar.html" class="sub-nav-link">نوار کناری سمت راست</a>
-                                            </li>
-                                            <li><a href="shop-fullwidth.html" class="sub-nav-link">نمایش تمام‌عرض</a></li>
-                                            <li><a href="shop-collection-sub.html" class="sub-nav-link">زیردسته
-                                                    محصولات</a></li>
-                                            <li><a href="shop-collection-list.html" class="sub-nav-link">فهرست
-                                                    مجموعه‌ها</a></li>
-                                        </ul>
-                                    </div>
-                                </li>
-                                <li>
-                                    <a href="#sub-shop-two" class="sub-nav-link collapsed" data-bs-toggle="collapse"
-                                        aria-expanded="true" aria-controls="sub-shop-two">
-                                        <span>ویژگی‌های فروشگاه</span>
-                                        <span class="btn-open-sub"></span>
-                                    </a>
-                                    <div id="sub-shop-two" class="collapse">
-                                        <ul class="sub-nav-menu sub-menu-level-2">
-                                            <li><a href="shop-link.html" class="sub-nav-link">صفحه‌بندی شماره‌ای</a></li>
-                                            <li><a href="shop-loadmore.html" class="sub-nav-link">نمایش بیشتر
-                                                    محصولات</a></li>
-                                            <li><a href="shop-infinite-scrolling.html" class="sub-nav-link">پیمایش بی‌پایان
-                                                    محصولات</a></li>
-                                            <li><a href="shop-filter-sidebar.html" class="sub-nav-link">فیلتر در
-                                                    نوار کناری</a></li>
-                                            <li><a href="shop-filter-hidden.html" class="sub-nav-link">فیلتر مخفی</a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </li>
-                                <li>
-                                    <a href="#sub-shop-three" class="sub-nav-link collapsed" data-bs-toggle="collapse"
-                                        aria-expanded="true" aria-controls="sub-shop-three">
-                                        <span>سبک‌های نمایش محصول</span>
-                                        <span class="btn-open-sub"></span>
-                                    </a>
-                                    <div id="sub-shop-three" class="collapse">
-                                        <ul class="sub-nav-menu sub-menu-level-2">
-
-                                            <li><a href="product-style-01.html" class="sub-nav-link">سبک نمایش
-                                                    محصول ۰۱</a></li>
-                                            <li><a href="product-style-02.html" class="sub-nav-link">سبک نمایش
-                                                    محصول ۰۲</a></li>
-                                            <li><a href="product-style-03.html" class="sub-nav-link">سبک نمایش
-                                                    محصول ۰۳</a></li>
-                                            <li><a href="product-style-04.html" class="sub-nav-link">سبک نمایش
-                                                    محصول ۰۴</a></li>
-                                            <li><a href="product-style-05.html" class="sub-nav-link">سبک نمایش
-                                                    محصول ۰۵</a></li>
-                                            <li><a href="product-style-06.html" class="sub-nav-link">سبک نمایش
-                                                    محصول ۰۶</a></li>
-                                            <li><a href="product-style-07.html" class="sub-nav-link">سبک نمایش
-                                                    محصول ۰۷</a></li>
-                                        </ul>
-                                    </div>
-                                </li>
-                            </ul>
-                        </div>
+                        <a asp-controller="Catalog" asp-action="Index" class="mb-menu-link">فروشگاه</a>
                     </li>
                     <li class="nav-mb-item">
-                        <a href="#dropdown-menu-three" class="collapsed mb-menu-link current" data-bs-toggle="collapse"
-                            aria-expanded="true" aria-controls="dropdown-menu-three">
+                        <a href="#dropdown-menu-three" class="collapsed mb-menu-link" data-bs-toggle="collapse"
+                           aria-expanded="false" aria-controls="dropdown-menu-three">
                             <span>محصولات</span>
                             <span class="btn-open-sub"></span>
                         </a>
                         <div id="dropdown-menu-three" class="collapse">
-                            <ul class="sub-nav-menu" id="sub-menu-navigation1">
-                                <li>
-                                    <a href="#sub-product-one" class="sub-nav-link collapsed" data-bs-toggle="collapse"
-                                        aria-expanded="true" aria-controls="sub-product-one">
-                                        <span>چیدمان‌های صفحه محصول</span>
-                                        <span class="btn-open-sub"></span>
-                                    </a>
-                                    <div id="sub-product-one" class="collapse">
-                                        <ul class="sub-nav-menu sub-menu-level-2">
-                                            <li><a href="product-detail.html" class="sub-nav-link">نمایش پیش‌فرض محصول</a>
-                                            </li>
-                                            <li><a href="product-grid-1.html" class="sub-nav-link">نمایش شبکه‌ای محصول ۱</a>
-                                            </li>
-                                            <li><a href="product-grid-2.html" class="sub-nav-link">نمایش شبکه‌ای محصول ۲</a>
-                                            </li>
-                                            <li><a href="product-stacked.html" class="sub-nav-link">نمایش پشت‌سرهم محصول</a>
-                                            </li>
-                                            <li><a href="product-right-thumbnails.html" class="sub-nav-link">تصاویر بندانگشتی
-                                                    سمت راست</a></li>
-                                            <li><a href="product-bottom-thumbnails.html" class="sub-nav-link">تصاویر بندانگشتی
-                                                    پایین</a></li>
-                                            <li><a href="product-drawer-sidebar.html" class="sub-nav-link">نوار کناری
-                                                    کشویی محصول</a></li>
-                                            <li><a href="product-description-accordion.html"
-                                                    class="sub-nav-link">توضیحات محصول به‌صورت آکاردئونی</a></li>
-                                            <li><a href="product-description-list.html" class="sub-nav-link">توضیحات محصول
-                                                    به‌صورت فهرست</a></li>
-                                            <li><a href="product-description-vertical.html" class="sub-nav-link">توضیحات عمودی
-                                                    محصول</a></li>
-                                        </ul>
-                                    </div>
-                                </li>
-                                <li>
-                                    <a href="#sub-product-two" class="sub-nav-link collapsed" data-bs-toggle="collapse"
-                                        aria-expanded="true" aria-controls="sub-product-two">
-                                        <span>جزئیات محصول</span>
-                                        <span class="btn-open-sub"></span>
-                                    </a>
-                                    <div id="sub-product-two" class="collapse">
-                                        <ul class="sub-nav-menu sub-menu-level-2">
-                                            <li><a href="product-inner-zoom.html" class="sub-nav-link">بزرگ‌نمایی داخلی
-                                                    تصویر</a></li>
-                                            <li><a href="product-zoom-magnifier.html" class="sub-nav-link">بزرگ‌نمایی با
-                                                    ذره‌بین</a></li>
-                                            <li><a href="product-no-zoom.html" class="sub-nav-link">بدون بزرگ‌نمایی تصویر</a>
-                                            </li>
-                                            <li><a href="product-photoswipe-popup.html" class="sub-nav-link">نمایش تصاویر
-                                                    در پنجره بازشو</a></li>
-                                            <li><a href="product-zoom-popup.html" class="sub-nav-link">بزرگ‌نمایی خارجی
-                                                    و نمایش تصاویر</a></li>
-                                            <li><a href="product-video.html" class="sub-nav-link">ویدئوی محصول</a></li>
-                                            <li><a href="product-3d.html" class="sub-nav-link">مدل سه‌بعدی و واقعیت افزوده محصول</a>
-                                            </li>
-                                            <li><a href="product-options-customizer.html" class="sub-nav-link">گزینه‌ها و
-                                                    شخصی‌سازی محصول</a></li>
-                                            <li><a href="product-advanced-types.html" class="sub-nav-link">انواع پیشرفته
-                                                    محصولات</a></li>
-                                            <li><a href="product-giftcard.html" class="sub-nav-link">فرم اطلاعات
-                                                    گیرنده کارت هدیه</a></li>
-                                        </ul>
-                                    </div>
-                                </li>
-                                <li>
-                                    <a href="#sub-product-three" class="sub-nav-link collapsed"
-                                        data-bs-toggle="collapse" aria-expanded="true"
-                                        aria-controls="sub-product-three">
-                                        <span>گزینه‌های ظاهری محصول</span>
-                                        <span class="btn-open-sub"></span>
-                                    </a>
-                                    <div id="sub-product-three" class="collapse">
-                                        <ul class="sub-nav-menu sub-menu-level-2">
-                                            <li><a href="product-color-swatch.html" class="sub-nav-link">انتخاب رنگ
-                                                    محصول</a></li>
-                                            <li><a href="product-rectangle.html" class="sub-nav-link">انتخاب گزینه
-                                                    مستطیلی</a></li>
-                                            <li><a href="product-rectangle-color.html" class="sub-nav-link">انتخاب رنگ
-                                                    مستطیلی</a></li>
-                                            <li><a href="product-swatch-image.html" class="sub-nav-link">انتخاب گزینه
-                                                    با تصویر</a></li>
-                                            <li><a href="product-swatch-image-rounded.html" class="sub-nav-link">انتخاب گزینه
-                                                    با تصویر گرد</a></li>
-                                            <li><a href="product-swatch-dropdown.html" class="sub-nav-link">انتخاب گزینه
-                                                    از فهرست کشویی</a></li>
-                                            <li><a href="product-swatch-dropdown-color.html"
-                                                    class="sub-nav-link">انتخاب رنگ از فهرست کشویی</a></li>
-                                        </ul>
-                                    </div>
-                                </li>
-                                <li>
-                                    <a href="#sub-product-four" class="sub-nav-link collapsed" data-bs-toggle="collapse"
-                                        aria-expanded="true" aria-controls="sub-product-four">
-                                        <span>امکانات محصول</span>
-                                        <span class="btn-open-sub"></span>
-                                    </a>
-                                    <div id="sub-product-four" class="collapse">
-                                        <ul class="sub-nav-menu sub-menu-level-2">
-                                            <li><a href="product-frequently-bought-together.html"
-                                                    class="sub-nav-link">محصولاتی که با هم خریداری می‌شوند</a></li>
-                                            <li><a href="product-frequently-bought-together-2.html"
-                                                    class="sub-nav-link">محصولاتی که با هم خریداری می‌شوند ۲</a></li>
-                                            <li><a href="product-upsell-features.html" class="sub-nav-link">پیشنهاد خرید
-                                                    محصولات بهتر</a></li>
-                                            <li><a href="product-pre-orders.html" class="sub-nav-link">پیش‌سفارش
-                                                    محصول</a></li>
-                                            <li><a href="product-notification.html" class="sub-nav-link">اطلاع‌رسانی موجود
-                                                    شدن کالا</a></li>
-                                            <li><a href="product-pickup.html" class="sub-nav-link">تحویل حضوری محصول</a>
-                                            </li>
-                                            <li><a href="product-images-grouped.html" class="sub-nav-link">گروه‌بندی تصاویر
-                                                    تنوع محصول</a></li>
-                                            <li><a href="product-complimentary.html" class="sub-nav-link">محصولات
-                                                    مکمل</a></li>
-                                            <li><a href="product-quick-order-list.html"
-                                                    class="sub-nav-link line-clamp">فهرست سفارش سریع<div
-                                                        class="demo-label"><span class="demo-new">جدید</span></div></a>
-                                            </li>
-                                            <li><a href="product-detail-volume-discount.html"
-                                                    class="sub-nav-link line-clamp">تخفیف خرید عمده<div
-                                                        class="demo-label"><span class="demo-new">جدید</span></div></a>
-                                            </li>
-                                            <li><a href="product-detail-volume-discount-grid.html"
-                                                    class="sub-nav-link line-clamp">جدول تخفیف خرید عمده<div
-                                                        class="demo-label"><span class="demo-new">جدید</span></div></a>
-                                            </li>
-                                            <li><a href="product-detail-buyx-gety.html"
-                                                    class="sub-nav-link line-clamp">با خرید چند کالا، کالای هدیه بگیرید<div class="demo-label">
-                                                        <span class="demo-new">جدید</span>
-                                                    </div></a></li>
-                                        </ul>
-                                    </div>
-                                </li>
+                            <ul class="sub-nav-menu">
+                                @foreach (var item in Model.Items.Take(6))
+                                {
+                                    <li>
+                                        <a class="sub-nav-link" asp-controller="Catalog" asp-action="Details"
+                                           asp-route-id="@item.Id" asp-route-variant="@(item.Choices[0].Id)">@item.Title</a>
+                                    </li>
+                                }
+                                <li><a class="sub-nav-link" asp-controller="Catalog" asp-action="Index">همه محصولات</a></li>
                             </ul>
                         </div>
                     </li>
@@ -3558,7 +2080,7 @@
                                 <li><a href="timeline.html" class="sub-nav-link line-clamp">تاریخچه فعالیت<div
                                             class="demo-label"><span class="demo-new">جدید</span></div></a></li>
                                 <li><a asp-controller="Cart" asp-action="Index" class="sub-nav-link line-clamp">مشاهده سبد خرید</a></li>
-                                <li><a href="checkout.html" class="sub-nav-link line-clamp">تسویه‌حساب</a></li>
+                                <li><a asp-controller="Cart" asp-action="Checkout" class="sub-nav-link line-clamp">تسویه‌حساب</a></li>
                                 <li><a href="payment-confirmation.html" class="sub-nav-link line-clamp">تأیید
                                         پرداخت</a></li>
                                 <li><a href="payment-failure.html" class="sub-nav-link line-clamp">پرداخت ناموفق</a>
@@ -3608,8 +2130,8 @@
 
                     </li>
                     <li class="nav-mb-item">
-                        <a href="https://themeforest.net/item/ecomus-ultimate-html5-template/53417990?s_rank=3"
-                            class="mb-menu-link">خرید قالب</a>
+                        <a asp-controller="Catalog" asp-action="Index"
+                            class="mb-menu-link">مشاهده فروشگاه</a>
                     </li>
                 </ul>
                 <div class="mb-other-content">
@@ -3695,46 +2217,23 @@
                         <div class="tf-col-content">
                             <div class="tf-search-content-title fw-5">به دنبال یک انتخاب خاص هستید؟</div>
                             <div class="tf-search-hidden-inner">
-                                <div class="tf-loop-item">
-                                    <div class="image">
-                                        <a href="product-detail.html">
-                                            <img src="/ShopTheme/images/products/white-3.jpg" alt="">
-                                        </a>
-                                    </div>
-                                    <div class="content">
-                                        <a href="product-detail.html">بلوز نخی جرسی</a>
-                                        <div class="tf-product-info-price">
-                                            <div class="compare-at-price">$۱۰.۰۰</div>
-                                            <div class="price-on-sale fw-6">$۸.۰۰</div>
+                                @foreach (var item in Model.Items.Take(3))
+                                {
+                                    var choice = item.Choices.First();
+                                    <div class="tf-loop-item">
+                                        <div class="image">
+                                            <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id" asp-route-variant="@choice.Id">
+                                                <partial name="~/Views/Catalog/_Picture.cshtml" model="item" />
+                                            </a>
+                                        </div>
+                                        <div class="content">
+                                            <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id" asp-route-variant="@choice.Id">@item.Title</a>
+                                            <div class="tf-product-info-price">
+                                                <partial name="~/Views/Catalog/_Price.cshtml" model="choice" />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="tf-loop-item">
-                                    <div class="image">
-                                        <a href="product-detail.html">
-                                            <img src="/ShopTheme/images/products/white-2.jpg" alt="">
-                                        </a>
-                                    </div>
-                                    <div class="content">
-                                        <a href="product-detail.html">کیف دوشی کوچک</a>
-                                        <div class="tf-product-info-price">
-                                            <div class="price fw-6">$۱۸.۰۰</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="tf-loop-item">
-                                    <div class="image">
-                                        <a href="product-detail.html">
-                                            <img src="/ShopTheme/images/products/white-1.jpg" alt="">
-                                        </a>
-                                    </div>
-                                    <div class="content">
-                                        <a href="product-detail.html">تیشرت چاپ‌دار اورسایز</a>
-                                        <div class="tf-product-info-price">
-                                            <div class="price fw-6">$۱۸.۰۰</div>
-                                        </div>
-                                    </div>
-                                </div>
+                                }
                             </div>
                         </div>
                     </div>
@@ -4092,12 +2591,12 @@
                                 <div class="tf-mini-cart-items">
                                     <div class="tf-mini-cart-item">
                                         <div class="tf-mini-cart-image">
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img src="/ShopTheme/images/products/white-2.jpg" alt="">
                                             </a>
                                         </div>
                                         <div class="tf-mini-cart-info">
-                                            <a class="title link" href="product-detail.html">تیشرت</a>
+                                            <a class="title link" asp-controller="Catalog" asp-action="Index">تیشرت</a>
                                             <div class="meta-variant">طوسی روشن</div>
                                             <div class="price fw-6">$۲۵.۰۰</div>
                                             <div class="tf-mini-cart-btns">
@@ -4112,12 +2611,12 @@
                                     </div>
                                     <div class="tf-mini-cart-item">
                                         <div class="tf-mini-cart-image">
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img src="/ShopTheme/images/products/white-3.jpg" alt="">
                                             </a>
                                         </div>
                                         <div class="tf-mini-cart-info">
-                                            <a class="title link" href="product-detail.html">تیشرت اورسایز طرح‌دار</a>
+                                            <a class="title link" asp-controller="Catalog" asp-action="Index">تیشرت اورسایز طرح‌دار</a>
                                             <div class="price fw-6">$۲۵.۰۰</div>
                                             <div class="tf-mini-cart-btns">
                                                 <div class="wg-quantity small">
@@ -4140,12 +2639,12 @@
                                             <div class="swiper-slide">
                                                 <div class="tf-minicart-recommendations-item">
                                                     <div class="tf-minicart-recommendations-item-image">
-                                                        <a href="product-detail.html">
+                                                        <a asp-controller="Catalog" asp-action="Index">
                                                             <img src="/ShopTheme/images/products/white-3.jpg" alt="">
                                                         </a>
                                                     </div>
                                                     <div class="tf-minicart-recommendations-item-infos flex-grow-1">
-                                                        <a class="title" href="product-detail.html">سویشرت
+                                                        <a class="title" asp-controller="Catalog" asp-action="Index">سویشرت
                                                             آزاد</a>
                                                         <div class="price">$۲۵.۰۰</div>
                                                     </div>
@@ -4159,12 +2658,12 @@
                                             <div class="swiper-slide">
                                                 <div class="tf-minicart-recommendations-item">
                                                     <div class="tf-minicart-recommendations-item-image">
-                                                        <a href="product-detail.html">
+                                                        <a asp-controller="Catalog" asp-action="Index">
                                                             <img src="/ShopTheme/images/products/white-2.jpg" alt="">
                                                         </a>
                                                     </div>
                                                     <div class="tf-minicart-recommendations-item-infos flex-grow-1">
-                                                        <a class="title" href="product-detail.html">هودی آزاد</a>
+                                                        <a class="title" asp-controller="Catalog" asp-action="Index">هودی آزاد</a>
                                                         <div class="price">$۲۵.۰۰</div>
                                                     </div>
                                                     <div class="tf-minicart-recommendations-item-quickview">
@@ -4233,7 +2732,7 @@
                                     <a asp-controller="Cart" asp-action="Index"
                                         class="tf-btn btn-outline radius-3 link w-100 justify-content-center">مشاهده سبد
                                         خرید</a>
-                                    <a href="checkout.html"
+                                    <a asp-controller="Cart" asp-action="Checkout"
                                         class="tf-btn btn-fill animate-hover-btn radius-3 w-100 justify-content-center"><span>تکمیل
                                             خرید</span></a>
                                 </div>
@@ -4414,7 +2913,7 @@
                                             <div class="icon">
                                                 <i class="icon-close"></i>
                                             </div>
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img class="radius-3" src="/ShopTheme/images/products/orange-1.jpg" alt="">
                                             </a>
                                         </div>
@@ -4424,7 +2923,7 @@
                                             <div class="icon">
                                                 <i class="icon-close"></i>
                                             </div>
-                                            <a href="product-detail.html">
+                                            <a asp-controller="Catalog" asp-action="Index">
                                                 <img class="radius-3" src="/ShopTheme/images/products/pink-1.jpg" alt="">
                                             </a>
                                         </div>
@@ -4461,7 +2960,7 @@
                             <img src="/ShopTheme/images/products/orange-1.jpg" alt="">
                         </div>
                         <div class="content">
-                            <a href="product-detail.html">رکابی کبریتی</a>
+                            <a asp-controller="Catalog" asp-action="Index">رکابی کبریتی</a>
                             <div class="tf-product-info-price">
                                 <!-- <div class="price-on-sale">$8.00</div>
                                 <div class="compare-at-price">$10.00</div>
@@ -4579,7 +3078,7 @@
                     <div class="tf-product-info-wrap position-relative">
                         <div class="tf-product-info-list">
                             <div class="tf-product-info-title">
-                                <h5><a class="link" href="product-detail.html">رکابی کبریتی</a></h5>
+                                <h5><a class="link" asp-controller="Catalog" asp-action="Index">رکابی کبریتی</a></h5>
                             </div>
                             <div class="tf-product-info-badges">
                                 <div class="badges text-uppercase">پرفروش</div>
@@ -4679,7 +3178,7 @@
                                 </form>
                             </div>
                             <div>
-                                <a href="product-detail.html" class="tf-btn fw-6 btn-line">مشاهده جزئیات کامل محصول<i
+                                <a asp-controller="Catalog" asp-action="Index" class="tf-btn fw-6 btn-line">مشاهده جزئیات کامل محصول<i
                                         class="icon icon-arrow1-top-left"></i></a>
                             </div>
                         </div>

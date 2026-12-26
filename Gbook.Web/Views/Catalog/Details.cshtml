@@ -24,6 +24,10 @@
                 }
             </div>
             <p>کد کالا <bdi dir="ltr">@choice.Code</bdi></p>
+            @if (choice.Price.HasValue || choice.WholesalePrice.HasValue)
+            {
+                <p>موجودی قابل خرید این تنوع <bdi>@choice.Available</bdi> عدد</p>
+            }
             @if (choice.Price is decimal retail)
             {
                 <section class="pa-sale">
@@ -50,6 +54,7 @@
                             <h3>@pack.Title</h3>
                             <ul>@foreach (var component in pack.Components) { <li><bdi>@component</bdi></li> }</ul>
                             <p><partial name="/Views/Shared/_ShopAmount.cshtml" model="pack.Price" /> برای هر پک</p>
+                            <p>موجودی قابل خرید <bdi>@pack.Available</bdi> پک</p>
                             <partial name="_BuyForm" model='(item.Id, 0, (int?)pack.Id, "Pack", pack.Available, "پک")' />
                         </div>
                     }

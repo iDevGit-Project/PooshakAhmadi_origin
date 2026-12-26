@@ -1,4 +1,9 @@
+using Gbook.Domain.Interfaces;
 using Gbook.Web.Models;
+using Gbook.Web.Services;
+using PooshakAhmadi.Application.Catalog;
+using PooshakAhmadi.Application.Pricing;
+using PooshakAhmadi.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
@@ -14,9 +19,17 @@ namespace Gbook.Web.Controllers
             _logger = logger;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index(
+            [FromServices] IGenericRepository<ProductVariant> variants,
+            [FromServices] IGenericRepository<ProductSalePack> packs,
+            [FromServices] IInventoryBasedPricingEngine pricing,
+            [FromServices] ShopCartAccess shopper,
+            CancellationToken ct)
         {
-            return View();
+            var customer = await shopper.CustomerAsync(User, ct);
+            var catalog = await CatalogQuery.ListAsync(variants, packs, pricing,
+                new CatalogFilter(null, null, null, null), customer?.IsWholesaleApproved == true, ct);
+            return View(catalog);
         }
 
         public IActionResult Privacy()
